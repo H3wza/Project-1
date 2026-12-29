@@ -1,11 +1,16 @@
 export type Want = 'any' | 'useful' | 'decor' | 'elec' | 'gift';
+export type Kind = 'useful' | 'storage' | 'decor' | 'art' | 'light' | 'gadget' | 'furniture' | 'kitchen' | 'garden' | 'toy' | 'wear' | 'music' | 'paper';
 export type Size = 1 | 2 | 3;
 export type Nudge = '' | 'easier' | 'cheaper';
 
 export interface Answers { want: Want; time: Size; stuff: string; about: string }
 
 export interface Idea {
-  id: string; ai: boolean; title: string; pitch: string; why: string;
+  id: string; ai: boolean; title: string; why: string;
+  /** One short line that says what the thing is. */
+  pitch: string;
+  /** What sort of thing it is. Ideas saved by the first version have none. */
+  kind?: Kind;
   level: Size; time: Size; cost: 0 | 1 | 2 | 3;
   gather: string[]; buy: string[]; tools: string[];
   steps: { when: string; do: string }[];

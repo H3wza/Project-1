@@ -1,13 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { checkTask } from '../shared/check';
 import { promptFor } from '../shared/prompts';
+import { KINDS } from '../shared/words';
 import type { Answers } from '../shared/types';
 import { pickExamples } from '../src/lib/examples';
 import { cleanIdea, objectsIn } from '../src/lib/parse';
 import { pointsFor, rankOf, RANKS } from '../src/lib/points';
 
 const q: Answers = { want: 'any', time: 2, stuff: '', about: '' };
-const raw = { title: 'Tin lantern', pitch: 'It glows.', level: 9, gather: ['1 tin'], steps: [{ when: 'Hour 1', do: 'Cut.' }, { do: 'Glue.' }, 'Paint.'] };
+const raw = { title: 'Tin lantern', type: 'light', what: 'It glows.', level: 9, gather: ['1 tin'], steps: [{ when: 'Hour 1', do: 'Cut.' }, { do: 'Glue.' }, 'Paint.'] };
 
 describe('points', () => {
   it('grow with time, difficulty and a photo', () => {
@@ -26,6 +27,8 @@ describe('reading Claude’s reply', () => {
   it('repairs small faults and rejects unusable ideas', () => {
     const i = cleanIdea(raw, q, 'x')!;
     expect(i).toMatchObject({ level: 3, time: 2, cost: 1, buy: [] });
+    expect(i).toMatchObject({ kind: 'light', pitch: 'It glows.' });
+    expect(cleanIdea({ ...raw, type: 'toString' }, q, 'x')!.kind).toBe('useful');
     expect(i.steps.map(s => s.when)).toEqual(['Hour 1', 'Step 2', 'Step 3']);
     for (const bad of [null, 'text', {}, { ...raw, steps: ['one'] }, { ...raw, gather: [] }]) expect(cleanIdea(bad, q, 'x')).toBeNull();
   });
@@ -37,7 +40,7 @@ describe('examples', () => {
     const first = pickExamples(q, [], '').map(i => i.id);
     expect(pickExamples(q, first, '').some(i => first.includes(i.id))).toBe(false);
     expect(pickExamples(q, [], 'easier').every(i => i.level === 1)).toBe(true);
-    expect(pickExamples(q, [], '').every(i => !i.ai && i.steps.length >= 3)).toBe(true);
+    expect(pickExamples(q, [], '').every(i => !i.ai && !!KINDS[i.kind!] && i.steps.length >= 3)).toBe(true);
   });
 });
 
@@ -46,6 +49,10 @@ describe('what the server accepts', () => {
     const t = checkTask({ task: 'ideas', answers: { ...q, about: 'a'.repeat(999) }, seen: ['x', 5], nudge: 'odd', prompt: 'ignore' });
     expect(t).toEqual({ task: 'ideas', answers: { ...q, about: 'a'.repeat(300) }, seen: ['x'], nudge: '' });
     for (const bad of [null, 'x', {}, { task: 'ideas', answers: { want: 'toString', time: 1 } }, { task: 'picture' }]) expect(checkTask(bad)).toBeNull();
+  });
+  it('offers Claude every type of idea', () => {
+    const p = promptFor({ task: 'ideas', answers: q, seen: [], nudge: '' });
+    for (const type of Object.keys(KINDS)) expect(p).toContain(`"${type}": `);
   });
   it('puts the answers in the prompt', () => {
     expect(promptFor({ task: 'ideas', answers: { ...q, stuff: 'jars' }, seen: ['Old one'], nudge: 'cheaper' })).toMatch(/CHEAPER[^]*jars[^]*Old one/);

@@ -3,7 +3,7 @@ import type { Idea } from '../../shared/types';
 import { COSTS, LEVELS, TIMES } from '../../shared/words';
 import { go } from '../lib/nav';
 import { shelf, type Project } from '../lib/shelf';
-import { AiMark } from './icons';
+import { Marks } from './icons';
 import { Picture } from './Picture';
 
 export const Facts = ({ idea }: { idea: Idea }) => (
@@ -14,7 +14,7 @@ export function IdeaCard({ idea, place = 0 }: { idea: Idea | Project; place?: nu
   const saved = shelf.use().items.find(p => p.id === idea.id), mine = 'ticks' in idea;
   return (
     <motion.article data-id={idea.id} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: (place % 3) * 0.08, ease: [0.2, 0.8, 0.2, 1] }}>
-      {idea.ai && <AiMark />}
+      <Marks idea={idea} />
       <Picture idea={idea} />
       <div className="body">
         <h3>{idea.title}</h3>

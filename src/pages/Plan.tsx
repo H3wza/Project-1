@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { DoneDialog } from '../components/DoneDialog';
 import { Facts } from '../components/IdeaCard';
-import { AiMark, Tick } from '../components/icons';
+import { Marks, Tick } from '../components/icons';
 import { Picture } from '../components/Picture';
 import { niceDay } from '../lib/days';
 import { go, route } from '../lib/nav';
@@ -33,7 +33,7 @@ export function Plan() {
     <main className="page plan">
       <button type="button" className="link" onClick={() => go(from)}>Back to {from === 'mine' ? 'my projects' : 'your ideas'}</button>
       <header>
-        {idea.ai && <AiMark />}
+        <Marks idea={idea} />
         <h1 tabIndex={-1}>{idea.title}</h1>
         <p className="lead">{idea.pitch}</p>
         {idea.why && <p>{idea.why}</p>}

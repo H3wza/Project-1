@@ -1,4 +1,5 @@
-import type { Answers, Idea } from '../../shared/types';
+import { KINDS } from '../../shared/words';
+import type { Answers, Idea, Kind } from '../../shared/types';
 
 /** Finds every finished {...} in text that may still be arriving. A broken one comes back as null. */
 export function objectsIn(text: string): unknown[] {
@@ -24,7 +25,7 @@ export function cleanIdea(raw: unknown, q: Answers, id: string): Idea | null {
   const steps = (Array.isArray(r.steps) ? r.steps : [])
     .map((x, n) => ({ when: s(x?.when, 40) || `Step ${n + 1}`, do: s(x?.do ?? x) })).filter(x => x.do).slice(0, 8);
   const idea: Idea = {
-    id, ai: true, title: s(r.title, 120), pitch: s(r.pitch), why: s(r.why),
+    id, ai: true, title: s(r.title, 120), pitch: s(r.what) || s(r.pitch), kind: Object.hasOwn(KINDS, String(r.type)) ? (r.type as Kind) : 'useful', why: s(r.why),
     level: num(r.level, 1, 3, 1) as Idea['level'], time: num(r.time, 1, 3, q.time) as Idea['time'], cost: num(r.cost, 0, 3, 1) as Idea['cost'],
     gather: items(r.gather), buy: items(r.buy), tools: items(r.tools), steps, stuck: s(r.stuck), safety: s(r.safety),
   };

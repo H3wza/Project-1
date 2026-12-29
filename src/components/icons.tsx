@@ -1,5 +1,7 @@
 // Our own small icons. They move once when their button is hovered or chosen.
 import { motion, type Variants } from 'motion/react';
+import type { Idea } from '../../shared/types';
+import { KINDS } from '../../shared/words';
 
 const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 const flicker: Variants = { rest: { scaleY: 1, scaleX: 1 }, play: { scaleY: [1, 1.16, 0.94, 1.06, 1], scaleX: [1, 0.92, 1.05, 0.98, 1], transition: { duration: 0.7 } } };
@@ -34,6 +36,10 @@ export const Tick = ({ on }: { on: boolean }) => (
     <motion.path d="m5.500 12.500 4.200 4.200 8.800-9.400" initial={false} animate={{ pathLength: on ? 1 : 0, opacity: on ? 1 : 0 }} transition={{ duration: 0.28, ease: 'easeOut' }} />
   </svg>
 );
-export const AiMark = () => (
+/** The strip above every idea: who made it, and what sort of thing it is. */
+export const Marks = ({ idea }: { idea: Idea }) => (
+  <div className="marks">{idea.ai && <AiMark />}{idea.kind && <p className="kind">{KINDS[idea.kind]?.label}</p>}</div>
+);
+const AiMark = () => (
   <p className="made"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="var(--ai)" /><path d="M12 4.500l1.900 5.600 5.600 1.900-5.600 1.900L12 19.500l-1.900-5.600L4.500 12l5.600-1.900z" fill="var(--aion)" /></svg>Made by AI</p>
 );
