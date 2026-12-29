@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { IdeaCard } from '../components/IdeaCard';
+import { DiceIcon, IconButton } from '../components/icons';
+import { PageFade } from '../components/PageFade';
+import { RollTitle } from '../components/RollingText';
 import { Fire } from '../components/Room';
 import { go } from '../lib/nav';
 import { find, retry, session, stop } from '../lib/session';
@@ -17,7 +20,7 @@ export function Ideas() {
   const empty = !ideas.length && !waiting;
   return (
     <main className={`page ideas ${ideas.length ? '' : 'blank'}`}>
-      <div className="bar"><h1 tabIndex={-1}>{empty ? 'No ideas yet' : 'Your ideas'}</h1><button type="button" className="link" onClick={() => go('start')}>{empty ? 'Answer the questions' : 'Change my answers'}</button></div>
+      <div className="bar"><RollTitle>{empty ? 'No ideas yet' : 'Your ideas'}</RollTitle><button type="button" className="link" onClick={() => go('start')}>{empty ? 'Answer the questions' : 'Change my answers'}</button></div>
       {ideas.length > 0 && <div className="cards">{ideas.map((i, n) => <IdeaCard key={i.id} idea={i} place={n} />)}</div>}
       <div className="status">
         {waiting > 0 && <Fire size={0.6 + 0.2 * (3 - waiting)} />}
@@ -27,11 +30,12 @@ export function Ideas() {
       </div>
       {!waiting && ideas.length > 0 && (
         <div className="more">
-          <button type="button" className="second" onClick={() => void find('')}>3 more ideas</button>
+          <IconButton icon={<DiceIcon />} className="second" onClick={() => void find('')}>3 more ideas</IconButton>
           <button type="button" className="second" onClick={() => void find('easier')}>3 easier ideas</button>
           <button type="button" className="second" onClick={() => void find('cheaper')}>3 cheaper ideas</button>
         </div>
       )}
+      <PageFade />
     </main>
   );
 }

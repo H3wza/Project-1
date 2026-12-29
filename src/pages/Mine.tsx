@@ -1,6 +1,8 @@
 import { animate, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { IdeaCard } from '../components/IdeaCard';
+import { PageFade } from '../components/PageFade';
+import { RollTitle } from '../components/RollingText';
 import { Room } from '../components/Room';
 import { Showcase } from '../components/Showcase';
 import { go } from '../lib/nav';
@@ -26,7 +28,8 @@ export function Mine() {
   const share = next ? (points - RANKS[rank].at) / (next.at - RANKS[rank].at) : 1;
   return (
     <main className="page mine">
-      <h1 tabIndex={-1}>My projects</h1>
+      <PageFade />
+      <RollTitle>My projects</RollTitle>
       <section className="hearth">
         <Room box="500 0 700 700" className={fresh ? 'flare' : ''} />
         <div className="rank">
@@ -40,7 +43,8 @@ export function Mine() {
       </section>
       <section>
         <h2>Finished</h2>
-        {made.length ? <Showcase items={made} /> : <p className="empty">Projects you finish will show here.</p>}
+        {!made.length && <p className="hint">These frames are waiting for you. Finish a project and its picture goes in the first one.</p>}
+        <Showcase items={made} />
       </section>
       <section>
         <h2>Saved for later</h2>

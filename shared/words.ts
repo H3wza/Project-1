@@ -1,22 +1,22 @@
 import type { Kind, Size, Want } from './types.js';
 export const WANTS: Record<Want, string> = { any: 'Anything', useful: 'Something useful', decor: 'A decoration', elec: 'Electronics', gift: 'A gift' };
-/** The label on every idea. Claude picks one, using the hint to choose. Add or rename labels here. */
+/** The label on every idea. Claude picks one, using the hint to choose, and people see the hint after the words "This type". Add or rename labels here. */
 export const KINDS: Record<Kind, { label: string; hint: string }> = {
-  useful: { label: 'Useful item', hint: 'solves an everyday problem and fits no closer type' },
+  useful: { label: 'Useful item', hint: 'solves an everyday problem' },
   storage: { label: 'Storage', hint: 'holds or tidies things' },
   decor: { label: 'Decor piece', hint: 'makes a room look nicer' },
-  art: { label: 'Art piece', hint: 'made mainly to be looked at, like a picture or sculpture' },
+  art: { label: 'Art piece', hint: 'is made mainly to be looked at, like a picture or sculpture' },
   light: { label: 'Lamp or light', hint: 'gives light' },
   gadget: { label: 'Gadget', hint: 'uses a battery, or moving parts that do a job' },
-  furniture: { label: 'Furniture', hint: 'a stool, shelf or small table' },
-  kitchen: { label: 'Kitchen item', hint: 'for cooking, eating or drinking' },
-  garden: { label: 'Plants and garden', hint: 'for plants, a balcony or outdoors' },
-  toy: { label: 'Toy or game', hint: 'for playing with' },
-  wear: { label: 'Wear or carry', hint: 'clothes, jewellery or a bag' },
+  furniture: { label: 'Furniture', hint: 'is a stool, shelf or small table' },
+  kitchen: { label: 'Kitchen item', hint: 'is for cooking, eating or drinking' },
+  garden: { label: 'Plants and garden', hint: 'is for plants, a balcony or outdoors' },
+  toy: { label: 'Toy or game', hint: 'is for playing with' },
+  wear: { label: 'Wear or carry', hint: 'is something you wear or carry, like jewellery or a bag' },
   music: { label: 'Music and sound', hint: 'makes sound or makes it louder' },
-  paper: { label: 'Paper and desk', hint: 'cards, notebooks and desk things' },
+  paper: { label: 'Paper and desk', hint: 'covers cards, notebooks and desk things' },
 };
 export const TIMES: Record<Size, string> = { 1: 'An afternoon', 2: 'A weekend', 3: 'A few weeks' };
 export const LEVELS: Record<Size, string> = { 1: 'Easy', 2: 'Medium', 3: 'Advanced' };
 export const COSTS = ['Free', 'Low cost', 'Medium cost', 'Higher cost'] as const;
-export const COMMON = ['Cardboard', 'Glass jars', 'Old clothes', 'Wood scraps', 'Plastic bottles', 'Broken gadgets'];
+export const COMMON = ['Cardboard', 'Glass jars', 'Old clothes', 'Wood scraps', 'Plastic bottles'];

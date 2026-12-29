@@ -1,14 +1,21 @@
 import { useState } from 'react';
 import { DoneDialog } from '../components/DoneDialog';
 import { Facts } from '../components/IdeaCard';
-import { Marks, Tick } from '../components/icons';
+import { BookmarkIcon, CheckIcon, CopyIcon, IconButton, Marks, Tick } from '../components/icons';
+import { PageFade } from '../components/PageFade';
 import { Picture } from '../components/Picture';
+import { useScrollFade } from '../lib/fade';
 import { niceDay } from '../lib/days';
 import { go, route } from '../lib/nav';
 import { deletePhoto } from '../lib/photos';
 import { draw, session } from '../lib/session';
 import { shelf } from '../lib/shelf';
 import { party } from '../lib/party';
+
+function Kit({ kit }: { kit: (readonly [string, string[]])[] }) {
+  const box = useScrollFade<HTMLDivElement>();
+  return <div className="kit"><div ref={box} className="scroll-fade">{kit.map(([t, a]) => <div key={t}><h2>{t}</h2><ul>{a.map(x => <li key={x}>{x}</li>)}</ul></div>)}</div></div>;
+}
 
 export function Plan() {
   const { id, from } = route.use(), { ideas, live, drawing } = session.use(), kept = shelf.use().items.find(p => p.id === id);
@@ -31,6 +38,7 @@ export function Plan() {
   }
   return (
     <main className="page plan">
+      <PageFade />
       <button type="button" className="link" onClick={() => go(from)}>Back to {from === 'mine' ? 'my projects' : 'your ideas'}</button>
       <header>
         <Marks idea={idea} />
@@ -44,7 +52,7 @@ export function Plan() {
         <aside>
           <Picture idea={idea} big />
           {live && !idea.pic && !made?.photo && !drawing.includes(id) && idea.ai && <button type="button" className="link" onClick={() => void draw(idea)}>Draw a picture of this</button>}
-          <div className="kit scroll-fade">{kit.map(([t, a]) => <div key={t}><h2>{t}</h2><ul>{a.map(x => <li key={x}>{x}</li>)}</ul></div>)}</div>
+          <Kit kit={kit} />
         </aside>
         <div className="how">
           <h2>Steps</h2>
@@ -57,8 +65,8 @@ export function Plan() {
           {idea.stuck && <section><h2>If you get stuck</h2><p>{idea.stuck}</p></section>}
           <div className="more">
             {made ? <><button type="button" className="second" onClick={() => setAsking(true)}>Edit my answers</button><button type="button" className="second" onClick={undo}>I haven’t finished this</button></>
-              : <><button type="button" className="main" onClick={() => setAsking(true)}>Mark as done</button><button type="button" className="second" aria-pressed={!!kept} onClick={() => (kept ? shelf.remove(id) : shelf.save(idea))}>{kept ? 'Saved' : 'Save for later'}</button></>}
-            <button type="button" className="second" onClick={() => void copy()}>{copied}</button>
+              : <><IconButton icon={<CheckIcon />} className="main" onClick={() => setAsking(true)}>Mark as done</IconButton><IconButton icon={<BookmarkIcon on={!!kept} />} className="second" aria-pressed={!!kept} onClick={() => (kept ? shelf.remove(id) : shelf.save(idea))}>{kept ? 'Saved' : 'Save for later'}</IconButton></>}
+            <IconButton icon={<CopyIcon done={copied === 'Copied'} />} className="second" onClick={() => void copy()}>{copied}</IconButton>
           </div>
           {idea.ai && <p className="fine">AI can get things wrong, so check anything that seems unsafe before you start.</p>}
         </div>

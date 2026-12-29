@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Size } from '../../shared/types';
 import { TIMES } from '../../shared/words';
+import { useScrollFade } from '../lib/fade';
 import { today } from '../lib/days';
 import { deletePhoto, savePhoto, shrinkPhoto, usePhotos } from '../lib/photos';
 import { HARD, PHOTO_POINTS, pointsFor } from '../lib/points';
@@ -10,7 +11,7 @@ import { Choice } from './Choice';
 
 export function DoneDialog({ idea, onClose }: { idea: Idea | Project; onClose(firstTime: boolean): void }) {
   const was = 'made' in idea ? idea.made : undefined;
-  const box = useRef<HTMLDialogElement>(null), file = useRef<HTMLInputElement>(null);
+  const body = useScrollFade<HTMLDivElement>(), box = useRef<HTMLDialogElement>(null), file = useRef<HTMLInputElement>(null);
   const [time, setTime] = useState<Size>(was?.time ?? idea.time), [hard, setHard] = useState<Size>(was?.hard ?? 2);
   const [fresh, setFresh] = useState<{ blob: Blob; url: string } | null>(null), [kept, setKept] = useState(was?.photo);
   const [busy, setBusy] = useState(false), [problem, setProblem] = useState('');
@@ -41,7 +42,7 @@ export function DoneDialog({ idea, onClose }: { idea: Idea | Project; onClose(fi
     <dialog ref={box} aria-labelledby="d-title" onCancel={e => { e.preventDefault(); onClose(false); }} onClick={e => { if (e.target === box.current) onClose(false); }}>
       <form onSubmit={save} className="done">
         <h2 id="d-title">Nice work. How did it go?</h2>
-        <div className="done-body scroll-fade">
+        <div ref={body} className="done-body scroll-fade">
           <Choice title="How long did it take?" options={TIMES} value={time} onPick={setTime} />
           <Choice title="How hard was it?" options={HARD} value={hard} onPick={setHard} />
           <div>

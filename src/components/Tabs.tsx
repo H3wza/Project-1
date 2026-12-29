@@ -1,9 +1,9 @@
-// Our own expanding menu: every page is an icon, and the page you are on opens up to show its name.
+// Our own expanding menu: every page is an icon, and it opens up to show its name when you point at it or are on it.
 import { motion } from 'motion/react';
 import { go, route, type View } from '../lib/nav';
 import { session } from '../lib/session';
 import { BulbIcon, FlameIcon, FrameIcon } from './icons';
-import { Tip } from './Tip';
+import { useState } from 'react';
 
 const TABS = [
   { view: 'start', name: 'Home', Icon: FlameIcon },
@@ -14,20 +14,20 @@ const spring = { type: 'spring', stiffness: 420, damping: 36 } as const;
 
 export function Tabs() {
   const { view, from } = route.use(), { waiting } = session.use();
+  const [over, setOver] = useState<View | null>(null);
   const here: View = view === 'plan' ? from : view;
   return (
-    <nav className="tabs" aria-label="Pages">
+    <nav className="tabs" aria-label="Pages" onPointerLeave={() => setOver(null)}>
       {TABS.map(({ view: v, name, Icon }) => {
-        const on = v === here;
-        const tab = (
-          <motion.button key={v} type="button" onClick={() => go(v)} aria-current={v === view ? 'page' : undefined} aria-label={name}
-            initial="rest" animate={on ? 'play' : 'rest'} whileHover="play" className={on ? 'on' : ''}>
+        const on = v === here, open = v === (over ?? here);
+        return (
+          <motion.button key={v} type="button" onClick={() => { setOver(null); go(v); }} onPointerEnter={e => { if (e.pointerType === 'mouse') setOver(v); }} aria-current={v === view ? 'page' : undefined} aria-label={name}
+            initial="rest" animate={on ? 'play' : 'rest'} whileHover="play" className={on ? 'on' : open ? 'open' : ''}>
             {on && <motion.span layoutId="ember" className="ember" transition={spring} />}
-            <span className="ico"><Icon />{v === 'ideas' && waiting > 0 && !on && <b className="dot" />}</span>
-            <motion.span className="name" initial={false} animate={{ width: on ? 'auto' : 0, opacity: on ? 1 : 0 }} transition={spring} aria-hidden="true"><span>{name}</span></motion.span>
+            <span className="ico"><Icon />{v === 'ideas' && waiting > 0 && !open && <b className="dot" />}</span>
+            <motion.span className="name" initial={false} animate={{ width: open ? 'auto' : 0, opacity: open ? 1 : 0 }} transition={spring} aria-hidden="true"><span>{name}</span></motion.span>
           </motion.button>
         );
-        return on ? tab : <Tip key={v} text={name}>{tab}</Tip>;
       })}
     </nav>
   );

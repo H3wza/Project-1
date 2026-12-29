@@ -1,5 +1,6 @@
 // Our own small icons. They move once when their button is hovered or chosen.
-import { motion, type Variants } from 'motion/react';
+import { motion, useAnimationControls, type HTMLMotionProps, type Variants } from 'motion/react';
+import { Tip } from './Tip';
 import type { Idea } from '../../shared/types';
 import { KINDS } from '../../shared/words';
 
@@ -7,6 +8,42 @@ const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinec
 const flicker: Variants = { rest: { scaleY: 1, scaleX: 1 }, play: { scaleY: [1, 1.16, 0.94, 1.06, 1], scaleX: [1, 0.92, 1.05, 0.98, 1], transition: { duration: 0.7 } } };
 const rays: Variants = { rest: { opacity: 1, scale: 1 }, play: { opacity: [0, 1], scale: [0.6, 1.1, 1], transition: { duration: 0.5 } } };
 const swing: Variants = { rest: { rotate: 0 }, play: { rotate: [0, -9, 7, -4, 0], transition: { duration: 0.8 } } };
+
+const hop: Variants = { rest: { y: 0, scaleY: 1 }, play: { y: [0, -5, 0, -2, 0], scaleY: [1, 1.08, 0.9, 1, 1], transition: { duration: 0.6 } } };
+const knock: Variants = { rest: { rotate: 0 }, play: { rotate: [0, -38, 12, -22, 8, 0], transition: { duration: 0.8 } } };
+const tumble: Variants = { rest: { rotate: 0 }, play: { rotate: [0, 200, 180, 360], transition: { duration: 0.8 } } };
+const lift: Variants = { rest: { y: 0, rotate: 0 }, play: { y: [0, -3, -3, 0], rotate: [0, -14, -14, 0], transition: { duration: 0.6 } } };
+const slip: Variants = { rest: { x: 0, y: 0 }, play: { x: [0, 3, 0], y: [0, 3, 0], transition: { duration: 0.5 } } };
+const snap: Variants = { rest: { scale: 1 }, play: { scale: [1, 0.55, 1.15, 1], transition: { duration: 0.5 } } };
+
+/** A button whose icon moves when you point at it, tap it, or first scroll to it. The last one is for phones, which have no pointer. */
+export function IconButton({ icon, children, onClick, ...rest }: Omit<HTMLMotionProps<'button'>, 'children'> & { icon: React.ReactNode; children: React.ReactNode }) {
+  const move = useAnimationControls();
+  const play = () => { move.set('rest'); void move.start('play'); };
+  return (
+    <motion.button type="button" {...rest} initial="rest" animate={move} onHoverStart={play} viewport={{ once: true, amount: 1 }} onViewportEnter={play} onClick={e => { play(); onClick?.(e); }}>
+      {icon}<span>{children}</span>
+    </motion.button>
+  );
+}
+export const HammerIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...line}><motion.g variants={knock} style={{ transformOrigin: '5px 20px', transformBox: 'view-box' }}><g transform="rotate(40 12 12)"><path d="M12 9v12.500M7 3h8l3.500 3L15 9H7z" /></g></motion.g></svg>
+);
+export const DiceIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...line}><motion.g variants={tumble} style={{ transformOrigin: '12px 12px', transformBox: 'view-box' }}><rect x="4" y="4" width="16" height="16" rx="4" /><path strokeWidth={3} d="M8.500 8.500v0M15.500 15.500v0M12 12v0" /></motion.g></svg>
+);
+export const BookmarkIcon = ({ on }: { on: boolean }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...line}><motion.path variants={hop} style={{ transformOrigin: '12px 21px', transformBox: 'view-box' }} fill={on ? 'currentColor' : 'none'} d="M6.500 3.500h11v17L12 16.500l-5.500 4z" /></svg>
+);
+export const BinIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...line}><path d="M6 8.500 7 20.500h10l1-12M10 12v5M14 12v5" /><motion.path variants={lift} style={{ transformOrigin: '5px 6px', transformBox: 'view-box' }} d="M4 6h16M9.500 6V3.500h5V6" /></svg>
+);
+export const CopyIcon = ({ done }: { done: boolean }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...line}>{done ? <motion.path d="m5 12.500 4.500 4.500L19 7" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.35 }} /> : <><rect x="4" y="4" width="11" height="11" rx="2" /><motion.path variants={slip} d="M18.500 9H20v11H9v-1.500" /></>}</svg>
+);
+export const CheckIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...line}><circle cx="12" cy="12" r="9" /><motion.path variants={snap} style={{ transformOrigin: '12px 12px', transformBox: 'view-box' }} d="m8 12.500 2.800 2.800 5.200-6" /></svg>
+);
 
 export const FlameIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true" {...line}>
@@ -38,8 +75,8 @@ export const Tick = ({ on }: { on: boolean }) => (
 );
 /** The strip above every idea: who made it, and what sort of thing it is. */
 export const Marks = ({ idea }: { idea: Idea }) => (
-  <div className="marks">{idea.ai && <AiMark />}{idea.kind && <p className="kind">{KINDS[idea.kind]?.label}</p>}</div>
+  <div className="marks">{idea.ai && <AiMark />}{idea.kind && KINDS[idea.kind] && <Tip tap text={`This type ${KINDS[idea.kind].hint}.`}><button type="button" className="kind">{KINDS[idea.kind].label}</button></Tip>}</div>
 );
 const AiMark = () => (
-  <p className="made"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="var(--ai)" /><path d="M12 4.500l1.900 5.600 5.600 1.900-5.600 1.900L12 19.500l-1.900-5.600L4.500 12l5.600-1.900z" fill="var(--aion)" /></svg>Made by AI</p>
+  <Tip tap text="Claude, an AI, wrote this idea and draws its picture. Check anything that looks unsafe."><button type="button" className="made"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="var(--ai)" /><path d="M12 4.500l1.900 5.600 5.600 1.900-5.600 1.900L12 19.500l-1.900-5.600L4.500 12l5.600-1.900z" fill="var(--aion)" /></svg>Made by AI</button></Tip>
 );

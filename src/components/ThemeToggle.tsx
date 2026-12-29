@@ -1,17 +1,17 @@
 // Adapted from Skiper UI, skiper26 "Theme toggle btn" (free version, https://skiper-ui.com).
 // Changed from two states to three (System, Light, Dark), with the choice written next to the dial.
 import { motion } from 'motion/react';
-import { LOOKS, look, setLook, type Look } from '../lib/theme';
+import { look, nextLook, setLook, type Look } from '../lib/theme';
 import { Tip } from './Tip';
 
 const WORD: Record<Look, string> = { system: 'System', light: 'Light', dark: 'Dark' };
 const TURN: Record<Look, number> = { system: 90, light: 0, dark: 180 };
 
 export function ThemeToggle() {
-  const now = look.use(), next = LOOKS[(LOOKS.indexOf(now) + 1) % LOOKS.length];
+  const now = look.use(), next = nextLook(now);
   return (
-    <Tip text={now === 'system' ? 'Matches your device. Click for Light' : `Click for ${WORD[next]}`}>
-      <button type="button" className="look" onClick={() => setLook(next)} aria-label={`Theme: ${WORD[now]}. Switch to ${WORD[next]}`}>
+    <Tip text={now === 'system' ? 'Matches your device. Click for ' + WORD[next] : `Click for ${WORD[next]}`}>
+      <button type="button" className="look" onClick={() => setLook(nextLook(now))} aria-label={`Theme: ${WORD[now]}. Switch to ${WORD[next]}`}>
         <svg viewBox="0 0 240 240" aria-hidden="true">
           <motion.g initial={false} animate={{ rotate: -TURN[now] }} transition={{ ease: 'easeInOut', duration: 0.5 }} style={{ transformOrigin: '120px 120px', transformBox: 'view-box' }}>
             <path d="M120 67.5C149.25 67.5 172.5 90.75 172.5 120C172.5 149.25 149.25 172.5 120 172.5" fill="currentColor" />
