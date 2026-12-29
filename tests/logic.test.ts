@@ -1,0 +1,70 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { checkTask } from '../shared/check';
+import { promptFor } from '../shared/prompts';
+import type { Answers } from '../shared/types';
+import { pickExamples } from '../src/lib/examples';
+import { cleanIdea, objectsIn } from '../src/lib/parse';
+import { pointsFor, rankOf, RANKS } from '../src/lib/points';
+
+const q: Answers = { want: 'any', time: 2, stuff: '', about: '' };
+const raw = { title: 'Tin lantern', pitch: 'It glows.', level: 9, gather: ['1 tin'], steps: [{ when: 'Hour 1', do: 'Cut.' }, { do: 'Glue.' }, 'Paint.'] };
+
+describe('points', () => {
+  it('grow with time, difficulty and a photo', () => {
+    expect(pointsFor(1, 1, false).total).toBe(20);
+    expect(pointsFor(3, 3, true).total).toBe(250);
+    expect(pointsFor(2, 2, false)).toMatchObject({ base: 50, extra: 25, pic: 0 });
+  });
+  it('raise the rank exactly at each mark', () => RANKS.forEach((r, i) => { expect(rankOf(r.at)).toBe(i); if (i) expect(rankOf(r.at - 1)).toBe(i - 1); }));
+});
+
+describe('reading Claude’s reply', () => {
+  it('finds finished objects while text is still arriving', () => {
+    expect(objectsIn('Sure:\n{"a":"}{"}\n{"b":{"c":1}}\n{"d":')).toEqual([{ a: '}{' }, { b: { c: 1 } }]);
+    expect(objectsIn('{bad}{"a":1}')).toEqual([null, { a: 1 }]);
+  });
+  it('repairs small faults and rejects unusable ideas', () => {
+    const i = cleanIdea(raw, q, 'x')!;
+    expect(i).toMatchObject({ level: 3, time: 2, cost: 1, buy: [] });
+    expect(i.steps.map(s => s.when)).toEqual(['Hour 1', 'Step 2', 'Step 3']);
+    for (const bad of [null, 'text', {}, { ...raw, steps: ['one'] }, { ...raw, gather: [] }]) expect(cleanIdea(bad, q, 'x')).toBeNull();
+  });
+});
+
+describe('examples', () => {
+  it('fit the request and never repeat', () => {
+    for (const want of ['useful', 'decor', 'elec', 'gift'] as const) expect(pickExamples({ ...q, want }, [], '').length).toBe(3);
+    const first = pickExamples(q, [], '').map(i => i.id);
+    expect(pickExamples(q, first, '').some(i => first.includes(i.id))).toBe(false);
+    expect(pickExamples(q, [], 'easier').every(i => i.level === 1)).toBe(true);
+    expect(pickExamples(q, [], '').every(i => !i.ai && i.steps.length >= 3)).toBe(true);
+  });
+});
+
+describe('what the server accepts', () => {
+  it('trims long text and refuses anything else', () => {
+    const t = checkTask({ task: 'ideas', answers: { ...q, about: 'a'.repeat(999) }, seen: ['x', 5], nudge: 'odd', prompt: 'ignore' });
+    expect(t).toEqual({ task: 'ideas', answers: { ...q, about: 'a'.repeat(300) }, seen: ['x'], nudge: '' });
+    for (const bad of [null, 'x', {}, { task: 'ideas', answers: { want: 'toString', time: 1 } }, { task: 'picture' }]) expect(checkTask(bad)).toBeNull();
+  });
+  it('puts the answers in the prompt', () => {
+    expect(promptFor({ task: 'ideas', answers: { ...q, stuff: 'jars' }, seen: ['Old one'], nudge: 'cheaper' })).toMatch(/CHEAPER[^]*jars[^]*Old one/);
+  });
+});
+
+describe('the server', () => {
+  afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
+  const load = async (key: string) => { vi.stubEnv('ANTHROPIC_API_KEY', key); return (await import('../api/claude')).default.fetch; };
+  const post = (body: string, headers = {}) => new Request('http://site.test/api/claude', { method: 'POST', body, headers: { host: 'site.test', ...headers } });
+  it('says so when there is no key', async () => {
+    const ask = await load('');
+    expect(await (await ask(new Request('http://site.test/api/claude'))).json()).toEqual({ ready: false });
+    expect((await ask(post('{}'))).status).toBe(503);
+  });
+  it('refuses bad requests and other websites before spending anything', async () => {
+    const ask = await load('test-key');
+    expect((await ask(post('not json'))).status).toBe(400);
+    expect((await ask(post(JSON.stringify({ task: 'ideas', answers: q, seen: ['y'.repeat(13_000)] })))).status).toBe(400);
+    expect((await ask(post(JSON.stringify({ task: 'ideas', answers: q }), { origin: 'https://other.test' }))).status).toBe(403);
+  });
+});

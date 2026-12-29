@@ -1,0 +1,25 @@
+import { useSyncExternalStore } from 'react';
+
+/** A tiny shared value that React components can follow. */
+export function createStore<T>(first: T) {
+  let value = first;
+  const followers = new Set<() => void>();
+  const follow = (f: () => void) => { followers.add(f); return () => { followers.delete(f); }; };
+  const get = () => value;
+  return {
+    get, follow,
+    set(next: T) { value = next; followers.forEach(f => f()); },
+    patch(part: Partial<T>) { this.set({ ...value, ...part }); },
+    use: () => useSyncExternalStore(follow, get),
+  };
+}
+
+/** This browser's own storage. It can be full or blocked, so every call may fail quietly. */
+export const disk = {
+  get<T>(key: string, fallback: T): T {
+    try { return (JSON.parse(localStorage.getItem('hearthmade.' + key)!) as T) ?? fallback; } catch { return fallback; }
+  },
+  set(key: string, value: unknown): boolean {
+    try { localStorage.setItem('hearthmade.' + key, JSON.stringify(value)); return true; } catch { return false; }
+  },
+};

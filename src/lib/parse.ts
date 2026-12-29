@@ -1,0 +1,32 @@
+import type { Answers, Idea } from '../../shared/types';
+
+/** Finds every finished {...} in text that may still be arriving. A broken one comes back as null. */
+export function objectsIn(text: string): unknown[] {
+  const out: unknown[] = [];
+  let depth = 0, from = 0, quoted = false, escaped = false;
+  for (let n = 0; n < text.length; n++) {
+    const c = text[n];
+    if (quoted) { if (escaped) escaped = false; else if (c === '\\') escaped = true; else if (c === '"') quoted = false; continue; }
+    if (c === '"' && depth) quoted = true;
+    else if (c === '{') { if (!depth++) from = n; }
+    else if (c === '}' && depth && !--depth) { try { out.push(JSON.parse(text.slice(from, n + 1))); } catch { out.push(null); } }
+  }
+  return out;
+}
+
+/** Never trust the reply's shape: keep only what the page can show, or return null. */
+export function cleanIdea(raw: unknown, q: Answers, id: string): Idea | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const s = (v: unknown, max = 400) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+  const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d);
+  const items = (a: unknown) => (Array.isArray(a) ? a : []).map(x => s(x, 160)).filter(Boolean).slice(0, 8);
+  const steps = (Array.isArray(r.steps) ? r.steps : [])
+    .map((x, n) => ({ when: s(x?.when, 40) || `Step ${n + 1}`, do: s(x?.do ?? x) })).filter(x => x.do).slice(0, 8);
+  const idea: Idea = {
+    id, ai: true, title: s(r.title, 120), pitch: s(r.pitch), why: s(r.why),
+    level: num(r.level, 1, 3, 1) as Idea['level'], time: num(r.time, 1, 3, q.time) as Idea['time'], cost: num(r.cost, 0, 3, 1) as Idea['cost'],
+    gather: items(r.gather), buy: items(r.buy), tools: items(r.tools), steps, stuck: s(r.stuck), safety: s(r.safety),
+  };
+  return idea.title && idea.pitch && steps.length >= 3 && idea.gather.length + idea.buy.length ? idea : null;
+}

@@ -1,0 +1,59 @@
+// Photos of finished projects. They stay in this browser and are never uploaded.
+import { useEffect, useState } from 'react';
+
+let opening: Promise<IDBDatabase> | null = null;
+function open(): Promise<IDBDatabase> {
+  return (opening ??= new Promise<IDBDatabase>((ok, no) => {
+    const r = indexedDB.open('hearthmade', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('photos');
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => no(r.error);
+  }).catch(e => { opening = null; throw e; }));
+}
+async function run<T>(mode: IDBTransactionMode, work: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  const tx = (await open()).transaction('photos', mode);
+  return new Promise((ok, no) => {
+    const r = work(tx.objectStore('photos'));
+    tx.oncomplete = () => ok(r.result);
+    tx.onabort = tx.onerror = () => no(tx.error);
+  });
+}
+
+const urls = new Map<string, Promise<string>>();
+export async function savePhoto(photo: Blob): Promise<string> {
+  const id = crypto.randomUUID();
+  await run('readwrite', s => s.put(photo, id));
+  return id;
+}
+export async function deletePhoto(id: string) {
+  const url = urls.get(id); urls.delete(id);
+  void url?.then(u => u && URL.revokeObjectURL(u));
+  await run('readwrite', s => s.delete(id)).catch(() => {});
+}
+function photoUrl(id: string): Promise<string> {
+  if (!urls.has(id)) urls.set(id, run<Blob | undefined>('readonly', s => s.get(id)).then(b => (b ? URL.createObjectURL(b) : '')).catch(() => ''));
+  return urls.get(id)!;
+}
+
+/** Addresses for a list of photo ids. An empty string means not loaded, or not there. */
+export function usePhotos(ids: (string | undefined)[]): string[] {
+  const key = ids.join(' ');
+  const [found, setFound] = useState<{ key: string; urls: string[] }>({ key: '', urls: [] });
+  useEffect(() => {
+    let live = true;
+    void Promise.all(key.split(' ').map(id => (id ? photoUrl(id) : ''))).then(u => { if (live) setFound({ key, urls: u }); });
+    return () => { live = false; };
+  }, [key]);
+  return found.key === key ? found.urls : ids.map(() => '');
+}
+
+/** Shrinks a photo before it is kept, and turns it the right way up. */
+export async function shrinkPhoto(file: File): Promise<Blob> {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const k = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+  const x = c.getContext('2d')!;
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
+  return new Promise((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error('blank'))), 'image/jpeg', 0.85));
+}
