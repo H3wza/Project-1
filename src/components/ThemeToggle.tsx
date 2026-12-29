@@ -10,7 +10,7 @@ const TURN: Record<Look, number> = { system: 90, light: 0, dark: 180 };
 export function ThemeToggle() {
   const now = look.use(), next = LOOKS[(LOOKS.indexOf(now) + 1) % LOOKS.length];
   return (
-    <Tip text={now === 'system' ? 'Following your device. Press for Light' : `Press for ${WORD[next]}`}>
+    <Tip text={now === 'system' ? 'Matches your device. Click for Light' : `Click for ${WORD[next]}`}>
       <button type="button" className="look" onClick={() => setLook(next)} aria-label={`Theme: ${WORD[now]}. Switch to ${WORD[next]}`}>
         <svg viewBox="0 0 240 240" aria-hidden="true">
           <motion.g initial={false} animate={{ rotate: -TURN[now] }} transition={{ ease: 'easeInOut', duration: 0.5 }} style={{ transformOrigin: '120px 120px', transformBox: 'view-box' }}>

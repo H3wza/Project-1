@@ -1,5 +1,5 @@
 import type { Kind, Size, Want } from './types.js';
-export const WANTS: Record<Want, string> = { any: 'Anything', useful: 'Useful', decor: 'Decorative', elec: 'Electronic', gift: 'A gift' };
+export const WANTS: Record<Want, string> = { any: 'Anything', useful: 'Something useful', decor: 'A decoration', elec: 'Electronics', gift: 'A gift' };
 /** The label on every idea. Claude picks one, using the hint to choose. Add or rename labels here. */
 export const KINDS: Record<Kind, { label: string; hint: string }> = {
   useful: { label: 'Useful item', hint: 'solves an everyday problem and fits no closer type' },

@@ -7,7 +7,7 @@ import { Marks } from './icons';
 import { Picture } from './Picture';
 
 export const Facts = ({ idea }: { idea: Idea }) => (
-  <p className="facts">{LEVELS[idea.level]}, {TIMES[idea.time].toLowerCase()}, {COSTS[idea.cost].toLowerCase()}</p>
+  <p className="facts">{LEVELS[idea.level]}, takes {TIMES[idea.time].toLowerCase()}, {COSTS[idea.cost].toLowerCase()}</p>
 );
 
 export function IdeaCard({ idea, place = 0 }: { idea: Idea | Project; place?: number }) {
@@ -21,7 +21,7 @@ export function IdeaCard({ idea, place = 0 }: { idea: Idea | Project; place?: nu
         <p>{idea.pitch}</p>
         {mine ? <p className="facts">{idea.ticks.length} of {idea.steps.length} steps done</p> : <Facts idea={idea} />}
         <div className="acts">
-          <button type="button" className="main" onClick={e => go('plan-' + idea.id, e.currentTarget.closest('article')!.querySelector<HTMLElement>('.pic'))}>{mine && idea.ticks.length ? 'Carry on' : 'How to make it'}</button>
+          <button type="button" className="main" onClick={e => go('plan-' + idea.id, e.currentTarget.closest('article')!.querySelector<HTMLElement>('.pic'))}>{mine && idea.ticks.length ? 'Continue' : 'How to make it'}</button>
           {mine ? <button type="button" className="second" onClick={() => shelf.remove(idea.id)}>Remove</button>
             : <button type="button" className="second" aria-pressed={!!saved} disabled={!!saved?.made} onClick={() => (saved ? shelf.remove(idea.id) : shelf.save(idea))}>{saved?.made ? 'Made' : saved ? 'Saved' : 'Save'}</button>}
         </div>

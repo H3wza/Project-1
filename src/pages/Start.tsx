@@ -8,36 +8,39 @@ import { go } from '../lib/nav';
 import { find, session, setAnswers } from '../lib/session';
 
 const wide = matchMedia('(min-width:1080px)');
-const MAKES = ['a jar lantern', 'a wall clock', 'a plant shelf', 'a tin radio', 'something real'];
+// Each one must read as a full sentence after "Not sure what to make?". The last one stays on screen.
+const MAKES = ['Try a jar lantern.', 'Try a phone stand.', 'Try a plant shelf.', 'Get 3 ideas here.'];
 
 export function Start() {
   const { answers: q, live, waiting, ideas } = session.use();
   const [big, setBig] = useState(wide.matches);
   useEffect(() => { const f = () => setBig(wide.matches); wide.addEventListener('change', f); return () => wide.removeEventListener('change', f); }, []);
   const parts = q.stuff.split(',').map(s => s.trim()).filter(Boolean);
-  const has = (t: string) => parts.some(s => s.toLowerCase() === t.toLowerCase());
+  // Finds a material anywhere in the text, because people do not always type commas.
+  const spot = (t: string) => new RegExp(`(^|[^\\p{L}])${t}(?![\\p{L}])`, 'iu');
+  const has = (t: string) => spot(t).test(q.stuff);
   const toggle = (t: string) => {
-    const stuff = (has(t) ? parts.filter(s => s.toLowerCase() !== t.toLowerCase()) : [...parts, t]).join(', ');
+    const stuff = has(t) ? q.stuff.replace(spot(t), '$1').split(',').map(s => s.trim().replace(/\s+/g, ' ')).filter(Boolean).join(', ') : [...parts, t].join(', ');
     if (stuff.length <= 300) setAnswers({ stuff });
   };
   return (
     <main className="start">
       <Room box={big ? '0 0 1200 700' : '560 130 640 500'} />
       <div className="hello"><div className="ask">
-        <h1 tabIndex={-1}>By the fire, make <RollingText words={MAKES} /></h1>
-        <p className="lead">Tell us what you have. Get three things to build by hand.</p>
+        <h1 tabIndex={-1}>Not sure what to make? <RollingText words={MAKES} /></h1>
+        <p className="lead">Answer 4 quick questions and we’ll suggest things you can make by hand, with step-by-step instructions.</p>
         <form onSubmit={e => { e.preventDefault(); void find('', true); go('ideas'); }}>
-          <Choice title="What would you like to make?" options={WANTS} value={q.want} onPick={want => setAnswers({ want })} />
+          <Choice title="What do you want to make?" options={WANTS} value={q.want} onPick={want => setAnswers({ want })} />
           <div>
-            <label htmlFor="stuff">What do you have to work with? <i>Optional</i></label>
-            <SmoothInput id="stuff" maxLength={300} autoComplete="off" placeholder="Type anything, or tap to add" value={q.stuff} onChange={e => setAnswers({ stuff: e.target.value })} />
+            <label htmlFor="stuff">What materials do you have? <i>Optional</i></label>
+            <SmoothInput id="stuff" maxLength={300} autoComplete="off" placeholder="Example: cardboard, glue, jars" value={q.stuff} onChange={e => setAnswers({ stuff: e.target.value })} />
             <div className="add">{COMMON.map(t => <button key={t} type="button" aria-pressed={has(t)} onClick={() => toggle(t)}>{t}</button>)}</div>
           </div>
           <Choice title="How much time do you have?" options={TIMES} value={q.time} onPick={time => setAnswers({ time })} />
           {live !== false && (
             <div>
-              <label htmlFor="about">Anything about you or who it is for? <i>Optional</i></label>
-              <SmoothInput id="about" maxLength={300} autoComplete="off" placeholder="I live in Cairo and love football" value={q.about} onChange={e => setAnswers({ about: e.target.value })} />
+              <label htmlFor="about">Tell us about you, or who it’s for <i>Optional</i></label>
+              <SmoothInput id="about" maxLength={300} autoComplete="off" placeholder="Example: I love football" value={q.about} onChange={e => setAnswers({ about: e.target.value })} />
             </div>
           )}
           <button className="main" disabled={waiting > 0}>Get 3 ideas</button>

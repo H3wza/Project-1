@@ -6,7 +6,7 @@ import { BulbIcon, FlameIcon, FrameIcon } from './icons';
 import { Tip } from './Tip';
 
 const TABS = [
-  { view: 'start', name: 'Start', Icon: FlameIcon },
+  { view: 'start', name: 'Home', Icon: FlameIcon },
   { view: 'ideas', name: 'Ideas', Icon: BulbIcon },
   { view: 'mine', name: 'My projects', Icon: FrameIcon },
 ] as const;

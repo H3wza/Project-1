@@ -17,19 +17,19 @@ export function Ideas() {
   const empty = !ideas.length && !waiting;
   return (
     <main className={`page ideas ${ideas.length ? '' : 'blank'}`}>
-      <div className="bar"><h1 tabIndex={-1}>{empty ? 'No ideas yet' : 'Your ideas'}</h1><button type="button" className="link" onClick={() => go('start')}>{empty ? 'Answer the questions' : 'Change answers'}</button></div>
+      <div className="bar"><h1 tabIndex={-1}>{empty ? 'No ideas yet' : 'Your ideas'}</h1><button type="button" className="link" onClick={() => go('start')}>{empty ? 'Answer the questions' : 'Change my answers'}</button></div>
       {ideas.length > 0 && <div className="cards">{ideas.map((i, n) => <IdeaCard key={i.id} idea={i} place={n} />)}</div>}
       <div className="status">
         {waiting > 0 && <Fire size={0.6 + 0.2 * (3 - waiting)} />}
-        <div><p role="status">{note || (empty ? 'Four short questions, then three things to build.' : '')}</p>{waiting > 0 && <Clock since={since} writing={writing} />}</div>
+        <div><p role="status">{note || (empty ? 'Answer 4 quick questions to get your first 3 ideas.' : '')}</p>{waiting > 0 && <Clock since={since} writing={writing} />}</div>
         {waiting > 0 && <button type="button" className="second" onClick={stop}>Stop</button>}
         {canRetry && <button type="button" className="main" onClick={() => void retry()}>Try again</button>}
       </div>
       {!waiting && ideas.length > 0 && (
         <div className="more">
           <button type="button" className="second" onClick={() => void find('')}>3 more ideas</button>
-          <button type="button" className="second" onClick={() => void find('easier')}>Easier ones</button>
-          <button type="button" className="second" onClick={() => void find('cheaper')}>Cheaper ones</button>
+          <button type="button" className="second" onClick={() => void find('easier')}>3 easier ideas</button>
+          <button type="button" className="second" onClick={() => void find('cheaper')}>3 cheaper ideas</button>
         </div>
       )}
     </main>

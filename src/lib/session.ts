@@ -70,7 +70,7 @@ export async function find(nudge: Nudge, fresh = false) {
   const before = get().ideas, seen = before.map(i => i.title), start = fresh ? [] : before;
   if (fresh) { pen.abort(); pen = new AbortController(); }
   last = nudge;
-  patch({ ideas: start, waiting: 3, since: Date.now(), writing: false, canRetry: false, note: 'Getting the fire going.' });
+  patch({ ideas: start, waiting: 3, since: Date.now(), writing: false, canRetry: false, note: 'Starting.' });
 
   const ask = await findClaude();
   patch({ live: !!ask });
@@ -95,7 +95,7 @@ export async function find(nudge: Nudge, fresh = false) {
         if (!idea) continue;
         got.push(idea);
         const left = 3 - got.length;
-        patch({ ideas: [...get().ideas, idea], waiting: Math.max(1, left), note: left ? `${got.length} of 3 ready.` : 'Finishing up.' });
+        patch({ ideas: [...get().ideas, idea], waiting: Math.max(1, left), note: left ? `${got.length} of 3 ready.` : 'Almost done.' });
         void draw(idea);
       }
     };

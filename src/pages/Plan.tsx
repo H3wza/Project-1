@@ -12,18 +12,18 @@ import { party } from '../lib/party';
 
 export function Plan() {
   const { id, from } = route.use(), { ideas, live, drawing } = session.use(), kept = shelf.use().items.find(p => p.id === id);
-  const [asking, setAsking] = useState(false), [copied, setCopied] = useState('Copy');
+  const [asking, setAsking] = useState(false), [copied, setCopied] = useState('Copy the steps');
   const idea = kept ?? ideas.find(i => i.id === id);
   if (!idea) return (
     <main className="page"><h1 tabIndex={-1}>This project is not here</h1><p className="lead">It may have been removed, or saved in another browser.</p><button type="button" className="main" onClick={() => go('start')}>Get new ideas</button></main>
   );
   const ticks = kept?.ticks ?? [], made = kept?.made;
   const tick = (n: number) => shelf.save(idea, { ticks: ticks.includes(n) ? ticks.filter(x => x !== n) : [...ticks, n] });
-  const kit = ([['Gather', idea.gather], ['Buy', idea.buy], ['Tools', idea.tools]] as const).filter(([, a]) => a.length);
+  const kit = ([['Find at home or outside', idea.gather], ['Buy', idea.buy], ['Tools you need', idea.tools]] as const).filter(([, a]) => a.length);
   async function copy() {
     const text = [idea!.title, idea!.pitch, '', ...kit.map(([t, a]) => `${t}: ${a.join('; ')}`), '', ...idea!.steps.map(s => `${s.when}: ${s.do}`), '', idea!.safety && `Stay safe: ${idea!.safety}`, idea!.stuck && `If you get stuck: ${idea!.stuck}`].join('\n').trim();
     try { await navigator.clipboard.writeText(text); setCopied('Copied'); } catch { setCopied('Copying is blocked here'); }
-    setTimeout(() => setCopied('Copy'), 2500);
+    setTimeout(() => setCopied('Copy the steps'), 2500);
   }
   function undo() {
     if (made?.photo) void deletePhoto(made.photo);
@@ -56,7 +56,7 @@ export function Plan() {
           {idea.safety && <section className="safe"><h2>Stay safe</h2><p>{idea.safety}</p></section>}
           {idea.stuck && <section><h2>If you get stuck</h2><p>{idea.stuck}</p></section>}
           <div className="more">
-            {made ? <><button type="button" className="second" onClick={() => setAsking(true)}>Edit how it went</button><button type="button" className="second" onClick={undo}>Not done yet</button></>
+            {made ? <><button type="button" className="second" onClick={() => setAsking(true)}>Edit my answers</button><button type="button" className="second" onClick={undo}>I haven’t finished this</button></>
               : <><button type="button" className="main" onClick={() => setAsking(true)}>Mark as done</button><button type="button" className="second" aria-pressed={!!kept} onClick={() => (kept ? shelf.remove(id) : shelf.save(idea))}>{kept ? 'Saved' : 'Save for later'}</button></>}
             <button type="button" className="second" onClick={() => void copy()}>{copied}</button>
           </div>

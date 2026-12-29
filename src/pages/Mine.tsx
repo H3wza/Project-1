@@ -31,21 +31,21 @@ export function Mine() {
         <Room box="500 0 700 700" className={fresh ? 'flare' : ''} />
         <div className="rank">
           {fresh?.made && <motion.p className="cheer" role="status" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35, duration: 0.5 }}>
-            <b>{fresh.made.points} points for {fresh.title}.</b> {won ? `Your fire is bigger, and your lodge has ${RANKS[rank].gift}.` : 'It is up on your wall.'}</motion.p>}
-          <p className="big">{RANKS[rank].name}</p>
+            <b>You earned {fresh.made.points} points for “{fresh.title}”.</b> {won ? `Your fire got bigger and you unlocked ${RANKS[rank].gift}.` : 'You can see it below.'}</motion.p>}
+          <p className="big">Level {rank + 1}: {RANKS[rank].name}</p>
           <p><b className="num"><Count from={before} to={points} /></b> point{points === 1 ? '' : 's'} from {made.length} finished project{made.length === 1 ? '' : 's'}</p>
           <div className="meter"><motion.b initial={{ width: 0 }} animate={{ width: `${Math.round(share * 100)}%` }} transition={{ duration: 1.1, ease: [0.2, 0.8, 0.2, 1] }} /></div>
-          <p className="fine">{next ? `${next.at - points} more points for ${next.gift} and a bigger fire. Projects that take longer or are harder earn more.` : 'Your lodge is complete. Keep the fire going.'}</p>
+          <p className="fine">{next ? `Earn ${next.at - points} more points to unlock ${next.gift} for this room. You get points for each project you finish, and more if it was long or hard.` : 'You have unlocked everything for this room.'}</p>
         </div>
       </section>
       <section>
         <h2>Finished</h2>
-        {made.length ? <Showcase items={made} /> : <p className="empty">Finish your first project and it goes up on the wall.</p>}
+        {made.length ? <Showcase items={made} /> : <p className="empty">Projects you finish will show here.</p>}
       </section>
       <section>
-        <h2>To make</h2>
+        <h2>Saved for later</h2>
         {todo.length ? <div className="cards">{todo.map((p, n) => <IdeaCard key={p.id} idea={p} place={n} />)}</div>
-          : <p className="empty">Press Save on an idea to keep it here. <button type="button" className="link" onClick={() => go('start')}>Get ideas</button></p>}
+          : <p className="empty">Press Save on any idea to keep it here. <button type="button" className="link" onClick={() => go('start')}>Get ideas</button></p>}
       </section>
       <p className="fine">{kept ? 'Your projects are saved in this browser, on this device only.' : 'This browser is blocking storage, so your projects will be lost when you close the page.'}</p>
     </main>
