@@ -1,7 +1,6 @@
 // The live 3D lodge that sits behind every page: lights, fire, and a camera that travels between pages.
 import * as T from 'three';
 import { buildLodge, HEARTH, W } from './furnish';
-import { molten } from './molten';
 
 export type Spot = 'start' | 'ideas' | 'plan' | 'mine' | 'bench' | 'wall';
 /** Where the camera stands, what it looks at, and where on the screen that thing should appear: [x, y] on wide screens, then on tall ones. */
@@ -20,7 +19,6 @@ export interface Room {
   dark(on: boolean): void;
   rank(n: number): void;
   frames(pictures: (HTMLCanvasElement | HTMLImageElement)[]): void;
-  thinking(left: number): void;
   cheer(): void;
   end(): void;
 }
@@ -64,9 +62,8 @@ export function createRoom(canvas: HTMLCanvasElement, calm: boolean, lost: () =>
   const bed = L.light(1.5, '#ff6a1f', 0, 0.22, 0.2, L.fire, 0.8), wash = L.light(4.2, '#ff7a2a', 0, 0.35, 0.75, L.fire, 0.24);
   const N = small ? 26 : 52, spark = new Float32Array(N * 3).fill(-9), born = Array.from({ length: N }, () => ({ x: 0, z: 0, age: 9, life: 1, sway: 0 }));
   const sparks = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(spark, 3)), new T.PointsMaterial({ map: L.glow, color: '#ffab4a', size: 0.045, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); sparks.frustumCulled = false; scene.add(sparks);
-  const drop = molten(L.glow); drop.group.position.set(W - 1.2, 1.52, -0.42); scene.add(drop.group);
 
-  let night = 1, nightTo = 1, blaze = 0.6, flare = 0, left = 0, over = false;
+  let night = 1, nightTo = 1, blaze = 0.6, flare = 0, over = false;
   const mix = (a: number, b: number) => a + (b - a) * night, day = new T.Color(), tone = (c: T.Color, a: string, b: string) => c.set(a).lerp(day.set(b), night);
   function lightUp() {
     tone(air.color, '#fff0dc', '#8a83a6'); tone(air.groundColor, '#a8794c', '#3a1c0c'); air.intensity = mix(1.75, 0.75);
@@ -112,7 +109,6 @@ export function createRoom(canvas: HTMLCanvasElement, calm: boolean, lost: () =>
       hand.intensity += ((mouse.on ? mix(1.4, 3.4) : 0) - hand.intensity) * Math.min(1, dt * 4);
       if (mouse.on) { ray.set(((mouse.sx * 0.5 + 0.5) * 2 - 1), -(mouse.sy * 0.5 + 0.5) * 2 + 1, 0.5).unproject(eye).sub(eye.position).normalize(); hand.position.copy(eye.position).addScaledVector(ray, 3.1); }
     }
-    drop.step(left, time, dt, mouse.sx, mouse.sy, quiet);
   }
   function shade() { gl.shadowMap.needsUpdate = true; }
 
@@ -156,7 +152,6 @@ export function createRoom(canvas: HTMLCanvasElement, calm: boolean, lost: () =>
       fill(0, pictures[0]); L.hangers[0].group.visible = !!pictures[0]; L.sign.visible = !pictures[0];
       spare.forEach((f, i) => { fill(i + 1, pictures[i]); f.group.visible = i < Math.max(3, pictures.length); }); shade(); wake();
     },
-    thinking(n) { left = n; if (still) wake(); },
     cheer() { flare = 1; if (still) wake(); },
     end() { over = true; cancelAnimationFrame(raf); removeEventListener('pointermove', move); document.documentElement.removeEventListener('pointerleave', out); removeEventListener('resize', size); removeEventListener('resize', wake); document.removeEventListener('visibilitychange', seen); canvas.removeEventListener('webglcontextlost', gone); scene.traverse(o => { const x = o as T.Mesh; x.geometry?.dispose(); }); gl.dispose(); },
   };

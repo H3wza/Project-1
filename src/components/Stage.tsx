@@ -4,7 +4,6 @@ import { route } from '../lib/nav';
 import { party } from '../lib/party';
 import { usePhotos } from '../lib/photos';
 import { rankOf } from '../lib/points';
-import { session } from '../lib/session';
 import { madeOf, shelf, totalOf } from '../lib/shelf';
 import { aim, models, raise, stage, tell } from '../lib/stage';
 import { look } from '../lib/theme';
@@ -15,7 +14,7 @@ const image = (src: string) => new Promise<HTMLImageElement | null>(ok => { cons
 
 /** The lodge behind every page. It stays in place while pages change, and its camera moves instead. */
 export function Stage() {
-  const canvas = useRef<HTMLCanvasElement>(null), mode = stage.use(), { view } = route.use(), { waiting } = session.use(), { items } = shelf.use(), shade = look.use();
+  const canvas = useRef<HTMLCanvasElement>(null), mode = stage.use(), { view } = route.use(), { items } = shelf.use(), shade = look.use();
   const made = madeOf(items).slice(0, 7), photos = usePhotos(made.map(p => p.made!.photo)), rank = rankOf(totalOf(items));
   useEffect(() => { void raise(canvas.current!); }, []);
   useEffect(() => { document.body.dataset.stage = mode; }, [mode]);
@@ -31,7 +30,6 @@ export function Stage() {
   }, [view]);
   useEffect(() => { const f = () => tell(r => r.dark(shade === 'dark' || (shade === 'system' && night.matches))); f(); night.addEventListener('change', f); return () => night.removeEventListener('change', f); }, [shade]);
   useEffect(() => { tell(r => r.rank(rank)); }, [rank]);
-  useEffect(() => { tell(r => r.thinking(view === 'ideas' ? waiting : 0)); }, [waiting, view]);
   useEffect(() => { if (view === 'mine' && party.get()) tell(r => r.cheer()); }, [view]);
 
   const key = made.map((p, i) => p.id + (p.pic?.length ?? 0) + (p.made!.photo ? photos[i] || 'wait' : '')).join('|');

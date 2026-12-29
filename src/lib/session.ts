@@ -70,7 +70,7 @@ export async function find(nudge: Nudge, fresh = false) {
   const before = get().ideas, seen = before.map(i => i.title), start = fresh ? [] : before;
   if (fresh) { pen.abort(); pen = new AbortController(); }
   last = nudge;
-  patch({ ideas: start, waiting: 3, since: Date.now(), writing: false, canRetry: false, note: 'Starting.' });
+  patch({ ideas: start, waiting: 3, since: Date.now(), writing: false, canRetry: false, note: 'Thinking of 3 ideas for you…' });
 
   const ask = await findClaude();
   patch({ live: !!ask });
@@ -82,12 +82,12 @@ export async function find(nudge: Nudge, fresh = false) {
     got.push(...pickExamples(answers, before.map(i => i.id), nudge));
     note = got.length ? 'Live AI is not switched on here, so these are examples written in advance.' : 'That is every example we have for those answers. Try changing them.';
   } else {
-    if (!mine.signal.aborted) patch({ note: window.claude ? 'Claude is thinking. If it asks for permission, choose allow.' : 'Claude is thinking up ideas for you.' });
+    if (!mine.signal.aborted) patch({ note: window.claude ? 'Thinking of 3 ideas for you… If Claude asks for permission, choose allow.' : 'Thinking of 3 ideas for you…' });
     const wait = patience(mine, 150_000, 60_000), stamp = Date.now().toString(36);
     let read = 0;
     const take = (all: string) => {
       if (mine.signal.aborted) return;
-      if (all && !get().writing) patch({ writing: true, note: 'Writing your first idea.' });
+      if (all && !get().writing) patch({ writing: true, note: 'Writing your first idea…' });
       if (all) wait.more();
       for (const raw of objectsIn(all).slice(read)) {
         read++;

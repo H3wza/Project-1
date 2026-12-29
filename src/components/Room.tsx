@@ -1,5 +1,5 @@
-import { memo, useMemo } from 'react';
-import { fireSvg, roomSvg } from '../lib/scene';
+import { useMemo } from 'react';
+import { roomSvg } from '../lib/scene';
 import { pictureUrl } from '../lib/art';
 import { usePhotos } from '../lib/photos';
 import { madeOf, shelf, totalOf } from '../lib/shelf';
@@ -13,9 +13,3 @@ export function Room({ box, className = '' }: { box: string; className?: string 
   const html = useMemo(() => ({ __html: roomSvg(rank, frames ? frames.split('\n') : [], box) }), [rank, frames, box]);
   return <div className={`room ${className}`} dangerouslySetInnerHTML={html} />;
 }
-
-/** A small fire that grows as ideas arrive. */
-export const Fire = memo(({ size }: { size: number }) => {
-  const html = useMemo(() => ({ __html: fireSvg() }), []);
-  return <div className="loader-fire" style={{ '--size': size } as React.CSSProperties} dangerouslySetInnerHTML={html} />;
-});

@@ -90,9 +90,10 @@ label.second{display:inline-flex;align-items:center;margin:0;cursor:pointer}:foc
 @media(forced-colors:active){.smooth input{caret-color:auto}.caret{display:none}}
 .main:has(>svg),.second:has(>svg){display:inline-flex;align-items:center;justify-content:center;gap:9px}.main>svg,.second>svg{width:21px;height:21px;flex:none;overflow:visible}
 /* ideas */
-.loader-fire .fire{display:block;width:74px;height:86px}.loader-fire .fire>g:first-child{transform:scale(var(--size));transition:transform .6s}
 .ideas{display:flex;flex-direction:column}.status:not(:has(#msg:empty)){width:fit-content;max-width:100%;padding:16px 22px;border-radius:16px;background:var(--panel);box-shadow:inset 0 1px 0 light-dark(#ffffff,#ffffff1f),0 4px 0 var(--edge),0 26px 60px #0009}.ideas>.status:not(:has(p:not(:empty),button)){display:none}
-.ideas.busy.blank .status{margin:auto auto 0;flex-direction:column;text-align:center;font-size:19px;font-weight:500;padding:22px 34px}.ideas.blank{min-height:calc(100dvh - 170px)}.ideas.blank .loader-fire .fire{width:190px;height:220px}
+.ideas.blank{min-height:calc(100dvh - 170px)}
+.ideas.busy .status{position:relative;overflow:hidden;flex-wrap:nowrap;gap:10px 28px;justify-content:space-between;width:min(460px,100%);padding:16px 18px 20px 22px}.ideas.busy .status [role=status]{font-weight:600}.ideas.busy .status .second{flex:none}.ideas.busy.blank .status{margin-top:0}
+.loading{position:absolute;inset:auto 0 0;height:4px;background:color-mix(in srgb,var(--ai) 22%,transparent)}.loading::after{content:'';display:block;width:34%;height:100%;border-radius:4px;background:var(--ai);animation:loading 1.7s ease-in-out infinite alternate}@keyframes loading{to{transform:translateX(194%)}}
 .second[aria-pressed=true]{border-color:var(--pick);color:var(--pick)}
 .marks{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}.kind,.made{border:0;font:inherit;cursor:help}.made{padding:0;background:none;font-weight:700;font-size:15px}.kind{padding:3px 11px;border-radius:7px;background:var(--tint);font-size:15px;font-weight:600}
 /* plan */
