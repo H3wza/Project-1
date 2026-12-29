@@ -1,8 +1,8 @@
-# Hearthmade
+# What2Make
 
 An app for people who want to make something with their hands but need the idea. You answer four short questions, and Claude suggests three real objects to build, each with a drawing, materials and steps. Finished projects earn points that grow the fire in your lodge.
 
-Hearthmade is a working name. To change it everywhere, edit the one line in `shared/brand.ts`.
+To change the app's name everywhere on screen, edit the one line in `shared/brand.ts`.
 
 ## Try it on your own computer
 

@@ -14,7 +14,8 @@ export function createStore<T>(first: T) {
   };
 }
 
-/** This browser's own storage. It can be full or blocked, so every call may fail quietly. */
+/** This browser's own storage. It can be full or blocked, so every call may fail quietly.
+ * Keys keep the app's first name, hearthmade, so that projects saved before the rename are still found. */
 export const disk = {
   get<T>(key: string, fallback: T): T {
     try { return (JSON.parse(localStorage.getItem('hearthmade.' + key)!) as T) ?? fallback; } catch { return fallback; }
