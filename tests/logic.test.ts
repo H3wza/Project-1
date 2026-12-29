@@ -75,3 +75,13 @@ describe('the server', () => {
     expect((await ask(post(JSON.stringify({ task: 'ideas', answers: q }), { origin: 'https://other.test' }))).status).toBe(403);
   });
 });
+
+it('the season follows the date', async () => {
+  const { seasonOf } = await import('../src/lib/season');
+  const at = (m: number, d = 15) => seasonOf(new Date(2026, m - 1, d));
+  expect([12, 1, 2].map(m => at(m))).toEqual(['winter', 'winter', 'winter']);
+  expect([3, 4, 5].map(m => at(m))).toEqual(['spring', 'spring', 'spring']);
+  expect([6, 7, 8].map(m => at(m))).toEqual(['summer', 'summer', 'summer']);
+  expect([9, 10, 11].map(m => at(m))).toEqual(['autumn', 'autumn', 'autumn']);
+  expect([at(11, 30), at(12, 1), at(2, 28), at(3, 1)]).toEqual(['autumn', 'winter', 'winter', 'spring']);
+});

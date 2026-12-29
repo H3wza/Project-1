@@ -2,13 +2,13 @@
 import { flushSync } from 'react-dom';
 import { createStore } from './store';
 
-export type View = 'intro' | 'start' | 'ideas' | 'mine' | 'plan';
+export type View = 'intro' | 'street' | 'start' | 'ideas' | 'mine' | 'plan';
 export interface Route { view: View; id: string; from: 'ideas' | 'mine' }
 
 const read = (from: Route['from']): Route => {
   const h = location.hash.slice(1);
   if (h.startsWith('plan-')) return { view: 'plan', id: h.slice(5), from };
-  return { view: h === 'ideas' || h === 'mine' ? h : h ? 'start' : 'intro', id: '', from };
+  return { view: h === 'ideas' || h === 'mine' || h === 'street' ? h : h ? 'start' : 'intro', id: '', from };
 };
 export const route = createStore<Route>(read('ideas'));
 export const calm = matchMedia('(prefers-reduced-motion:reduce)');
@@ -25,7 +25,7 @@ export function go(to: string, picture?: HTMLElement | null) {
 
 /** The page fades out and the next one fades in, over a room that never stops. The browser's own page transitions are not used,
  * because they show a frozen copy of the screen, and in that copy the live 3D room is black. */
-const fade = (el: Element | null, to: 'in' | 'out') => el?.animate(to === 'in' ? [{ opacity: 0, translate: '0 10px' }, { opacity: 1, translate: '0 0' }] : { opacity: 0 }, { duration: to === 'in' ? 300 : 110, easing: to === 'in' ? 'cubic-bezier(.2,.8,.2,1)' : 'ease-in', fill: to === 'in' ? 'none' : 'forwards' });
+const fade = (el: Element | null, to: 'in' | 'out', delay = 0) => el?.animate(to === 'in' ? [{ opacity: 0, translate: '0 10px' }, { opacity: 1, translate: '0 0' }] : { opacity: 0 }, { duration: to === 'in' ? 300 : 110, easing: to === 'in' ? 'cubic-bezier(.2,.8,.2,1)' : 'ease-in', delay, fill: to === 'in' ? 'backwards' : 'forwards' });
 let turn = 0;
 
 addEventListener('hashchange', async () => {
@@ -41,7 +41,9 @@ addEventListener('hashchange', async () => {
   scrollTo({ top: back ? scrolls[next.view] ?? 0 : 0, behavior: 'instant' });
   document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true });
   if (!move) return;
-  fade(document.querySelector('main'), 'in');
+  // Going in or out of a building takes a moment, and the page waits for the camera to get there.
+  const travels = document.body.dataset.stage === 'on' && (was.view === 'street') !== (next.view === 'street');
+  fade(document.querySelector('main'), 'in', travels ? 760 : 0);
   const pic = from && document.querySelector<HTMLElement>('.pic.big'), to = pic && pic.getBoundingClientRect();
   if (to && to.width) pic.animate([{ transformOrigin: '0 0', transform: `translate(${from.left - to.left}px,${from.top - to.top}px) scale(${from.width / to.width},${from.height / to.height})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.2,.8,.2,1)' });
 });

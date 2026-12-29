@@ -1,15 +1,16 @@
 // Quiet sounds, all made in code: the fire, soft wooden clicks, and the moment a project is finished.
 import { fireLoop } from './noise';
 import { route } from './nav';
+import { place as where, raining } from './stage';
 import { createStore, disk } from './store';
 
 export const sound = createStore<boolean>(disk.get('sound', true));
 type Name = 'tap' | 'tick' | 'idea' | 'roar' | 'count' | 'land';
 
-let ctx: AudioContext | null = null, all: GainNode, hearth: GainNode, air: BiquadFilterNode, hush: AudioBuffer, rest = 0;
+let ctx: AudioContext | null = null, all: GainNode, hearth: GainNode, wet: GainNode, air: BiquadFilterNode, hush: AudioBuffer, rest = 0;
 
-/** How close the fire is on each page. */
-const NEAR = { intro: [0.5, 7000], start: [0.5, 7000], mine: [0.5, 7000], ideas: [0.24, 1900], plan: [0.17, 1500] } as const;
+/** How close the fire is on each page. Out on the street you barely hear it. */
+const NEAR = { intro: [0.5, 7000], street: [0.07, 700], start: [0.5, 7000], mine: [0.5, 7000], ideas: [0.24, 1900], plan: [0.17, 1500] } as const;
 
 function build() {
   ctx = new AudioContext({ latencyHint: 'interactive' });
@@ -21,11 +22,13 @@ function build() {
   // Two loops of different lengths, so the crackle does not repeat in a way you would notice.
   [[7.3, 11], [10.9, 77]].forEach(([len, seed]) => { const data = fireLoop(rate, len, seed), b = ctx!.createBuffer(1, data.length, rate), s = ctx!.createBufferSource(); b.copyToChannel(data, 0); s.buffer = b; s.loop = true; s.connect(air); s.start(); });
   hush = ctx.createBuffer(1, rate * 2, rate); const h = hush.getChannelData(0); for (let i = 0; i < h.length; i++) h[i] = Math.random() * 2 - 1;
+  wet = ctx.createGain(); wet.gain.value = 0; const drops = ctx.createBufferSource(), soft = ctx.createBiquadFilter(), low = ctx.createBiquadFilter(); drops.buffer = hush; drops.loop = true; soft.type = 'lowpass'; soft.frequency.value = 2600; low.type = 'highpass'; low.frequency.value = 500; drops.connect(soft).connect(low).connect(wet).connect(all); drops.start();
   place(0.01);
 }
 function place(ease = 0.6) {
   if (!ctx) return; const [loud, clear] = NEAR[route.get().view], t = ctx.currentTime;
   hearth.gain.setTargetAtTime(loud, t, ease); air.frequency.setTargetAtTime(clear, t, ease);
+  wet.gain.setTargetAtTime(raining.get() && where.get() === 'street' ? 0.1 : 0, t, Math.max(ease, 0.9)); // soft rain, only outside
 }
 /** Sound may only begin after a press, so this runs on every press until it has. */
 function wake() {
@@ -72,5 +75,5 @@ export function startSound() {
   }, true);
   document.addEventListener('visibilitychange', () => { if (document.hidden) sleep(0.05); else if (ctx) wake(); });
   addEventListener('pagehide', () => sleep(0.01));
-  route.follow(() => place());
+  route.follow(() => place()); where.follow(() => place()); raining.follow(() => place());
 }

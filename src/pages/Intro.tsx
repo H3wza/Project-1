@@ -22,13 +22,13 @@ export function Intro() {
   return (
     <main className="intro">
       <h1 tabIndex={-1} className="sr">{NAME}</h1>
-      <motion.button type="button" className="skip" style={{ opacity: skip, pointerEvents: press }} onClick={() => go('start')}>Skip</motion.button>
+      <motion.button type="button" className="skip" style={{ opacity: skip, pointerEvents: press }} onClick={() => go('street')}>Skip</motion.button>
       <motion.p className="hint-down" style={{ opacity: hint }}>Scroll down<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6" /></svg></motion.p>
       <div className="door" />
       {/* Text lying back in space. Adapted from Skiper UI, skiper28 "3D perspective text" (free version, https://skiper-ui.com). */}
       <section ref={one} className="walk floor-text" aria-label="How it works"><div><motion.ol style={calm ? undefined : { y, rotateX: 46 }}>{STEPS.map(s => <li key={s}>{s}</li>)}</motion.ol></div></section>
       {/* Our own sideways reveal: each word slides in from the right as you scroll. */}
-      <section ref={two} className="walk side-text"><div><p aria-label={PROMISE.join(' ')}><span aria-hidden="true">{calm ? PROMISE.join(' ') : PROMISE.map((w, i) => <Word key={i} at={0.3 + i * 0.03} move={b}>{w}</Word>)}</span></p><button type="button" className="main" onClick={() => go('start')}>Start making</button></div></section>
+      <section ref={two} className="walk side-text"><div><p aria-label={PROMISE.join(' ')}><span aria-hidden="true">{calm ? PROMISE.join(' ') : PROMISE.map((w, i) => <Word key={i} at={0.3 + i * 0.03} move={b}>{w}</Word>)}</span></p><button type="button" className="main" onClick={() => go('street')}>Start making</button></div></section>
     </main>
   );
 }

@@ -1,34 +1,12 @@
 // The lodge and everything in it, built from simple solid shapes. Sizes are in metres.
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { NAME } from '../../shared/brand';
+import { fuse, kit, std, type Copy, type Mat } from './kit';
 import { dice, halo, outside, rug, sign, speckle, wood, pause } from './textures';
 
 export const W = 5, D = 4, H = 3.7; // half width, half depth, height
 export const HEARTH = 1;            // where the fireplace is on the back wall
-
-type Mat = T.MeshStandardMaterial;
-const std = (o: T.MeshStandardMaterialParameters) => new T.MeshStandardMaterial({ roughness: 0.82, ...o });
-
-/** Joins every still shape that shares a material into one, so that a phone has about 60 things to draw instead of 600. */
-function fuse(root: T.Object3D, leave: T.Object3D[] = []) {
-  root.updateMatrixWorld(true);
-  const back = root.matrixWorld.clone().invert(), sets = new Map<string, { mat: T.Material; cast: boolean; get: boolean; parts: T.BufferGeometry[] }>(), done: T.Mesh[] = [];
-  const visit = (o: T.Object3D) => {
-    if (leave.includes(o)) return;
-    const m = o as T.Mesh;
-    if (m.isMesh && !(m as unknown as T.InstancedMesh).isInstancedMesh && !Array.isArray(m.material) && !m.material.transparent) {
-      const key = m.material.uuid + m.castShadow + m.receiveShadow, set = sets.get(key) ?? { mat: m.material, cast: m.castShadow, get: m.receiveShadow, parts: [] }; sets.set(key, set);
-      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a); g.clearGroups();
-      set.parts.push(g.applyMatrix4(back.clone().multiply(m.matrixWorld))); done.push(m);
-    }
-    [...o.children].forEach(visit);
-  };
-  [...root.children].forEach(visit);
-  done.forEach(m => { m.geometry.dispose(); if (m.children.length) { const hold = new T.Group(); hold.position.copy(m.position); hold.quaternion.copy(m.quaternion); hold.scale.copy(m.scale); hold.add(...m.children); m.parent!.add(hold); } m.removeFromParent(); });
-  for (const s of sets.values()) { const o = new T.Mesh(mergeGeometries(s.parts), s.mat); o.castShadow = s.cast; o.receiveShadow = s.get; root.add(o); }
-}
 
 export async function buildLodge() {
   const room = new T.Group(), r = dice(21);
@@ -60,23 +38,13 @@ export async function buildLodge() {
     glass: std({ color: '#cfe3df', roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.3, depthWrite: false }),
     lit: new T.MeshBasicMaterial({ color: '#ffd08a' }),
   };
-  const add = <O extends T.Object3D>(o: O, x = 0, y = 0, z = 0, to: T.Object3D = room) => { o.position.set(x, y, z); to.add(o); return o; };
-  const mesh = (g: T.BufferGeometry, mat: T.Material | T.Material[], x = 0, y = 0, z = 0, to: T.Object3D = room) => { const o = new T.Mesh(g, mat); o.castShadow = o.receiveShadow = true; return add(o, x, y, z, to); };
-  const box = (w: number, h: number, d: number, mat: T.Material, x = 0, y = 0, z = 0, to: T.Object3D = room, round = 0.012) => mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(round, w / 2.1, h / 2.1, d / 2.1)), mat, x, y, z, to);
-  const tube = (a: number, b: number, h: number, mat: T.Material, x = 0, y = 0, z = 0, to: T.Object3D = room, n = 20) => mesh(new T.CylinderGeometry(a, b, h, n), mat, x, y, z, to);
-  const light = (size: number, colour: string, x: number, y: number, z: number, to: T.Object3D = room, opacity = 0.7) => { const s = new T.Sprite(new T.SpriteMaterial({ map: glow, color: colour, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity })); s.scale.setScalar(size); return add(s, x, y, z, to); };
-  /** Many copies of one shape, drawn in one go. */
-  const many = (g: T.BufferGeometry, mat: T.Material, list: { p: number[]; s: number[]; q?: number[]; c?: T.Color }[], to: T.Object3D = room) => {
-    const o = new T.InstancedMesh(g, mat, list.length), h = new T.Object3D();
-    list.forEach((e, i) => { h.position.set(e.p[0], e.p[1], e.p[2]); h.rotation.set(e.q?.[0] ?? 0, e.q?.[1] ?? 0, e.q?.[2] ?? 0); h.scale.set(e.s[0], e.s[1], e.s[2]); h.updateMatrix(); o.setMatrixAt(i, h.matrix); if (e.c) o.setColorAt(i, e.c); });
-    o.castShadow = o.receiveShadow = true; o.frustumCulled = false; to.add(o); return o;
-  };
+  const { add, mesh, box, tube, light, many } = kit(room, glow);
 
   await pause();
   // ---- shell: round logs, plank floor, roof and beams
   const floor = mesh(new T.PlaneGeometry(W * 2, D * 2 + 3), m.floor, 0, 0, 1.5); floor.rotation.x = -Math.PI / 2;
   const roof = mesh(new T.PlaneGeometry(W * 2, D * 2 + 3), m.roof, 0, H, 1.5); roof.rotation.x = Math.PI / 2;
-  const LOG = 0.31, rad = 0.2, log = new T.CylinderGeometry(rad, rad, 1, 14, 1), logs: Parameters<typeof many>[2] = [];
+  const LOG = 0.31, rad = 0.2, log = new T.CylinderGeometry(rad, rad, 1, 14, 1), logs: Copy[] = [];
   const WIN = { x: -2.75, y: 1.78, w: 1.75, h: 1.5 };
   const put = (a: number, b: number, y: number, side: number) => {
     const tint = new T.Color().setHSL(0.075, 0.12, 0.72 + r() * 0.24), len = b - a, mid = (a + b) / 2;
@@ -113,7 +81,7 @@ export async function buildLodge() {
   const stoneShape = new RoundedBoxGeometry(1, 1, 1, 2, 0.2), sp = stoneShape.attributes.position;
   for (let i = 0; i < sp.count; i++) { const [x, y, z] = [sp.getX(i), sp.getY(i), sp.getZ(i)], n = 1 + 0.05 * Math.sin(x * 7 + y * 5) + 0.04 * Math.sin(z * 9 + y * 8); sp.setXYZ(i, x * n, y * n, z * n); }
   stoneShape.computeVertexNormals();
-  const tones = ['#9a8b7a', '#8a7d70', '#a99a86', '#776c62', '#b3a38c', '#8f8072', '#a08a72'], stones: Parameters<typeof many>[2] = [];
+  const tones = ['#9a8b7a', '#8a7d70', '#a99a86', '#776c62', '#b3a38c', '#8f8072', '#a08a72'], stones: Copy[] = [];
   const lay = (cx: number, y0: number, y1: number, half: number, z: number, hole?: (y: number) => number) => {
     for (let y = y0; y < y1 - 0.06;) {
       const h = Math.min(0.17 + r() * 0.1, y1 - y), mid = y + h / 2, gap = hole ? hole(mid) : 0;
@@ -199,7 +167,7 @@ export async function buildLodge() {
   const lantern = add(new T.Group(), -1.15, 2.3, -2.4); tube(0.006, 0.006, 1.1, m.iron, 0, 0.75, 0, lantern, 6); mesh(new T.ConeGeometry(0.17, 0.12, 4), m.iron, 0, 0.22, 0, lantern).rotation.y = Math.PI / 4; box(0.24, 0.02, 0.24, m.iron, 0, -0.15, 0, lantern, 0.005); for (const x of [-0.1, 0.1]) for (const z of [-0.1, 0.1]) box(0.014, 0.32, 0.014, m.iron, x, 0, z, lantern, 0.004); const flameL = mesh(new T.SphereGeometry(0.05, 14, 10), m.lit, 0, -0.03, 0, lantern); flameL.scale.y = 1.7; flameL.castShadow = false; light(1.5, '#ffa850', 0, 0, 0, lantern, 0.75); gifts.push(lantern);
   const carpet = mesh(new T.PlaneGeometry(3, 1.95), std({ map: rug(), bumpMap: grain, bumpScale: 4, roughness: 1 }), HEARTH - 0.15, 0.012, -1.35); carpet.rotation.x = -Math.PI / 2; carpet.castShadow = false; gifts.push(carpet);
   const tree = add(new T.Group(), -4.1, 0, -3.1); const potM = tube(0.24, 0.17, 0.34, m.clay, 0, 0.17, 0, tree, 26); tube(0.26, 0.26, 0.06, m.clay, 0, 0.34, 0, tree, 26); potM.castShadow = true; fir(1.55, std({ color: '#35624c', bumpMap: grain, bumpScale: 6, roughness: 0.95, flatShading: true }), tree, 0, 0.3, 0); gifts.push(tree);
-  const string = add(new T.Group()), bulbs: Parameters<typeof many>[2] = []; const wire = new T.CatmullRomCurve3(Array.from({ length: 25 }, (_, i) => { const x = -W + 0.3 + i * (W * 2 - 0.6) / 24; return new T.Vector3(x, H - 0.34 - Math.abs(Math.sin(i / 24 * Math.PI * 4)) * 0.26, -2.75); })); mesh(new T.TubeGeometry(wire, 90, 0.006, 5), m.iron, 0, 0, 0, string); for (let i = 1; i < 32; i++) { const p = wire.getPointAt(i / 32); bulbs.push({ p: [p.x, p.y - 0.04, p.z], s: [1, 1.35, 1] }); if (i % 2) light(0.4, '#ffb45c', p.x, p.y - 0.04, p.z + 0.02, string, 0.6); } const bl = many(new T.SphereGeometry(0.028, 10, 8), m.lit, bulbs, string); bl.castShadow = false; gifts.push(string);
+  const string = add(new T.Group()), bulbs: Copy[] = []; const wire = new T.CatmullRomCurve3(Array.from({ length: 25 }, (_, i) => { const x = -W + 0.3 + i * (W * 2 - 0.6) / 24; return new T.Vector3(x, H - 0.34 - Math.abs(Math.sin(i / 24 * Math.PI * 4)) * 0.26, -2.75); })); mesh(new T.TubeGeometry(wire, 90, 0.006, 5), m.iron, 0, 0, 0, string); for (let i = 1; i < 32; i++) { const p = wire.getPointAt(i / 32); bulbs.push({ p: [p.x, p.y - 0.04, p.z], s: [1, 1.35, 1] }); if (i % 2) light(0.4, '#ffb45c', p.x, p.y - 0.04, p.z + 0.02, string, 0.6); } const bl = many(new T.SphereGeometry(0.028, 10, 8), m.lit, bulbs, string); bl.castShadow = false; gifts.push(string);
   const cat = add(new T.Group(), HEARTH - 0.75, 0.02, -1.5), fur = std({ color: '#b56f36', roughness: 1, bumpMap: grain, bumpScale: 5 }), pale = std({ color: '#efdcc0', roughness: 1 }); cat.rotation.y = 0.5;
   const bodyC = mesh(new T.SphereGeometry(0.25, 26, 18), fur, 0, 0.13, 0, cat); bodyC.scale.set(1.25, 0.58, 0.9); const head = mesh(new T.SphereGeometry(0.115, 22, 16), fur, -0.24, 0.15, 0.13, cat); head.scale.set(1, 0.85, 0.95); for (const s of [-1, 1]) { const e = mesh(new T.ConeGeometry(0.04, 0.075, 10), fur, -0.24 + s * 0.06, 0.25, 0.12, cat); e.rotation.z = -s * 0.25; } const muz = mesh(new T.SphereGeometry(0.045, 14, 10), pale, -0.25, 0.125, 0.225, cat); muz.scale.set(1.25, 0.75, 0.8); const tail = mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[0.28, 0.07, -0.02], [0.3, 0.06, 0.18], [0.12, 0.055, 0.29], [-0.08, 0.05, 0.27]].map(([x, y, z]) => new T.Vector3(x, y, z))), 24, 0.036, 10), fur, 0, 0, 0, cat); tail.castShadow = true; gifts.push(cat);
 

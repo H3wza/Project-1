@@ -6,7 +6,7 @@ import { BulbIcon, FlameIcon, FrameIcon } from './icons';
 import { useState } from 'react';
 
 const TABS = [
-  { view: 'start', name: 'Home', Icon: FlameIcon },
+  { view: 'street', name: 'Home', Icon: FlameIcon },
   { view: 'ideas', name: 'Ideas', Icon: BulbIcon },
   { view: 'mine', name: 'My projects', Icon: FrameIcon },
 ] as const;
@@ -15,7 +15,7 @@ const spring = { type: 'spring', stiffness: 420, damping: 36 } as const;
 export function Tabs() {
   const { view, from } = route.use(), { waiting } = session.use();
   const [over, setOver] = useState<View | null>(null);
-  const here: View = view === 'plan' ? from : view;
+  const here: View = view === 'plan' ? from : view === 'start' ? 'street' : view;
   return (
     <nav className="tabs" aria-label="Pages" onPointerLeave={() => setOver(null)}>
       {TABS.map(({ view: v, name, Icon }) => {

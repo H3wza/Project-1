@@ -22,7 +22,7 @@ export function Start() {
   };
   return (
     <main className="start">
-      <div className="hello"><div className="ask">
+      <div className="hello"><button type="button" className="back" onClick={() => go('street')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5m6-6-6 6 6 6" /></svg>Back to the street</button><div className="ask">
         <h1 tabIndex={-1}>Not sure what to make? <RollingText words={MAKES} /></h1>
         <p className="lead">Answer {live === false ? 3 : 4} quick questions and we’ll suggest things you can make by hand, with step-by-step instructions.</p>
         <form onSubmit={e => { e.preventDefault(); void find('', true); go('ideas'); }}>

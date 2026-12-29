@@ -31,7 +31,7 @@ The server limits each visitor to 12 sets of ideas and 45 drawings an hour. That
 
 | Folder | What it holds |
 |---|---|
-| `src/pages` | The four screens: start, ideas, plan, my projects |
+| `src/pages` | The screens: intro, street, start, ideas, plan, my projects |
 | `src/components` | The menu, theme switch, cards, showcase and other pieces |
 | `src/lib` | Points, saving, photos, the lodge drawing, talking to Claude |
 | `api` | The small server that holds the key |
@@ -41,8 +41,12 @@ The server limits each visitor to 12 sets of ideas and 45 drawings an hour. That
 
 ## Credits
 
-The room is real 3D, drawn with [three.js](https://threejs.org). `src/three/furnish.ts` builds the lodge from simple shapes, `room.ts` runs the light, fire and camera, and `model.ts` turns each project drawing into a solid model. The app opens on `src/pages/Intro.tsx`, a short scroll through the room, and its button leads to the questions. Links such as `#mine` skip it. Pages fade with `src/lib/nav.ts` instead of the browser's page transitions, because those show the live 3D room as black. Phones and tablets get a lighter version of the same room: fewer pixels, smaller shadows, one light less and fewer pictures a second. Very slow devices get a still picture. `src/lib/sound.ts` and `noise.ts` make every sound in code, so there are no sound files. Devices without 3D get the drawn room in `src/lib/scene.ts`.
+The app opens on `src/pages/Intro.tsx`, a short scroll through the lodge. Its button leads out onto the street, where each kind of idea has its own building. Links such as `#mine` skip the intro.
+
+The lodge and the street are real 3D, drawn with [three.js](https://threejs.org). In `src/three`, `engine.ts` runs the camera and moves from one place to the next, and builds a place only when it is needed. `furnish.ts` and `lodge.ts` make the lodge, `street.ts` makes the street, and `model.ts` turns each project drawing into a solid model. Pages fade with `src/lib/nav.ts` instead of the browser's page transitions, because those show live 3D as black. Phones and tablets get a lighter version: fewer pixels, smaller shadows and fewer pictures a second. Very slow devices get still pictures. `src/lib/sound.ts` and `noise.ts` make every sound in code, so there are no sound files. Devices without 3D get the drawings in `src/lib/scene.ts` and `town.ts`.
+
+**The street.** `src/lib/season.ts` picks the season from today's date and decides when it rains. To see another one, add `?season=summer` (or `spring`, `autumn`, `winter`) and `&weather=rain` or `&weather=dry` to the address, before any `#`. Light mode is day and dark mode is night. Only the lodge can be entered so far. The other four buildings are plain placeholders: each is one call to `shop()` in `street.ts` and one line in `src/lib/places.ts`. The green on the right is kept free for one more building.
 
 The theme switch, gliding text cursor, tooltip, scroll fade, mouse light and the text lying back in space are adapted from the free version of [Skiper UI](https://skiper-ui.com), which asks for credit. The leaning cards, deep titles and click sparks are adapted from [React Bits](https://reactbits.dev), and the way drawings become solid follows [Canvas UI](https://canvasui.dev). Keep the line at the bottom of the site and the file `THIRD-PARTY.md`. The menu, rolling headline, icons, project showcase, loading line and sideways text are our own. The headline font is Familjen Grotesk (free, Open Font License), found on [Fontshare](https://www.fontshare.com).
 
-The flat version from before the 3D room is commit `b99dba4`.
+The flat version from before the 3D room is commit `b99dba4`. The version with the lodge but no street is commit `ad5b8ea`.

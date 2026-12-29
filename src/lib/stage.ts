@@ -1,30 +1,64 @@
-// The link between the pages and the 3D room. The 3D code is large, so it loads after the page is usable.
-import type { Room, Spot } from '../three/room';
+// The link between the pages and the 3D places. The 3D code is large, so it loads after the page is usable.
+import type { Engine, Place } from '../three/engine';
+import type { Lodge, LodgeSpot } from '../three/lodge';
+import type { StreetSpot } from '../three/street';
 import { calm } from './nav';
 import { createStore } from './store';
+import { townPick, townTags } from './town';
 
-/** wait: still loading. on: the live room is showing. flat: this device cannot do 3D, so the drawn room shows instead. */
+/** wait: still loading. on: the live place is showing. flat: this device cannot do 3D, so a drawn one shows instead. */
 export const stage = createStore<'wait' | 'on' | 'flat'>('wait');
-let room: Room | null = null;
-const queued: ((r: Room) => void)[] = [];
-/** Runs now if the room is ready, or as soon as it is. */
-export const tell = (f: (r: Room) => void) => { if (room) f(room); else if (stage.get() === 'wait') queued.push(f); };
-export const aim = (a: Spot, b?: Spot, k?: number) => tell(r => r.go(a, b, k));
+/** The place on screen. It changes a moment after the page does, because the camera flies there. */
+export const place = createStore<Place | ''>('');
+
+let engine: Engine | null = null, lodge: Lodge | null = null, dark = true, drift = 0, near = '', begun = false;
+let where: [Place, string, string, number] = ['lodge', 'start', 'start', 0];
+const queued: ((l: Lodge) => void)[] = [];
+/** Asks something of the lodge now, or as soon as it has been built. */
+export const tell = (f: (l: Lodge) => void) => { if (lodge) f(lodge); else if (stage.get() !== 'flat') queued.push(f); };
+const go = (...to: typeof where) => { where = to; engine?.go(...to); if (stage.get() === 'flat') place.set(to[0]); };
+export const aim = (a: LodgeSpot, b: LodgeSpot = a, k = 0) => go('lodge', a, b, k);
+/** How far to turn towards a building: 0 is the whole street, and 1 is right in front of it. */
+export const aimStreet = (a: StreetSpot, k = 1) => go('street', 'street', a, k);
+/** Opens the door of a building. */
+export const look = (id: string) => { near = id; engine?.look(id); };
+export const setDark = (on: boolean) => { dark = on; engine?.dark(on); };
+export const setDrift = (y: number) => { drift = y; engine?.drift(y); };
+/** The building at this point on the screen. */
+export const pick = (x: number, y: number) => (stage.get() === 'flat' ? townPick(x, y) : engine?.pick(x, y) ?? null);
+
+/** Is it raining on the street? */
+export const raining = createStore(false);
+
+type Tags = (at: Record<string, [number, number]>) => void;
+let tags: Tags | null = null;
+/** Calls back with where each building is on the screen, whenever that changes. */
+export function watchTags(f: Tags) {
+  tags = f; engine?.tags(f);
+  const flat = () => { if (stage.get() === 'flat') f(townTags()); }; flat(); addEventListener('resize', flat);
+  return () => { removeEventListener('resize', flat); if (tags === f) { tags = null; engine?.tags(null); } };
+}
 
 export async function raise(canvas: HTMLCanvasElement) {
-  const flat = () => { room = null; stage.set('flat'); };
+  const flat = () => { engine?.end(); engine = lodge = null; queued.length = 0; stage.set('flat'); place.set(where[0]); };
   if (begun) return; begun = true;
   try {
     // Downloads start at once, but the page itself is drawn before any building begins. A slow font is not waited for.
     const wait = (ms: number) => new Promise(ok => setTimeout(ok, ms));
-    const [{ createRoom }] = await Promise.all([import('../three/room'), Promise.race([document.fonts.load('700 40px "Familjen Grotesk"').catch(() => null), wait(2500)]), wait(120)]);
-    const made = await createRoom(canvas, calm.matches, flat);
-    room = made; queued.splice(0).forEach(f => f(made)); stage.set('on');
-    // The first project picture is then ready the moment it is needed.
-    const idle = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 600)); setTimeout(() => idle(() => void models().then(m => m?.warm())), 1500);
+    const [{ createEngine }] = await Promise.all([import('../three/engine'), Promise.race([document.fonts.load('700 40px "Familjen Grotesk"').catch(() => null), wait(2500)]), wait(120)]);
+    const made = await createEngine(canvas, where[0], calm.matches, {
+      build: {
+        lodge: async (env, wake) => { const it = await (await import('../three/lodge')).createLodge(env, wake); lodge = it.lodge; queued.splice(0).forEach(f => f(it.lodge)); return it; },
+        street: async env => { const [{ createStreet }, { season, rainNow }] = await Promise.all([import('../three/street'), import('./season')]); return createStreet(env, season, rainNow, on => raining.set(on)); },
+      },
+      shown: name => place.set(name), lost: flat,
+    });
+    engine = made; made.dark(dark); made.drift(drift); made.tags(tags); made.look(near); made.go(...where); made.open(); stage.set('on');
+    // While the intro is being read, the street is built. The first project picture is made ready after that.
+    const idle = (f: () => void) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 800 }) : setTimeout(f, 600)); // a busy phone is never idle, so it does not wait for long
+    setTimeout(() => idle(() => void (async () => { if (location.hash.length < 2) await made.prepare('street'); await (await models())?.warm(); })()), 1200);
   } catch { flat(); }
 }
-let begun = false;
 
 let painter: Promise<typeof import('../three/model') | null> | undefined;
 /** The part that turns drawings into 3D models. */

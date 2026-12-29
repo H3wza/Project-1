@@ -81,6 +81,57 @@ export function outside(night: boolean) {
   return finish(c, true);
 }
 
+/** Rows of tiles, bricks or paving stones, each a slightly different colour, with dark gaps. */
+export function rows(seed: number, colour: string, gap: string, across: number, down: number, x = 1, y = 1, round = 5) {
+  const S = FINE ? 512 : 256, r = dice(seed), [c, g] = sheet(S, S), [b, k] = sheet(S, S), w = S / across, h = S / down, e = S / 170;
+  g.fillStyle = gap; g.fillRect(0, 0, S, S); k.fillStyle = '#000'; k.fillRect(0, 0, S, S);
+  for (let j = 0; j < down; j++) for (let i = -1; i <= across; i++) {
+    const at = i * w + (j % 2 ? w / 2 : 0), v = r(), put = (q: CanvasRenderingContext2D, px: number) => { q.beginPath(); q.roundRect(px + e, j * h + e, w - e * 2, h - e * 2, round * S / 512); q.fill(); };
+    if (i === across && j % 2 === 0) continue;
+    g.fillStyle = colour; put(g, at); g.globalAlpha = v * 0.4; g.fillStyle = r() > 0.55 ? '#fff' : '#000'; put(g, at); g.globalAlpha = 1; k.fillStyle = `hsl(0 0% ${55 + v * 45}%)`; put(k, at);
+  }
+  return { map: finish(c, true, x, y), bumpMap: finish(b, false, x, y) };
+}
+
+/** The sky all the way round, by day or by night. */
+export function heaven(night: boolean) {
+  const [c, g] = sheet(64, 512), s = g.createLinearGradient(0, 0, 0, 512);
+  (night ? ['#050b18', '#0e1c33', '#2a3f5e'] : ['#4f93c9', '#97c4df', '#dcebee']).forEach((x, i) => s.addColorStop(i * 0.46, x)); g.fillStyle = s; g.fillRect(0, 0, 64, 512);
+  return finish(c, true);
+}
+export function moonFace() {
+  const [c, g] = sheet(256, 256), s = g.createRadialGradient(128, 128, 40, 128, 128, 128); s.addColorStop(0, '#dfe9ff66'); s.addColorStop(1, '#dfe9ff00'); g.fillStyle = s; g.fillRect(0, 0, 256, 256);
+  g.fillStyle = '#f6f1de'; g.beginPath(); g.arc(128, 128, 44, 0, 7); g.fill(); g.globalAlpha = 0.13; g.fillStyle = '#6d7488'; for (const [x, y, k] of [[-13, -10, 13], [16, 8, 10], [-5, 21, 8], [14, -20, 6]]) { g.beginPath(); g.arc(128 + x, 128 + y, k, 0, 7); g.fill(); }
+  return finish(c, true);
+}
+/** Soft clouds on a clear sheet. */
+export function clouds() {
+  const [c, g] = sheet(1024, 256), r = dice(8);
+  for (let i = 0; i < 26; i++) { const x = r() * 1024, y = 60 + r() * 130, w = 40 + r() * 90; for (let k = 0; k < 16; k++) { const px = x + (r() - 0.5) * w * 2, py = y - r() * w * 0.32, q = w * (0.16 + r() * 0.24); for (const o of [-1024, 0, 1024]) { const s = g.createRadialGradient(px + o, py, 0, px + o, py, q); s.addColorStop(0, '#ffffff3d'); s.addColorStop(1, '#ffffff00'); g.fillStyle = s; g.fillRect(px + o - q, py - q, q * 2, q * 2); } } }
+  return finish(c, true);
+}
+/** What you see in a window: soft light from inside, with curtains. */
+export function pane() {
+  const [c, g] = sheet(128, 160), s = g.createRadialGradient(64, 96, 6, 64, 90, 110); s.addColorStop(0, '#fff'); s.addColorStop(0.55, '#c9c0b2'); s.addColorStop(1, '#6f675e'); g.fillStyle = s; g.fillRect(0, 0, 128, 160);
+  for (const m of [0, 1]) for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#0000002e' : '#00000052'; const w = 5, x = i * w; g.fillRect(m ? 128 - x - w : x, 0, w, 160); }
+  g.fillStyle = '#0003'; g.fillRect(0, 0, 128, 10); return finish(c, true);
+}
+/** Snow that has been walked on, with two wheel tracks. */
+export function trodden() {
+  const [c, g] = sheet(512, 1024), r = dice(6); g.fillStyle = '#eef3f8'; g.fillRect(0, 0, 512, 1024);
+  for (let i = 0; i < 1500; i++) { g.globalAlpha = 0.05 + r() * 0.1; g.fillStyle = r() > 0.5 ? '#fff' : '#a9b7c6'; g.beginPath(); g.ellipse(r() * 512, r() * 1024, 4 + r() * 26, 3 + r() * 12, r() * 3, 0, 7); g.fill(); }
+  for (const x of [150, 330]) for (let i = 0; i < 420; i++) { g.globalAlpha = 0.1 + r() * 0.16; g.fillStyle = r() > 0.35 ? '#8b949c' : '#6e6a65'; g.beginPath(); g.ellipse(x + (r() - 0.5) * 34, r() * 1024, 3 + r() * 9, 5 + r() * 18, 0, 0, 7); g.fill(); }
+  for (let i = 0; i < 22; i++) { g.globalAlpha = 0.34; g.fillStyle = '#8796a6'; g.beginPath(); g.ellipse(236 + (i % 2) * 20, i * 47, 6, 12, 0.1, 0, 7); g.fill(); }
+  return finish(c, true);
+}
+
+/** A painted name board above a shop. */
+export function fascia(text: string, colour: string) {
+  const [c, g] = sheet(1024, 164); g.fillStyle = colour; g.fillRect(0, 0, 1024, 164); g.strokeStyle = '#e6c98c'; g.lineWidth = 4; g.strokeRect(12, 12, 1000, 140);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 104px "Familjen Grotesk", sans-serif'; g.fillStyle = '#0006'; g.fillText(text, 515, 91); g.fillStyle = '#f7e7c6'; g.fillText(text, 512, 87);
+  return finish(c, true);
+}
+
 /** A carved wooden sign. */
 export function sign(text: string) {
   const [c, g] = sheet(1024, 320), w = wood(77, '#7a4a26', '#3a1d0c').map.image as HTMLCanvasElement;
