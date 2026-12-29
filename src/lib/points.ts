@@ -20,4 +20,6 @@ export const RANKS = [
   { at: 500, name: 'Bright blaze', gift: 'string lights' },
   { at: 1000, name: 'Roaring fire', gift: 'a sleeping cat' },
 ];
+/** "a hanging lantern and a woven rug", for everything unlocked between two ranks. */
+export const giftsBetween = (from: number, to: number) => RANKS.slice(from + 1, to + 1).map(r => r.gift).join(', ').replace(/, ([^,]*)$/, ' and $1');
 export const rankOf = (points: number) => RANKS.reduce((n, r, i) => (points >= r.at ? i : n), 0);

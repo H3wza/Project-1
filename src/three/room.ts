@@ -12,12 +12,17 @@ const SPOTS: Record<Spot, { at: number[]; to: number[]; fov: number; wide: numbe
   bench: { at: [1.5, 1.6, 1.1], to: [W - 0.6, 1.5, -0.8], fov: 44, wide: [0.62, 0.5], tall: [0.5, 0.42] },
   wall: { at: [-0.6, 1.65, 0.6], to: [-W, 1.75, -1.2], fov: 46, wide: [0.42, 0.5], tall: [0.5, 0.42] },
 };
+/** Where to look when each rank's gift arrives: x, y, z, and how wide the view is. */
+const GIFTS = [[0, 0, 0, 40], [-1.15, 2.25, -2.4, 34], [HEARTH - 0.15, 0.1, -1.35, 40], [-4.1, 0.95, -3.1, 32], [-0.6, 3.1, -2.75, 52], [HEARTH - 0.75, 0.15, -1.5, 26]];
+
 export interface Room {
   /** Up to two places to be between, with 0 to 1 saying how far along. */
   go(a: Spot, b?: Spot, along?: number): void;
   drift(y: number): void;
   dark(on: boolean): void;
   rank(n: number): void;
+  /** Shows the things unlocked after rank `from`: the camera turns to them and each one comes down into place. */
+  unlock(from: number, to: number, landed: () => void): void;
   frames(pictures: (HTMLCanvasElement | HTMLImageElement)[]): void;
   cheer(): void;
   end(): void;
@@ -41,7 +46,7 @@ gl_FragColor=vec4(c*(.85+f*.35),a*.92);
 }`;
 
 export function createRoom(canvas: HTMLCanvasElement, calm: boolean, lost: () => void): Room {
-  const small = matchMedia('(max-width:760px),(pointer:coarse)').matches;
+  const small = matchMedia('(pointer:coarse)').matches; // phones and tablets get a lighter version of the same room, computers always get the full one
   const gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: small ? 'default' : 'high-performance' });
   gl.toneMapping = T.ACESFilmicToneMapping; gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap; gl.shadowMap.autoUpdate = false;
   const scene = new T.Scene(), eye = new T.PerspectiveCamera(42, 1, 0.1, 40), L = buildLodge();
@@ -52,7 +57,7 @@ export function createRoom(canvas: HTMLCanvasElement, calm: boolean, lost: () =>
   sun.position.set(-4.6, 5, -9); sun.target.position.set(-1.2, 0, -0.6); sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 18 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
   fire.position.set(HEARTH, 0.62, -2.85); fire.castShadow = true; fire.shadow.mapSize.setScalar(small ? 512 : 1024); fire.shadow.bias = -0.004; fire.shadow.normalBias = 0.04; fire.shadow.radius = 5; fire.shadow.camera.near = 0.15;
   bench.position.set(W - 1, 2.15, -0.6); gallery.position.set(-3.1, 2.75, -1.1);
-  scene.add(air, sun, sun.target, fire, bench, gallery, hand);
+  scene.add(air, sun, sun.target, fire, bench, gallery); if (!small) scene.add(hand); // touch screens have no mouse to follow, and each light costs time
 
   // Flames, their glow, and sparks.
   const flames = [0, 1, 2].map(i => {
@@ -63,7 +68,7 @@ export function createRoom(canvas: HTMLCanvasElement, calm: boolean, lost: () =>
   const N = small ? 26 : 52, spark = new Float32Array(N * 3).fill(-9), born = Array.from({ length: N }, () => ({ x: 0, z: 0, age: 9, life: 1, sway: 0 }));
   const sparks = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(spark, 3)), new T.PointsMaterial({ map: L.glow, color: '#ffab4a', size: 0.045, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); sparks.frustumCulled = false; scene.add(sparks);
 
-  let night = 1, nightTo = 1, blaze = 0.6, flare = 0, over = false;
+  let night = 1, nightTo = 1, blaze = 0.6, flare = 0, falls: { g: T.Object3D; t: number; y: number; high: number; landed(): void }[] = [], show = -1, showing = 0, over = false;
   const mix = (a: number, b: number) => a + (b - a) * night, day = new T.Color(), tone = (c: T.Color, a: string, b: string) => c.set(a).lerp(day.set(b), night);
   function lightUp() {
     tone(air.color, '#fff0dc', '#8a83a6'); tone(air.groundColor, '#a8794c', '#3a1c0c'); air.intensity = mix(1.75, 0.75);
@@ -79,6 +84,7 @@ export function createRoom(canvas: HTMLCanvasElement, calm: boolean, lost: () =>
     aim.at.set(l(A.at[0], B.at[0]), l(A.at[1], B.at[1]), l(A.at[2], B.at[2])); aim.to.set(l(A.to[0], B.to[0]), l(A.to[1], B.to[1]), l(A.to[2], B.to[2]));
     if (k > 0 && k < 1) { const out = Math.sin(Math.PI * e) * 0.6; aim.at.z += out; }
     aim.fov = l(A.fov, B.fov); aim.x = l(fa[0], fb[0]); aim.y = l(fa[1], fb[1]);
+    if (showing > 0) { const [x, y, z, f] = GIFTS[show]; aim.to.set(x, y, z); aim.at.set(2.5, 1.7, 2.3); aim.fov = f; aim.x = tall ? 0.5 : 0.66; aim.y = tall ? 0.24 : 0.46; return; }
     aim.at.y += sink * 0.35; aim.at.addScaledVector(aim.to.clone().sub(aim.at).normalize(), sink * 0.5);
   }
   function shoot(dt: number) {
@@ -95,7 +101,8 @@ export function createRoom(canvas: HTMLCanvasElement, calm: boolean, lost: () =>
   function step(dt: number, time: number) {
     const quiet = calm || still;
     if (night !== nightTo) { night = quiet ? nightTo : night + Math.sign(nightTo - night) * Math.min(Math.abs(nightTo - night), dt / 0.9); lightUp(); if (night === nightTo) shade(); }
-    flare = Math.max(0, flare - dt / 2.4);
+    flare = Math.max(0, flare - dt / 2); showing = Math.max(0, showing - dt);
+    if (falls.length) { falls = falls.filter(f => { f.t += dt / 0.8; if (f.t < 0) return true; f.g.visible = true; const k = Math.min(1, f.t), hit = k < 0.7 ? (k / 0.7) ** 2 : 1 - 0.09 * Math.sin(((k - 0.7) / 0.3) * Math.PI); if (k >= 0.7 && f.high) { f.landed(); f.landed = () => {}; } f.g.position.y = f.y + f.high * (1 - hit); return k < 1; }); if (!small || !falls.length) shade(); }
     const flick = quiet ? 1 : 0.9 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3 + 1) + 0.07 * Math.sin(time * 17.7), size = blaze + flare * 0.45;
     fire.intensity = mix(9, 19) * (0.55 + size * 0.6) * flick; fire.position.x = HEARTH + (quiet ? 0 : Math.sin(time * 6.7) * 0.025);
     flames.forEach((f, i) => { f.material.uniforms.t.value = quiet ? 3 + i : time + i * 9; f.material.uniforms.power.value = Math.min(1.25, 0.55 + size * 0.6); f.scale.set(0.95 + size * 0.3 - i * 0.16, 0.42 + size * 0.62 - i * 0.12, 1); f.quaternion.copy(eye.quaternion); f.rotation.x = 0; f.rotation.z = 0; });
@@ -113,7 +120,7 @@ export function createRoom(canvas: HTMLCanvasElement, calm: boolean, lost: () =>
   function shade() { gl.shadowMap.needsUpdate = true; }
 
   // Drawing. Fast devices get every frame. Slow ones get fewer pixels, and very slow ones get still pictures that change only when needed.
-  let px = Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75), raf = 0, last = 0, slow = 0, count = 0, still = calm, stale = true, begun = 0;
+  let px = Math.min(devicePixelRatio || 1, small ? 1.35 : 1.75), raf = 0, last = 0, slow = 0, count = 0, still = calm, resting = false, stale = true, begun = 0;
   function size() { w = Math.max(1, innerWidth); h = Math.max(1, canvas.clientHeight || innerHeight); gl.setPixelRatio(px); gl.setSize(w, h, false); plan(); stale = true; }
   let set = false;
   function wake() { stale = true; if (set && !raf && !over && !document.hidden) raf = requestAnimationFrame(tick); }
@@ -122,10 +129,11 @@ export function createRoom(canvas: HTMLCanvasElement, calm: boolean, lost: () =>
     const time = ms / 1000;
     if (still) { if (stale) { stale = false; plan(); shoot(-1); if (night !== nightTo) { night = nightTo; lightUp(); shade(); } step(0.016, time); gl.render(scene, eye); } return; }
     raf = requestAnimationFrame(tick);
-    const gap = ms - last; if (small && gap < 24) return; // phones: about 30 pictures a second, to save the battery
+    const gap = ms - last; if (small && gap < (resting ? 46 : 24)) return; // phones: about 30 pictures a second, and fewer while the camera rests by the workbench
     last = ms; const dt = Math.min(0.06, gap / 1000); if (!begun) begun = ms;
-    plan(); shoot(dt); step(dt, time); gl.render(scene, eye);
-    if (ms - begun > 900) { slow += gap; if (++count === 24 || slow > 3000) { const avg = slow / count; slow = count = 0; if (avg > 130) { still = true; stale = true; wake(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); } else if (avg > (small ? 44 : 30) && px > 0.75) { px = Math.max(0.75, px * 0.8); size(); } } }
+    plan(); const moving = shoot(dt); step(dt, time); gl.render(scene, eye);
+    const was = resting; resting = small && !moving && night === nightTo && !falls.length && (where[1] === 'ideas' || where[1] === 'plan'); if (was || resting) slow = count = 0;
+    if (ms - begun > 900 && !was && !resting) { slow += gap; if (++count === 24 || slow > 3000) { const avg = slow / count; slow = count = 0; if (avg > 130) { still = true; flare = 0; stale = true; wake(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); } else if (avg > (small ? 44 : 30) && px > 0.75) { px = Math.max(0.75, px * 0.8); size(); } } }
   }
   const move = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; mouse.x = (e.clientX / w) * 2 - 1; mouse.y = (e.clientY / h) * 2 - 1; mouse.on = 1; };
   const out = () => { mouse.x = mouse.y = mouse.on = 0; }, seen = () => { last = performance.now(); wake(); }, gone = (e: Event) => { e.preventDefault(); lost(); };
@@ -139,12 +147,12 @@ export function createRoom(canvas: HTMLCanvasElement, calm: boolean, lost: () =>
   // The shaders are prepared in the background, so the page never freezes for them.
   void gl.compileAsync(scene, eye).catch(() => {}).then(() => { set = true; wake(); });
 
-  const hung: T.Texture[] = [];
+  const hung: T.Texture[] = [], home = new Map(L.gifts.map(g => [g, g.position.y]));
   return {
     go(a, b = a, along = 0) { where = [a, b, along]; if (still) wake(); },
     drift(y) { sink = y; if (still) wake(); },
     dark(on) { nightTo = on ? 1 : 0; if (still || !begun) { night = nightTo; lightUp(); shade(); } wake(); },
-    rank(n) { blaze = 0.5 + n * 0.16; L.gifts.forEach((g, i) => { g.visible = i <= n; }); shade(); wake(); },
+    rank(n) { falls = []; showing = 0; L.gifts.forEach(g => { g.position.y = home.get(g)!; }); blaze = 0.5 + n * 0.16; L.gifts.forEach((g, i) => { g.visible = i <= n; }); shade(); wake(); },
     frames(pictures) {
       hung.splice(0).forEach(t => t.dispose());
       const spare = L.hangers.slice(1);
@@ -152,7 +160,14 @@ export function createRoom(canvas: HTMLCanvasElement, calm: boolean, lost: () =>
       fill(0, pictures[0]); L.hangers[0].group.visible = !!pictures[0]; L.sign.visible = !pictures[0];
       spare.forEach((f, i) => { fill(i + 1, pictures[i]); f.group.visible = i < Math.max(3, pictures.length); }); shade(); wake();
     },
-    cheer() { flare = 1; if (still) wake(); },
+    unlock(from, n, landed) {
+      const fresh = L.gifts.slice(from + 1, n + 1);
+      if (calm || still || !set || !fresh.length) { this.rank(n); landed(); return; }
+      blaze = 0.5 + n * 0.16; show = n; showing = 3.6;
+      falls = fresh.map((g, i) => ({ g, t: -0.8 - i * 0.6, y: 0, high: 1.7, landed: i === fresh.length - 1 ? landed : () => {} }));
+      falls.forEach(f => { f.y = home.get(f.g)!; f.high = f.g === L.gifts[5] ? 0.35 : f.g === L.gifts[4] ? 0.8 : 1.7; }); wake();
+    },
+    cheer() { flare = calm || still ? 0 : 1.2; if (still) wake(); },
     end() { over = true; cancelAnimationFrame(raf); removeEventListener('pointermove', move); document.documentElement.removeEventListener('pointerleave', out); removeEventListener('resize', size); removeEventListener('resize', wake); document.removeEventListener('visibilitychange', seen); canvas.removeEventListener('webglcontextlost', gone); scene.traverse(o => { const x = o as T.Mesh; x.geometry?.dispose(); }); gl.dispose(); },
   };
 }

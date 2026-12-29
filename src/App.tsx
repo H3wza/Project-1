@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { NAME } from '../shared/brand';
 import { HandGlow } from './components/HandGlow';
 import { PageFade } from './components/PageFade';
+import { SoundToggle } from './components/SoundToggle';
 import { Sparks } from './components/Sparks';
 import { Stage } from './components/Stage';
 import { Tabs } from './components/Tabs';
@@ -30,7 +31,7 @@ export function App() {
             <span>{NAME}</span>
           </button>
           <Tabs />
-          <ThemeToggle />
+          <div className="corner"><SoundToggle /><ThemeToggle /></div>
         </header>
         <Page key={view + id} />
         <footer className="foot"><p>Some interface pieces are from <a href="https://skiper-ui.com" target="_blank" rel="noreferrer">Skiper UI</a>, <a href="https://reactbits.dev" target="_blank" rel="noreferrer">React Bits</a> and <a href="https://canvasui.dev" target="_blank" rel="noreferrer">Canvas UI</a>.</p></footer>

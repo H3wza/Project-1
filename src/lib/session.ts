@@ -1,10 +1,11 @@
 // The current answers and ideas, and the work of getting new ones. It carries on while the person moves between pages.
 import { TIMES, WANTS } from '../../shared/words';
 import type { AiError, Answers, Idea, Nudge } from '../../shared/types';
-import { AskError, findClaude } from './ai';
+import { AskError, findClaude, inClaude } from './ai';
 import { cleanArt } from './art';
 import { cleanIdea, objectsIn } from './parse';
 import { shelf } from './shelf';
+import { play } from './sound';
 import { createStore, disk } from './store';
 
 const text = (v: unknown) => (typeof v === 'string' ? v.slice(0, 300) : '');
@@ -46,8 +47,8 @@ export const WHY: Record<AiError, string> = {
   refused: 'Claude could not help with those answers. Try changing them.',
   slow: 'Claude took too long to answer. Please try again.',
   offline: 'The connection dropped. Check your internet and try again.',
-  not_allowed: 'Claude was not allowed to run. Reload the page and choose allow when it asks.',
-  sign_in: 'Please sign in to Claude again, then try again.',
+  not_allowed: 'Claude was not allowed to run. If you are not signed in to Claude, sign in first. If you are, reload the page and choose allow when it asks.',
+  sign_in: 'New ideas need a Claude sign-in. Sign in to Claude, then try again.',
   failed: 'Claude did not answer this time. Please try again.',
 };
 const codeOf = (e: unknown): AiError => (e instanceof AskError ? e.code : 'failed');
@@ -63,6 +64,9 @@ let pen = new AbortController();
 let last: Nudge = '';
 export const stop = () => { run?.abort('stopped'); pen.abort(); pen = new AbortController(); };
 export const retry = () => find(last);
+
+/** Looks for Claude early, so the first page can say if a sign-in is needed. */
+export const peek = () => void findClaude().then(ask => { if (!get().waiting) patch({ live: !!ask }); });
 
 export async function find(nudge: Nudge, fresh = false) {
   if (get().waiting) return;
@@ -80,7 +84,7 @@ export async function find(nudge: Nudge, fresh = false) {
   if (!ask) {
     const { pickExamples } = await import('./examples');
     got.push(...pickExamples(answers, before.map(i => i.id), nudge));
-    note = got.length ? 'Live AI is not switched on here, so these are examples written in advance.' : 'That is every example we have for those answers. Try changing them.';
+    note = got.length ? (inClaude() ? 'These are ready-made examples. To get ideas made for you, sign in to Claude and open this page again.' : 'Live AI is not switched on here, so these are examples written in advance.') : 'That is every example we have for those answers. Try changing them.';
   } else {
     if (!mine.signal.aborted) patch({ note: window.claude ? 'Thinking of 3 ideas for you… If Claude asks for permission, choose allow.' : 'Thinking of 3 ideas for you…' });
     const wait = patience(mine, 150_000, 60_000), stamp = Date.now().toString(36);
@@ -96,7 +100,7 @@ export async function find(nudge: Nudge, fresh = false) {
         got.push(idea);
         const left = 3 - got.length;
         patch({ ideas: [...get().ideas, idea], waiting: Math.max(1, left), note: left ? `${got.length} of 3 ready.` : 'Almost done.' });
-        void draw(idea);
+        play('idea'); void draw(idea);
       }
     };
     try {

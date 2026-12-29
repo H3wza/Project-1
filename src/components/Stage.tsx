@@ -29,8 +29,7 @@ export function Stage() {
     return () => { removeEventListener('scroll', place); removeEventListener('resize', place); };
   }, [view]);
   useEffect(() => { const f = () => tell(r => r.dark(shade === 'dark' || (shade === 'system' && night.matches))); f(); night.addEventListener('change', f); return () => night.removeEventListener('change', f); }, [shade]);
-  useEffect(() => { tell(r => r.rank(rank)); }, [rank]);
-  useEffect(() => { if (view === 'mine' && party.get()) tell(r => r.cheer()); }, [view]);
+  useEffect(() => { if (!party.get()) tell(r => r.rank(rank)); }, [rank]); // a finished project waits, so My projects can show it
 
   const key = made.map((p, i) => p.id + (p.pic?.length ?? 0) + (p.made!.photo ? photos[i] || 'wait' : '')).join('|');
   useEffect(() => { // finished projects hang on the walls

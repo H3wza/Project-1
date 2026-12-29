@@ -41,7 +41,7 @@ The server limits each visitor to 12 sets of ideas and 45 drawings an hour. That
 
 ## Credits
 
-The room is real 3D, drawn with [three.js](https://threejs.org). `src/three/furnish.ts` builds the lodge from simple shapes, `room.ts` runs the light, fire and camera, and `model.ts` turns each project drawing into a solid model. Slow devices get fewer pixels or a still picture. Devices without 3D get the drawn room in `src/lib/scene.ts`.
+The room is real 3D, drawn with [three.js](https://threejs.org). `src/three/furnish.ts` builds the lodge from simple shapes, `room.ts` runs the light, fire and camera, and `model.ts` turns each project drawing into a solid model. Phones and tablets get a lighter version of the same room: fewer pixels, smaller shadows, one light less and fewer pictures a second. Very slow devices get a still picture. `src/lib/sound.ts` and `noise.ts` make every sound in code, so there are no sound files. Devices without 3D get the drawn room in `src/lib/scene.ts`.
 
 The theme switch, gliding text cursor, tooltip, scroll fade, mouse light and the text lying back in space are adapted from the free version of [Skiper UI](https://skiper-ui.com), which asks for credit. The leaning cards, deep titles and click sparks are adapted from [React Bits](https://reactbits.dev), and the way drawings become solid follows [Canvas UI](https://canvasui.dev). Keep the line at the bottom of the site and the file `THIRD-PARTY.md`. The menu, rolling headline, icons, project showcase, loading line and sideways text are our own. The headline font is Familjen Grotesk (free, Open Font License), found on [Fontshare](https://www.fontshare.com).
 

@@ -21,7 +21,7 @@ export function Ideas() {
       <div className="bar"><DepthTitle>{empty ? 'No ideas yet' : 'Your ideas'}</DepthTitle><button type="button" className="second" onClick={() => go('start')}>{empty ? 'Answer the questions' : 'Change my answers'}</button></div>
       {ideas.length > 0 && <div className="cards">{ideas.map((i, n) => <IdeaCard key={i.id} idea={i} place={n} />)}</div>}
       <div className="status">
-        <div><p role="status">{note || (empty ? 'Answer 4 quick questions to get your first 3 ideas.' : '')}</p>{waiting > 0 && <Clock since={since} writing={writing} />}</div>
+        <div><p role="status">{note || (empty ? 'Answer a few quick questions to get your first 3 ideas.' : '')}</p>{waiting > 0 && <Clock since={since} writing={writing} />}</div>
         {waiting > 0 && <button type="button" className="second" onClick={stop}>Stop</button>}
         {waiting > 0 && <i className="loading" aria-hidden="true" />}
         {canRetry && <button type="button" className="main" onClick={() => void retry()}>Try again</button>}

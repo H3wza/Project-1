@@ -32,7 +32,7 @@ export function Showcase({ items }: { items: Project[] }) {
     if (item) el.scrollTo({ left: item.offsetLeft + item.offsetWidth / 2 - el.clientWidth / 2, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   };
   return (
-    <div className="show">
+    <div className={`show ${names.length > 1 ? '' : 'one'}`}>
     <div className="wall" role="group" aria-label="Finished projects">
       <ul ref={rail} onKeyDown={e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); slide(mid + d); } }}>
         {!items.length && EMPTY.map((name, i) => (
@@ -60,9 +60,9 @@ export function Showcase({ items }: { items: Project[] }) {
         </div>
       )}
     </div>
-    <ol className="names">
+    {names.length > 1 && <ol className="names">
       {names.map((name, i) => <li key={i}><button type="button" aria-current={i === mid} onPointerEnter={e => { if (e.pointerType === 'mouse') slide(i); }} onClick={() => slide(i)}>{name}</button></li>)}
-    </ol>
+    </ol>}
     </div>
   );
 }

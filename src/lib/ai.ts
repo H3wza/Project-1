@@ -38,9 +38,15 @@ const throughServer: Ask = async (task, { signal, onText }) => {
   }
 };
 
+/** True when the page is open inside Claude, where asking needs the visitor's own sign-in. */
+export const inClaude = () => !!window.claude?.use;
+let asked: Promise<Sample | null> | undefined;
+
 async function connect(): Promise<Ask | null> {
   if (window.claude?.use) {
-    const sample = (await window.claude.use('sample').catch(() => null)) as Sample | null;
+    // Without a sign-in the answer can take a minute to come, so stop waiting after 12 seconds. A late yes still counts next time.
+    asked ??= window.claude.use('sample').catch(() => null) as Promise<Sample | null>;
+    const sample = await Promise.race([asked, new Promise<null>(no => setTimeout(no, 12_000, null))]);
     return sample ? insideClaude(sample) : null;
   }
   try {

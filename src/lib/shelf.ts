@@ -13,17 +13,20 @@ const write = (items: Project[]) => store.set({ items, kept: disk.set('projects'
 // Another tab changed something, so follow it.
 addEventListener('storage', e => { if (e.key === 'hearthmade.projects') store.patch({ items: read() }); });
 
+const dropped = new Map<string, Project>(); // so pressing Saved by mistake, then Save, brings the ticked steps back
+
 export const shelf = {
   use: store.use,
   get: (id: string) => store.get().items.find(p => p.id === id),
   save(idea: Idea, change: Partial<Project> = {}): Project {
     const { items } = store.get(), old = items.find(p => p.id === idea.id);
-    const next: Project = { ticks: [], at: Date.now(), ...idea, ...old, ...change };
+    const next: Project = { ticks: [], at: Date.now(), ...idea, ...(old ?? dropped.get(idea.id)), ...change };
     write(old ? items.map(p => (p.id === idea.id ? next : p)) : [next, ...items]);
     return next;
   },
   remove(id: string) {
-    const photo = shelf.get(id)?.made?.photo;
+    const was = shelf.get(id), photo = was?.made?.photo;
+    if (was && !was.made) dropped.set(id, was);
     write(store.get().items.filter(p => p.id !== id));
     if (photo) void deletePhoto(photo);
   },

@@ -9,7 +9,6 @@ import { go, route } from '../lib/nav';
 import { deletePhoto } from '../lib/photos';
 import { draw, session } from '../lib/session';
 import { shelf } from '../lib/shelf';
-import { party } from '../lib/party';
 
 function Kit({ kit }: { kit: (readonly [string, string[]])[] }) {
   const box = useScrollFade<HTMLDivElement>();
@@ -18,7 +17,7 @@ function Kit({ kit }: { kit: (readonly [string, string[]])[] }) {
 
 export function Plan() {
   const { id, from } = route.use(), { ideas, live, drawing } = session.use(), kept = shelf.use().items.find(p => p.id === id);
-  const [asking, setAsking] = useState(false), [copied, setCopied] = useState('Copy the steps');
+  const [asking, setAsking] = useState(false), [undoing, setUndoing] = useState(false), [copied, setCopied] = useState('Copy the steps');
   const idea = kept ?? ideas.find(i => i.id === id);
   if (!idea) return (
     <main className="page"><div className="sheet"><h1 tabIndex={-1}>This project is not here</h1><p className="lead">It may have been removed, or saved in another browser.</p><button type="button" className="main" onClick={() => go('start')}>Get new ideas</button></div></main>
@@ -33,7 +32,7 @@ export function Plan() {
   }
   function undo() {
     if (made?.photo) void deletePhoto(made.photo);
-    shelf.save(idea!, { made: undefined });
+    shelf.save(idea!, { made: undefined }); setUndoing(false);
   }
   return (
     <main className="page plan">
@@ -62,8 +61,9 @@ export function Plan() {
           </ol>
           {idea.safety && <section className="safe"><h2>Stay safe</h2><p>{idea.safety}</p></section>}
           {idea.stuck && <section><h2>If you get stuck</h2><p>{idea.stuck}</p></section>}
+          {made && undoing && <p role="status">This takes back {made.points} points{made.photo ? ' and removes your photo' : ''}.</p>}
           <div className="more">
-            {made ? <><button type="button" className="second" onClick={() => setAsking(true)}>Edit my answers</button><button type="button" className="second" onClick={undo}>I haven’t finished this</button></>
+            {made ? undoing ? <><button type="button" className="second" onClick={undo}>Yes, take them back</button><button type="button" className="second" onClick={() => setUndoing(false)}>Keep it</button></> : <><button type="button" className="second" onClick={() => setAsking(true)}>Edit my answers</button><button type="button" className="second" onClick={() => setUndoing(true)}>I haven’t finished this</button></>
               : <><IconButton icon={<CheckIcon />} className="main" onClick={() => setAsking(true)}>Mark as done</IconButton><IconButton icon={<BookmarkIcon on={!!kept} />} className="second" aria-pressed={!!kept} onClick={() => (kept ? shelf.remove(id) : shelf.save(idea))}>{kept ? 'Saved' : 'Save for later'}</IconButton></>}
             <IconButton icon={<CopyIcon done={copied === 'Copied'} />} className="second" onClick={() => void copy()}>{copied}</IconButton>
           </div>
@@ -71,7 +71,7 @@ export function Plan() {
         </div>
       </div>
       </div>
-      {asking && <DoneDialog idea={idea} onClose={first => { setAsking(false); if (first) { party.set(id); go('mine'); } }} />}
+      {asking && <DoneDialog idea={idea} onClose={first => { setAsking(false); if (first) go('mine'); }} />}
     </main>
   );
 }

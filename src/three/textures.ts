@@ -12,7 +12,7 @@ const finish = (c: HTMLCanvasElement, colour: boolean, x = 1, y = 1) => {
 };
 
 /** Wood with the grain running up the sheet. `boards` splits it into planks. */
-const FINE = !matchMedia('(max-width:760px),(pointer:coarse)').matches;
+const FINE = !matchMedia('(pointer:coarse)').matches;
 const W = 512, H = 512;
 export function wood(seed: number, light: string, dark: string, boards = 1, x = 1, y = 1) {
   const r = dice(seed), [c, g] = sheet(W, H), [b, k] = sheet(W, H);
