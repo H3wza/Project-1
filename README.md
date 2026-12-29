@@ -41,4 +41,8 @@ The server limits each visitor to 12 sets of ideas and 45 drawings an hour. That
 
 ## Credits
 
-The theme switch, gliding text cursor, tooltip and scroll fade are adapted from the free version of [Skiper UI](https://skiper-ui.com), which asks for credit, so keep the line at the bottom of the site. The menu, rolling headline, icons and project showcase are our own.
+The room is real 3D, drawn with [three.js](https://threejs.org). `src/three/furnish.ts` builds the lodge from simple shapes, `room.ts` runs the light, fire and camera, `model.ts` turns each project drawing into a solid model, and `molten.ts` is the drop of glass you see while Claude thinks. Slow devices get fewer pixels or a still picture. Devices without 3D get the drawn room in `src/lib/scene.ts`.
+
+The theme switch, gliding text cursor, tooltip, scroll fade, mouse light and the text lying back in space are adapted from the free version of [Skiper UI](https://skiper-ui.com), which asks for credit. The leaning cards, deep titles and click sparks are adapted from [React Bits](https://reactbits.dev), and the way drawings become solid follows [Canvas UI](https://canvasui.dev). Keep the line at the bottom of the site and the file `THIRD-PARTY.md`. The menu, rolling headline, icons, project showcase, molten glass and sideways text are our own. The headline font is Familjen Grotesk (free, Open Font License), found on [Fontshare](https://www.fontshare.com).
+
+The flat version from before the 3D room is commit `b99dba4`.

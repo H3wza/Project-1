@@ -28,9 +28,3 @@ export function RollingText({ words }: { words: string[] }) {
     </>
   );
 }
-
-/** A page title whose letters roll into place when the page opens. */
-export function RollTitle({ children }: { children: string }) {
-  const calm = useReducedMotion();
-  return <h1 tabIndex={-1} aria-label={children}><span className="roll fit" aria-hidden="true" key={children}>{calm ? children : <Letters text={children} />}</span></h1>;
-}

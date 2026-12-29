@@ -1,9 +1,7 @@
 import { animate, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { IdeaCard } from '../components/IdeaCard';
-import { PageFade } from '../components/PageFade';
-import { RollTitle } from '../components/RollingText';
-import { Room } from '../components/Room';
+import { DepthTitle } from '../components/DepthTitle';
 import { Showcase } from '../components/Showcase';
 import { go } from '../lib/nav';
 import { party } from '../lib/party';
@@ -28,10 +26,8 @@ export function Mine() {
   const share = next ? (points - RANKS[rank].at) / (next.at - RANKS[rank].at) : 1;
   return (
     <main className="page mine">
-      <PageFade />
-      <RollTitle>My projects</RollTitle>
+      <DepthTitle>My projects</DepthTitle>
       <section className="hearth">
-        <Room box="500 0 700 700" className={fresh ? 'flare' : ''} />
         <div className="rank">
           {fresh?.made && <motion.p className="cheer" role="status" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35, duration: 0.5 }}>
             <b>You earned {fresh.made.points} points for “{fresh.title}”.</b> {won ? `Your fire got bigger and you unlocked ${RANKS[rank].gift}.` : 'You can see it below.'}</motion.p>}
@@ -41,17 +37,17 @@ export function Mine() {
           <p className="fine">{next ? `Earn ${next.at - points} more points to unlock ${next.gift} for this room. You get points for each project you finish, and more if it was long or hard.` : 'You have unlocked everything for this room.'}</p>
         </div>
       </section>
-      <section>
+      <section className="sheet">
         <h2>Finished</h2>
         {!made.length && <p className="hint">These frames are waiting for you. Finish a project and its picture goes in the first one.</p>}
         <Showcase items={made} />
       </section>
-      <section>
+      <section className="sheet">
         <h2>Saved for later</h2>
         {todo.length ? <div className="cards">{todo.map((p, n) => <IdeaCard key={p.id} idea={p} place={n} />)}</div>
           : <p className="empty">Press Save on any idea to keep it here. <button type="button" className="link" onClick={() => go('start')}>Get ideas</button></p>}
       </section>
-      <p className="fine">{kept ? 'Your projects are saved in this browser, on this device only.' : 'This browser is blocking storage, so your projects will be lost when you close the page.'}</p>
+      <p className="fine float">{kept ? 'Your projects are saved in this browser, on this device only.' : 'This browser is blocking storage, so your projects will be lost when you close the page.'}</p>
     </main>
   );
 }

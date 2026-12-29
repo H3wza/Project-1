@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { DoneDialog } from '../components/DoneDialog';
 import { Facts } from '../components/IdeaCard';
 import { BookmarkIcon, CheckIcon, CopyIcon, IconButton, Marks, Tick } from '../components/icons';
-import { PageFade } from '../components/PageFade';
 import { Picture } from '../components/Picture';
 import { useScrollFade } from '../lib/fade';
 import { niceDay } from '../lib/days';
@@ -22,7 +21,7 @@ export function Plan() {
   const [asking, setAsking] = useState(false), [copied, setCopied] = useState('Copy the steps');
   const idea = kept ?? ideas.find(i => i.id === id);
   if (!idea) return (
-    <main className="page"><h1 tabIndex={-1}>This project is not here</h1><p className="lead">It may have been removed, or saved in another browser.</p><button type="button" className="main" onClick={() => go('start')}>Get new ideas</button></main>
+    <main className="page"><div className="sheet"><h1 tabIndex={-1}>This project is not here</h1><p className="lead">It may have been removed, or saved in another browser.</p><button type="button" className="main" onClick={() => go('start')}>Get new ideas</button></div></main>
   );
   const ticks = kept?.ticks ?? [], made = kept?.made;
   const tick = (n: number) => shelf.save(idea, { ticks: ticks.includes(n) ? ticks.filter(x => x !== n) : [...ticks, n] });
@@ -38,8 +37,8 @@ export function Plan() {
   }
   return (
     <main className="page plan">
-      <PageFade />
-      <button type="button" className="link" onClick={() => go(from)}>Back to {from === 'mine' ? 'my projects' : 'your ideas'}</button>
+      <button type="button" className="second" onClick={() => go(from)}>Back to {from === 'mine' ? 'my projects' : 'your ideas'}</button>
+      <div className="sheet">
       <header>
         <Marks idea={idea} />
         <h1 tabIndex={-1}>{idea.title}</h1>
@@ -70,6 +69,7 @@ export function Plan() {
           </div>
           {idea.ai && <p className="fine">AI can get things wrong, so check anything that seems unsafe before you start.</p>}
         </div>
+      </div>
       </div>
       {asking && <DoneDialog idea={idea} onClose={first => { setAsking(false); if (first) { party.set(id); go('mine'); } }} />}
     </main>

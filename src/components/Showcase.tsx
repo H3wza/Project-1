@@ -17,7 +17,8 @@ export function Showcase({ items }: { items: Project[] }) {
     const look = () => {
       frame = 0;
       const centre = el.scrollLeft + el.clientWidth / 2;
-      const gaps = [...el.children].map(c => Math.abs((c as HTMLElement).offsetLeft + (c as HTMLElement).offsetWidth / 2 - centre));
+      const off = [...el.children].map(c => (c as HTMLElement).offsetLeft + (c as HTMLElement).offsetWidth / 2 - centre), gaps = off.map(Math.abs);
+      [...el.children].forEach((c, i) => (c as HTMLElement).style.setProperty('--far', String(Math.max(-1.6, Math.min(1.6, off[i] / (c as HTMLElement).offsetWidth)))));
       setMid(gaps.indexOf(Math.min(...gaps)));
     };
     const soon = () => { frame ||= requestAnimationFrame(look); };

@@ -1,21 +1,17 @@
-import { useEffect, useState } from 'react';
 import { COMMON, TIMES, WANTS } from '../../shared/words';
 import { HammerIcon, IconButton } from '../components/icons';
 import { Choice } from '../components/Choice';
 import { RollingText } from '../components/RollingText';
-import { Room } from '../components/Room';
+import { Walk } from '../components/Walk';
 import { SmoothInput } from '../components/SmoothInput';
-import { go } from '../lib/nav';
+import { calm, go } from '../lib/nav';
 import { find, session, setAnswers } from '../lib/session';
 
-const wide = matchMedia('(min-width:1080px)');
 // Each one must read as a full sentence after "Not sure what to make?". The last one stays on screen.
 const MAKES = ['Try a jar lantern.', 'Try a phone stand.', 'Try a plant shelf.', 'Try a night light.', 'Try a desk fan.', 'Get 3 ideas here.'];
 
 export function Start() {
   const { answers: q, live, waiting, ideas } = session.use();
-  const [big, setBig] = useState(wide.matches);
-  useEffect(() => { const f = () => setBig(wide.matches); wide.addEventListener('change', f); return () => wide.removeEventListener('change', f); }, []);
   const parts = q.stuff.split(',').map(s => s.trim()).filter(Boolean);
   // Finds a material anywhere in the text, because people do not always type commas.
   const spot = (t: string) => new RegExp(`(^|[^\\p{L}])${t}(?![\\p{L}])`, 'iu');
@@ -26,7 +22,6 @@ export function Start() {
   };
   return (
     <main className="start">
-      <Room box={big ? '0 0 1200 700' : '560 130 640 500'} />
       <div className="hello"><div className="ask">
         <h1 tabIndex={-1}>Not sure what to make? <RollingText words={MAKES} /></h1>
         <p className="lead">Answer 4 quick questions and we’ll suggest things you can make by hand, with step-by-step instructions.</p>
@@ -48,6 +43,7 @@ export function Start() {
           {(ideas.length > 0 || waiting > 0) && <button type="button" className="link" onClick={() => go('ideas')}>Back to your ideas</button>}
         </form>
       </div></div>
+      <Walk onStart={() => scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' })} />
     </main>
   );
 }
