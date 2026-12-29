@@ -248,17 +248,22 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
     m.homes.forEach((x, i) => warmth(x, homes[i])); for (const id of ids) warmth(m[id], up(id)); warmth(m.dim, 0.5); m.hall.color.set('#ffb768').multiplyScalar(0.55 + 0.35 * night); for (const [g, k] of pools) g.opacity = k * dim;
   }
   const ray = new T.Vector3(), ground = new T.Plane(new T.Vector3(0, 1, 0), -0.6), hit = new T.Vector3(), line = new T.Ray();
+  /** Snow, petals, leaves and rain. */
+  function move(time: number) {
+    const rm = (rain.material as T.ShaderMaterial).uniforms; rm.t.value = time % 1000; rm.k.value = Math.max(0, Math.min(1, downpour ? damp * 1.6 : damp * 3 - 2)); rain.visible = rm.k.value > 0.01;
+    const fm = (fall.material as T.ShaderMaterial).uniforms; fm.t.value = time % 3000; fm.size.value = drift[3] * gl.getPixelRatio() * (small ? 1.5 : 1.25);
+  }
+  let shaded = 0; const busy = () => ids.some(id => open[id] !== (pointed === id ? 1 : 0));
   function step(dt: number, time: number, n: number) {
     const still = quiet(); if (n !== night || first) { night = n; first = false; paintAll(); }
     let stir = false;
     for (const id of ids) { const to = pointed === id ? 1 : 0; if (open[id] === to) continue; const v = open[id] + (to - open[id]) * (still ? 1 : 1 - Math.exp(-dt * 4.2)); open[id] = Math.abs(to - v) < 0.004 ? to : v; for (const d of doors[id]) d.o.rotation[d.axis] = d.shut + (d.turn - d.shut) * open[id]; stir = true; }
-    if (stir) { glowUp(); if (!small) world.stale = true; }
+    if (stir) { glowUp(); if (!small && (time - shaded > 0.12 || time < shaded || !busy())) { shaded = time; world.stale = true; } } // shadows are costly, so a moving door redraws them only a few times a second
     if (still) { for (const s of smoke) puffAt(s, s.userData.k, 0); (rain.material as T.ShaderMaterial).uniforms.k.value = damp; return; }
     // the weather may change every minute or two
     chance -= dt; if (chance < 0) { chance = 60 + Math.random() * 80; const now = rainNow() ? 1 : 0; if (now !== downpour) { downpour = now; wet(now > 0); } }
     if (damp !== downpour) { damp += Math.sign(downpour - damp) * Math.min(Math.abs(downpour - damp), dt / (downpour ? 7 : 16)); dayAir += dt; if (dayAir > 0.1 || damp === downpour) { dayAir = 0; paintAll(); } }
-    const rm = (rain.material as T.ShaderMaterial).uniforms; rm.t.value = time % 1000; rm.k.value = Math.max(0, Math.min(1, downpour ? damp * 1.6 : damp * 3 - 2)); rain.visible = rm.k.value > 0.01;
-    const fm = (fall.material as T.ShaderMaterial).uniforms; fm.t.value = time % 3000; fm.size.value = drift[3] * gl.getPixelRatio() * (small ? 1.5 : 1.25); over.rotation.y = time * 0.004;
+    move(time); over.rotation.y = time * 0.004;
     for (const s of smoke) { s.userData.k = (s.userData.k + dt / 9) % 1; puffAt(s, s.userData.k, time); }
     // someone turns a light on or off
     flip -= dt; if (flip < 0) { flip = 5 + Math.random() * 9; const i = Math.floor(Math.random() * 4); homesTo[i] = homesTo[i] > 0.5 ? 0.12 : 1; } homes.forEach((v, i) => { if (Math.abs(v - homesTo[i]) > 0.01) { homes[i] = v + (homesTo[i] - v) * Math.min(1, dt * 5); stir = true; } }); if (stir) glowUp();
@@ -271,11 +276,11 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
 
   let shutting = 0;
   const world: World<StreetSpot> = {
-    scene, spots: SPOTS, far: 95, around, parts, stale: true, step, busy: () => ids.some(id => open[id] !== (pointed === id ? 1 : 0)), rests: () => true,
+    scene, spots: SPOTS, far: 95, around, parts, stale: true, step, busy, rests: () => true, live: { parts: [fall, rain], move, at: () => true },
     light(n) { if (n !== night || first) { night = n; first = false; paintAll(); } return 1.02 + n * 0.12; },
     look(id) { clearTimeout(shutting); pointed = id; },
     // Coming out of the lodge, its door is still open, and it closes behind you.
-    arrive() { clearTimeout(shutting); if (!pointed) { pointed = 'lodge'; open.lodge = 0.999; shutting = window.setTimeout(() => { if (pointed === 'lodge') pointed = ''; }, 1500); } },
+    arrive() { clearTimeout(shutting); if (!pointed && !quiet()) { pointed = 'lodge'; open.lodge = 0.999; shutting = window.setTimeout(() => { if (pointed === 'lodge') pointed = ''; }, 1500); } },
     leave() { clearTimeout(shutting); pointed = 'lodge'; },
   };
   return world;

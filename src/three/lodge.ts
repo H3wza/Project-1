@@ -120,6 +120,7 @@ export async function createLodge({ eye, small, mouse, quiet: calmed }: Env, wak
     cheer() { flare = calmed() ? 0 : 1.2; wake(); },
   };
   const world: World<LodgeSpot> & { lodge: Lodge } = {
+    live: { parts: flames, move: time => flames.forEach((f, i) => { f.material.uniforms.t.value = time + i * 9; }), at: spot => spot === 'start' || spot === 'door' || spot === 'intro' },
     scene, spots: SPOTS, far: 40, around: mini, stale: true, lodge: api, light, step: (dt, time) => step(dt, time),
     busy: () => falls.length > 0 || flare > 0 || showing > 0, rests: spot => spot === 'ideas' || spot === 'plan',
     borrow(tall) { if (showing <= 0) return null; const [x, y, z, fov] = GIFTS[show]; return { at: [2.5, 1.7, 2.3], to: [x, y, z], fov, wide: tall ? [0.5, 0.24] : [0.66, 0.46] }; },

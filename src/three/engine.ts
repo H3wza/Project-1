@@ -31,6 +31,8 @@ export interface World<S extends string = string> {
   arrive?(): void;
   /** The camera is on its way out. */
   leave?(): void;
+  /** The few things that keep moving in light mode. */
+  live?: { parts: T.Object3D[]; move(time: number): void; /** Where they can be seen without anything standing in front of them. */ at(spot: string): boolean };
   /** True when shadows must be drawn again. */
   stale: boolean;
 }
@@ -46,7 +48,8 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
   const gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: small ? 'default' : 'high-performance' });
   gl.toneMapping = T.ACESFilmicToneMapping; gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap; gl.shadowMap.autoUpdate = false;
   const eye = new T.PerspectiveCamera(42, 1, 0.1, 40), mouse = { x: 0, y: 0, sx: 0, sy: 0, on: 0 };
-  let over = false, still = calm, night = 1, nightTo = 1, w = 1, h = 1;
+  const chip = gl.getContext().getExtension('WEBGL_debug_renderer_info'), weak = !!chip && /swiftshader|llvmpipe|software|basic render/i.test(String(gl.getContext().getParameter(chip.UNMASKED_RENDERER_WEBGL))); // no graphics card is helping
+  let over = false, still = calm || weak, night = 1, nightTo = 1, w = 1, h = 1;
   const env: Env = { gl, eye, small, mouse, quiet: () => calm || still };
   // Every solid thing is first drawn as bare depth, which is cheap. Then the costly lighting runs only for what you can really see.
   const bare = new T.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
@@ -56,10 +59,10 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
   function make(name: Place) {
     return (making[name] ??= (async () => {
       const it = await hooks.build[name](env, () => wake()); if (over) return;
-      it.scene.traverse(o => { const mat = (o as T.Mesh).material; if (mat && [mat].flat().some(x => x.transparent)) o.layers.set(1); });
+      it.scene.traverse(o => { const mat = (o as T.Mesh).material; if (mat && [mat].flat().some(x => x.transparent)) o.layers.set(1); }); it.live?.parts.forEach(o => o.layers.set(2));
       await pause(); const pm = new T.PMREMGenerator(gl); it.scene.environment = pm.fromScene(it.around, 0.03, 0.1, 30).texture; pm.dispose();
       // Surfaces and shaders go to the graphics card a few at a time in the background, so the page never freezes for them.
-      it.light(night); const all = new T.PerspectiveCamera(); all.layers.enable(1);
+      it.light(night); const all = new T.PerspectiveCamera(); all.layers.enable(1); all.layers.enable(2);
       const sent = new Set<unknown>(), parts: T.Object3D[] = []; it.scene.traverse(o => { if ((o as T.Mesh).material) parts.push(o); });
       for (const o of parts) for (const mat of [(o as T.Mesh).material].flat() as T.MeshStandardMaterial[]) for (const t of [mat.map, mat.bumpMap]) if (t && !sent.has(t)) { sent.add(t); gl.initTexture(t); await pause(); }
       const kinds = new Map<string, T.Object3D>(); for (const o of parts) { const m = [(o as T.Mesh).material].flat() as T.MeshStandardMaterial[]; for (const x of m) kinds.set([x.type, !!x.map, !!x.bumpMap, x.side, x.flatShading, x.transparent, (o as T.InstancedMesh).isInstancedMesh, !!(o as T.InstancedMesh).instanceColor, o.receiveShadow, o.type].join(), o); }
@@ -73,7 +76,7 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
   function relight() { gl.toneMappingExposure = world.light(night); }
   function render() {
     gl.shadowMap.needsUpdate = false; eye.layers.set(0); world.scene.overrideMaterial = bare; gl.autoClear = true; gl.render(world.scene, eye);
-    eye.layers.enable(1); world.scene.overrideMaterial = null; gl.autoClear = false; gl.shadowMap.needsUpdate = world.stale; world.stale = false; gl.render(world.scene, eye);
+    eye.layers.enable(1); if (!moving()) eye.layers.enable(2); world.scene.overrideMaterial = null; gl.autoClear = false; gl.shadowMap.needsUpdate = world.stale; world.stale = false; gl.render(world.scene, eye);
   }
 
   // Camera, moved a little every frame towards where it should be, so changing your mind mid-flight is smooth.
@@ -82,7 +85,8 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
   function plan() {
     const tall = w / h < 0.9, lent = want === here && world.borrow?.(tall), stand = (s: Spot) => (tall && s.tallAt) || s.at;
     if (lent) { aim.at.fromArray(lent.at); aim.to.fromArray(lent.to); aim.fov = lent.fov; [aim.x, aim.y] = lent.wide; return; }
-    const S = world.spots as Record<string, Spot>, [a, b, k] = want === here ? where : ['door', 'door', 0] as const, A = S[a] ?? S.door, B = S[b] ?? A;
+    const S = world.spots as Record<string, Spot>, [a, b, j] = want === here ? where : ['door', 'door', 0] as const, k = still && j < 0.2 ? 0 : j, // in light mode the camera does not lean towards what you point at
+      A = S[a] ?? S.door, B = S[b] ?? A;
     const e = k * k * (3 - 2 * k), l = (x: number, y: number) => x + (y - x) * e, pa = stand(A), pb = stand(B), fa = tall ? A.tall : A.wide, fb = tall ? B.tall : B.wide;
     aim.at.set(l(pa[0], pb[0]), l(pa[1], pb[1]), l(pa[2], pb[2])); aim.to.set(l(A.to[0], B.to[0]), l(A.to[1], B.to[1]), l(A.to[2], B.to[2]));
     if (k > 0 && k < 1) aim.at.z += Math.sin(Math.PI * e) * 0.6;
@@ -93,7 +97,7 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
     gain = Math.min(1, gain + Math.max(0, dt) / 1.5); const k = calm || dt < 0 ? 1 : 1 - Math.exp(-dt * 2.6 * gain * gain), q = calm || dt < 0 ? 1 : 1 - Math.exp(-dt * 5);
     at.lerp(aim.at, k); to.lerp(aim.to, k); now.fov += (aim.fov - now.fov) * k; now.x += (aim.x - now.x) * k; now.y += (aim.y - now.y) * k;
     mouse.sx += (mouse.x - mouse.sx) * q; mouse.sy += (mouse.y - mouse.sy) * q;
-    eye.position.copy(at); eye.lookAt(to); eye.translateX(mouse.sx * 0.3); eye.translateY(-mouse.sy * 0.16); eye.lookAt(to);
+    eye.position.copy(at); eye.lookAt(to); if (!still) { eye.translateX(mouse.sx * 0.3); eye.translateY(-mouse.sy * 0.16); } eye.lookAt(to);
     eye.aspect = w / h; eye.fov = w / h < 1 ? Math.min(74, T.MathUtils.radToDeg(2 * Math.atan(Math.tan(T.MathUtils.degToRad(now.fov / 2)) * Math.min(1.75, 1.02 / (w / h))))) : now.fov;
     eye.setViewOffset(w, h, (0.5 - now.x) * w, (0.5 - now.y) * h, w, h);
     return at.distanceToSquared(aim.at) + to.distanceToSquared(aim.to) > 0.0004 || Math.abs(mouse.x - mouse.sx) + Math.abs(mouse.y - mouse.sy) > 0.004;
@@ -109,7 +113,7 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
   const sheet = new T.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, uniforms: { map: { value: null }, a: { value: 1 }, zoom: { value: 0 } },
     vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 v;uniform sampler2D map;uniform float a,zoom;void main(){gl_FragColor=vec4(texture2D(map,.5+(v-.5)*(1.+zoom)).rgb,a);}' });
   const cover = new T.Scene(), quad = new T.Mesh(new T.PlaneGeometry(2, 2), sheet); quad.frustumCulled = false; cover.add(quad);
-  const MELT = 0.95, snap = () => { const t = new T.FramebufferTexture(canvas.width, canvas.height); gl.copyFramebufferToTexture(t); return t; }, lay = (t: T.Texture, a: number, zoom = 0) => { sheet.uniforms.map.value = t; sheet.uniforms.a.value = a; sheet.uniforms.zoom.value = zoom; gl.autoClear = false; gl.render(cover, eye); };
+  const MELT = 0.95, snap = () => { const t = new T.FramebufferTexture(canvas.width, canvas.height); gl.copyFramebufferToTexture(t); return t; }, lay = (t: T.Texture, a: number, zoom = 0) => { sheet.uniforms.map.value = t; sheet.uniforms.a.value = a; sheet.uniforms.zoom.value = zoom; gl.autoClear = false; eye.layers.set(0); gl.render(cover, eye); };
   /** Leaving: move to the door, then let the picture melt into the next place. */
   function travel(ms: number) {
     if (want === here) { left = 0; return; }
@@ -122,12 +126,21 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
     const k = 1 - melt; lay(old, melt * melt * (3 - 2 * melt), (here === 'street' ? 0.16 : -0.3) * k * (2 - k));
   }
 
-  /** On very slow devices, and for people who asked for less motion, two finished pictures melt into each other. */
-  let fresh: T.FramebufferTexture | null = null, since = 0;
-  function slide(ms: number) {
-    if (!old || !fresh) return false; since ||= ms; const k = Math.min(1, (ms - since) / 600);
-    lay(fresh, 1); if (k < 1) { lay(old, 1 - k * k * (3 - 2 * k)); raf = requestAnimationFrame(tick); return true; }
-    old.dispose(); fresh.dispose(); old = fresh = null; since = 0; return false;
+  /** Light mode, for slow devices and for people who asked for less motion. The place is drawn once and kept as a picture. When something changes,
+   * a new picture melts in over the old one. Snow and rain are cheap, so they keep moving on top of it. */
+  const moving = () => (still && !calm && world.live?.at(where[1]) ? world.live : null);
+  let fresh: T.FramebufferTexture | null = null, since = 0, span = 300;
+  function keep(ms: number) {
+    const soft = (k: number) => 1 - k * k * (3 - 2 * k), along = () => Math.min(1, (ms - since) / span);
+    if (stale) {
+      stale = false; if (fresh) { lay(fresh, 1); if (old && along() < 1) lay(old, soft(along())); old?.dispose(); old = snap(); fresh.dispose(); }
+      const go = want !== here && worlds[want]; if (go) { if (!old) { render(); old = snap(); } enter(want); } span = go ? 700 : 300; since = ms;
+      if (night !== nightTo) { night = nightTo; relight(); world.stale = true; }
+      plan(); shoot(-1); world.step(0.016, ms / 1000, night); render(); label(); fresh = snap();
+    }
+    lay(fresh!, 1); if (old) { if (along() < 1) lay(old, soft(along())); else { old.dispose(); old = null; } }
+    const live = moving(); if (live) { live.move(ms / 1000); gl.clearDepth(); eye.layers.set(2); const back = world.scene.background; world.scene.background = null; gl.render(world.scene, eye); world.scene.background = back; }
+    if (old || live) raf = requestAnimationFrame(tick);
   }
 
   // ---- names above the things that can be pressed
@@ -137,27 +150,40 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
     tags(Object.fromEntries(Object.entries(world.parts).map(([id, one]) => { p.copy(one.tag).project(eye); return [id, [(p.x / 2 + 0.5) * w, (0.5 - p.y / 2) * h]]; })));
   }
 
-  // Drawing. Fast devices get every frame. Slow ones get fewer pixels, and very slow ones get still pictures that change only when needed.
-  let px = Math.min(devicePixelRatio || 1, small ? 1.35 : 1.75), raf = 0, last = 0, slow = 0, count = 0, resting = false, stale = true, begun = 0, set = false;
+  // Drawing. When pictures come too slowly, they get fewer pixels, and very slow devices get still pictures. Both are only for as long as it lasts:
+  // it goes back up as soon as the device keeps pace. If that turns out to be too much, the next try waits twice as long, so it does not flicker up and down.
+  const full = Math.min(devicePixelRatio || 1, small ? 1.35 : 1.5), least = Math.min(full, small ? 0.85 : 1), late = small ? 44 : 24;
+  let px = full, next = full, good = 0, wait = 3000, tried = -1e9, again = 20000, tries = 2, total = 0, raf = 0, last = 0, slow = 0, count = 0, stale = true, begun = 0, set = false; if (weak) { px = next = least; tries = 0; }
   function size() { old?.dispose(); fresh?.dispose(); old = fresh = null; w = Math.max(1, innerWidth); h = Math.max(1, canvas.clientHeight || innerHeight); gl.setPixelRatio(px); gl.setSize(w, h, false); if (set) plan(); stale = true; }
   function wake() { stale = true; if (set && !raf && !over && !document.hidden) raf = requestAnimationFrame(tick); }
   function tick(ms: number) {
     raf = 0; if (over || document.hidden) return;
     const time = ms / 1000;
-    if (still) {
-      if (slide(ms) || !stale) return; stale = false;
-      if (want !== here && worlds[want]) { old?.dispose(); render(); old = snap(); enter(want); }
-      if (night !== nightTo) { night = nightTo; relight(); world.stale = true; }
-      plan(); shoot(-1); world.step(0.016, time, night); render(); label(); if (old) { fresh?.dispose(); fresh = snap(); since = 0; slide(ms); } return;
-    }
+    if (still) { if (!stale && ms - last < (small ? 24 : 12)) { raf = requestAnimationFrame(tick); return; } last = ms; keep(ms); return; }
     raf = requestAnimationFrame(tick);
-    const gap = ms - last; if (gap < (small ? (resting ? 46 : 24) : resting ? 28 : 12)) return; // about 30 pictures a second on phones and 60 on computers, and fewer while nothing but the fire moves
+    const gap = ms - last; if (gap < (small ? 24 : 12)) return; // a steady 30 pictures a second on phones and 60 on computers
+    if (next !== px) { px = next; size(); } // changing size empties the canvas, so it is drawn again at once
     last = ms; const dt = Math.min(0.06, gap / 1000); if (!begun) begun = ms;
-    travel(ms); plan(); const moving = shoot(dt);
+    travel(ms); plan(); shoot(dt);
     if (night !== nightTo) { night += Math.sign(nightTo - night) * Math.min(Math.abs(nightTo - night), dt / 0.9); relight(); if (night === nightTo) world.stale = true; }
     world.step(dt, time, night); render(); blend(dt); label();
-    const was = resting; resting = !moving && want === here && !old && night === nightTo && !world.busy() && (!small || world.rests(where[1])); if (was || resting) slow = count = 0;
-    if (ms - begun > 900 && !was && !resting) { slow += gap; if (++count === 24 || slow > 3000) { const avg = slow / count; slow = count = 0; if (avg > 130) { still = true; wake(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); } else if (avg > (small ? 44 : px > 1 ? 21 : 30) && px > 0.75) { px = Math.max(px > 1 ? 1 : 0.75, px * 0.8); size(); } } }
+    pace(ms, gap);
+  }
+  /** Decides how many pixels to draw, from how fast the last pictures came. A moment of loading or moving between places does not count. */
+  function pace(ms: number, gap: number) {
+    if (ms - begun < 1200 || left || old || gap > 1500) { slow = count = total = 0; return; }
+    if (gap > late) slow++; good = gap > late ? 0 : good + gap; count++; total += gap;
+    if (count === 60 || (total > 2500 && count > 3)) {
+      const bad = slow > count * 0.66, avg = total / count; slow = count = total = 0; // most of the last pictures were late
+      if (bad && (px === least ? avg > (small ? 75 : 45) : avg > 150)) { light(avg < 200); return; }
+      if (bad && px > least) { if (ms - tried < 8000) wait = Math.min(120000, wait * 2); next = Math.max(least, px * 0.8); good = 0; }
+    }
+    if (px < full && good > wait) { good = 0; tried = ms; next = Math.min(full, px * 1.25); }
+  }
+  /** Turns light mode on. It tries the full version again a few times, in case the device was only busy. */
+  function light(sharp: boolean) {
+    still = true; next = px = sharp ? full : least; size(); wake(); if (tries-- < 1) return;
+    setTimeout(() => { if (over || !still) return; still = false; next = px = least; size(); old?.dispose(); old = null; last = begun = 0; slow = count = total = good = 0; wake(); }, again); again *= 4;
   }
   const move = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; mouse.x = (e.clientX / w) * 2 - 1; mouse.y = (e.clientY / h) * 2 - 1; mouse.on = 1; };
   const out = () => { mouse.x = mouse.y = mouse.on = 0; }, seen = () => { last = performance.now(); wake(); }, gone = (e: Event) => { e.preventDefault(); hooks.lost(); };
@@ -170,7 +196,7 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
     /** Starts drawing. The first picture is ready before the canvas is shown. */
     open() { night = nightTo; enter(here); world.step(0.016, 1, night); shoot(1); render(); label(); set = true; wake(); },
     /** Up to two spots to be between, with 0 to 1 saying how far along. */
-    go(place: Place, a: string, b = a, along = 0) { if (place !== want) { want = place; void make(place).catch(() => { if (want === place) hooks.lost(); }); } where = [a, b, along]; if (still) wake(); },
+    go(place: Place, a: string, b = a, along = 0) { if (place !== want) { want = place; void make(place).catch(() => { if (want === place) hooks.lost(); }); } const lean = (k: number) => (k < 0.2 ? 0 : k), same = here === place && a === where[0] && lean(along) === lean(where[2]) && (b === where[1] || !lean(along)); where = [a, b, along]; if (still && !same) wake(); },
     /** Builds a place early, while nothing else is going on. */
     prepare: (place: Place) => make(place).catch(() => {}),
     drift(y: number) { sink = y; if (still) wake(); },
