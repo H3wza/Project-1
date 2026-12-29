@@ -119,7 +119,8 @@ export function createRoom(canvas: HTMLCanvasElement, calm: boolean, lost: () =>
   // Drawing. Fast devices get every frame. Slow ones get fewer pixels, and very slow ones get still pictures that change only when needed.
   let px = Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75), raf = 0, last = 0, slow = 0, count = 0, still = calm, stale = true, begun = 0;
   function size() { w = Math.max(1, innerWidth); h = Math.max(1, canvas.clientHeight || innerHeight); gl.setPixelRatio(px); gl.setSize(w, h, false); plan(); stale = true; }
-  function wake() { stale = true; if (!raf && !over && !document.hidden) raf = requestAnimationFrame(tick); }
+  let set = false;
+  function wake() { stale = true; if (set && !raf && !over && !document.hidden) raf = requestAnimationFrame(tick); }
   function tick(ms: number) {
     raf = 0; if (over || document.hidden) return;
     const time = ms / 1000;
@@ -135,8 +136,12 @@ export function createRoom(canvas: HTMLCanvasElement, calm: boolean, lost: () =>
   if (!calm) { addEventListener('pointermove', move, { passive: true }); document.documentElement.addEventListener('pointerleave', out); }
   addEventListener('resize', size); addEventListener('resize', wake); document.addEventListener('visibilitychange', seen); canvas.addEventListener('webglcontextlost', gone);
   size(); lightUp(); shade(); L.gifts.forEach((g, i) => { g.visible = i === 0; });
-  // Reflections come from the room itself.
-  const pm = new T.PMREMGenerator(gl); fire.intensity = 14; scene.environment = pm.fromScene(scene, 0.03, 0.1, 30).texture; scene.environmentIntensity = 0.3; pm.dispose(); wake();
+  // Reflections come from a tiny stand-in room: brown walls, a bright fire and a pale window.
+  const mini = new T.Scene(), pm = new T.PMREMGenerator(gl), pane = (c: string, k: number, a: number, b: number, x: number, y: number, z: number) => { const p = new T.Mesh(new T.PlaneGeometry(a, b), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), side: T.DoubleSide })); p.position.set(x, y, z); p.lookAt(0, 0, 0); mini.add(p); };
+  mini.add(new T.Mesh(new T.BoxGeometry(10, 4, 8), new T.MeshBasicMaterial({ color: '#4a2a16', side: T.BackSide }))); pane('#ff8a35', 9, 1.6, 1.2, 1, -1.2, -3.6); pane('#cfe0ea', 3, 1.7, 1.5, -2.8, 0, -3.6); pane('#ffd9a0', 5, 0.8, 0.8, 3.6, 0.7, -0.6);
+  scene.environment = pm.fromScene(mini, 0.03, 0.1, 30).texture; scene.environmentIntensity = 0.3; pm.dispose();
+  // The shaders are prepared in the background, so the page never freezes for them.
+  void gl.compileAsync(scene, eye).catch(() => {}).then(() => { set = true; wake(); });
 
   const hung: T.Texture[] = [];
   return {

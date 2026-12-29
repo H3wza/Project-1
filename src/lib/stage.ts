@@ -13,6 +13,7 @@ export const aim = (a: Spot, b?: Spot, k?: number) => tell(r => r.go(a, b, k));
 
 export async function raise(canvas: HTMLCanvasElement) {
   const flat = () => { room = null; stage.set('flat'); };
+  await new Promise(ok => setTimeout(ok, 350)); // the page itself comes first
   try {
     const [{ createRoom }] = await Promise.all([import('../three/room'), document.fonts.load('700 40px "Familjen Grotesk"').catch(() => null)]);
     if (room) return;

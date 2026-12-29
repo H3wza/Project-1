@@ -12,8 +12,10 @@ const finish = (c: HTMLCanvasElement, colour: boolean, x = 1, y = 1) => {
 };
 
 /** Wood with the grain running up the sheet. `boards` splits it into planks. */
+const FINE = !matchMedia('(max-width:760px),(pointer:coarse)').matches;
+const W = 512, H = 512;
 export function wood(seed: number, light: string, dark: string, boards = 1, x = 1, y = 1) {
-  const W = 512, H = 512, r = dice(seed), [c, g] = sheet(W, H), [b, k] = sheet(W, H);
+  const r = dice(seed), [c, g] = sheet(W, H), [b, k] = sheet(W, H);
   g.fillStyle = light; g.fillRect(0, 0, W, H); k.fillStyle = '#999'; k.fillRect(0, 0, W, H);
   const bw = W / boards;
   for (let p = 0; p < boards; p++) {
@@ -24,7 +26,7 @@ export function wood(seed: number, light: string, dark: string, boards = 1, x = 
     for (let i = 0; i < 260 / boards + 26; i++) {
       const x0 = p * bw + r() * bw; g.globalAlpha = 0.05 + r() * 0.2; g.strokeStyle = r() > 0.24 ? dark : '#fff3dc'; g.lineWidth = 0.5 + r() * 1.7;
       g.beginPath();
-      for (let yy = 0; yy <= H; yy += 16) {
+      for (let yy = 0; yy <= H; yy += FINE ? 16 : 32) {
         let xx = x0 + Math.sin((yy / H) * Math.PI * 2 + wave) * amp;
         for (const n of knots) { const d = xx - n.x, e = Math.exp(-(((yy - n.y) / (n.s * 3)) ** 2)); xx += Math.sign(d || 1) * n.s * 1.5 * e * Math.exp(-Math.abs(d) / (n.s * 3)); }
         if (yy) g.lineTo(xx, yy); else g.moveTo(xx, yy);
