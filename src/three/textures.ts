@@ -4,9 +4,11 @@ import * as T from 'three';
 /** Repeatable random numbers, so the room looks the same on every visit. */
 export const dice = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 const sheet = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')!] as const; };
+/** Lets the page breathe between big pieces of work, so nothing freezes while the room is built. */
+export const pause = () => new Promise<void>(ok => setTimeout(ok));
 const finish = (c: HTMLCanvasElement, colour: boolean, x = 1, y = 1) => {
   const t = new T.CanvasTexture(c);
-  t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(x, y); t.anisotropy = 4;
+  t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(x, y); t.anisotropy = colour ? 4 : 1; // sharper colour at an angle is worth its cost, but nobody can see it in the bumps
   if (colour) t.colorSpace = T.SRGBColorSpace;
   return t;
 };

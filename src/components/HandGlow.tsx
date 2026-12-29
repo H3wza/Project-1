@@ -2,6 +2,7 @@
 import { motion, useReducedMotion, useSpring } from 'motion/react';
 import { useEffect } from 'react';
 
+const mouse = matchMedia('(any-hover:hover)').matches;
 export function HandGlow() {
   const calm = useReducedMotion(), soft = { stiffness: 110, damping: 20, mass: 0.6 }, x = useSpring(-400, soft), y = useSpring(-400, soft), on = useSpring(0, soft);
   useEffect(() => {
@@ -10,5 +11,6 @@ export function HandGlow() {
     addEventListener('pointermove', f, { passive: true }); document.documentElement.addEventListener('pointerleave', off);
     return () => { removeEventListener('pointermove', f); document.documentElement.removeEventListener('pointerleave', off); };
   }, [calm, x, y, on]);
+  if (!mouse) return null;
   return <motion.div className="hand-glow" aria-hidden="true" style={{ x, y, opacity: on }} />;
 }

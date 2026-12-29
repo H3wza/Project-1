@@ -3,7 +3,7 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { NAME } from '../../shared/brand';
-import { dice, halo, outside, rug, sign, speckle, wood } from './textures';
+import { dice, halo, outside, rug, sign, speckle, wood, pause } from './textures';
 
 export const W = 5, D = 4, H = 3.7; // half width, half depth, height
 export const HEARTH = 1;            // where the fireplace is on the back wall
@@ -30,16 +30,22 @@ function fuse(root: T.Object3D, leave: T.Object3D[] = []) {
   for (const s of sets.values()) { const o = new T.Mesh(mergeGeometries(s.parts), s.mat); o.castShadow = s.cast; o.receiveShadow = s.get; root.add(o); }
 }
 
-export function buildLodge() {
+export async function buildLodge() {
   const room = new T.Group(), r = dice(21);
   const grain = speckle(3), glow = halo();
+  const oak = wood(8, '#b07a45', '#5a3218', 1, 2, 3); await pause();
+  const beam = wood(31, '#7a4b29', '#331a0c', 1, 1, 2); await pause();
+  const floorboards = wood(14, '#96602f', '#43230f', 6, 2, 2); await pause();
+  const ceiling = wood(52, '#8a5a31', '#3f210f', 7, 3, 2); await pause();
+  const pine = wood(63, '#b9834c', '#623a1d', 1, 1, 1); await pause();
+  const walnut = wood(71, '#5d3820', '#241208', 1, 1, 1); await pause();
   const m = {
-    log: std({ ...wood(8, '#b07a45', '#5a3218', 1, 2, 3), bumpScale: 1.4 }),
-    beam: std({ ...wood(31, '#7a4b29', '#331a0c', 1, 1, 2), bumpScale: 1.4 }),
-    floor: std({ ...wood(14, '#96602f', '#43230f', 6, 2, 2), bumpScale: 1.6, roughness: 0.55 }),
-    roof: std({ ...wood(52, '#8a5a31', '#3f210f', 7, 3, 2), bumpScale: 1.2 }),
-    plank: std({ ...wood(63, '#b9834c', '#623a1d', 1, 1, 1), bumpScale: 1.2, roughness: 0.62 }),
-    dark: std({ ...wood(71, '#5d3820', '#241208', 1, 1, 1), bumpScale: 1.2, roughness: 0.6 }),
+    log: std({ ...oak, bumpScale: 1.4 }),
+    beam: std({ ...beam, bumpScale: 1.4 }),
+    floor: std({ ...floorboards, bumpScale: 1.6, roughness: 0.55 }),
+    roof: std({ ...ceiling, bumpScale: 1.2 }),
+    plank: std({ ...pine, bumpScale: 1.2, roughness: 0.62 }),
+    dark: std({ ...walnut, bumpScale: 1.2, roughness: 0.6 }),
     stone: std({ color: '#fff', bumpMap: grain, bumpScale: 0.9, roughness: 0.95 }),
     mortar: std({ color: '#5b5046', bumpMap: grain, bumpScale: 3, roughness: 1 }),
     soot: std({ color: '#1b1310', roughness: 1 }),
@@ -66,6 +72,7 @@ export function buildLodge() {
     o.castShadow = o.receiveShadow = true; o.frustumCulled = false; to.add(o); return o;
   };
 
+  await pause();
   // ---- shell: round logs, plank floor, roof and beams
   const floor = mesh(new T.PlaneGeometry(W * 2, D * 2 + 3), m.floor, 0, 0, 1.5); floor.rotation.x = -Math.PI / 2;
   const roof = mesh(new T.PlaneGeometry(W * 2, D * 2 + 3), m.roof, 0, H, 1.5); roof.rotation.x = Math.PI / 2;
@@ -88,6 +95,7 @@ export function buildLodge() {
   box(0.26, 0.24, D * 2 + 3, m.beam, -1.4, H - 0.3, 1.5, room, 0.03);
   box(W * 2, 0.16, 0.06, m.beam, 0, 0.08, -D + 0.17); for (const s of [-1, 1]) box(0.06, 0.16, D * 2 + 3, m.beam, s * (W - 0.17), 0.08, 1.5);
 
+  await pause();
   // ---- window, with real distance outside
   const win = add(new T.Group(), WIN.x, WIN.y, -D + 0.08);
   for (const s of [-1, 1]) { box(0.15, WIN.h + 0.28, 0.62, m.plank, s * WIN.w / 2, 0, -0.18, win, 0.02); box(WIN.w + 0.13, 0.15, 0.62, m.plank, 0, s * WIN.h / 2, -0.18, win, 0.02); }
@@ -100,6 +108,7 @@ export function buildLodge() {
   const flakes = new Float32Array(150 * 3); for (let i = 0; i < 150; i++) { flakes[i * 3] = WIN.x + (r() - 0.5) * 4.6; flakes[i * 3 + 1] = r() * 3.6; flakes[i * 3 + 2] = -D - 0.5 - r() * 3; }
   const snow = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(flakes, 3)), new T.PointsMaterial({ map: glow, color: '#fff', size: 0.075, transparent: true, depthWrite: false, opacity: 0.95 })); room.add(snow);
 
+  await pause();
   // ---- fireplace: a mortar body with rounded stones laid over it
   const stoneShape = new RoundedBoxGeometry(1, 1, 1, 2, 0.2), sp = stoneShape.attributes.position;
   for (let i = 0; i < sp.count; i++) { const [x, y, z] = [sp.getX(i), sp.getY(i), sp.getZ(i)], n = 1 + 0.05 * Math.sin(x * 7 + y * 5) + 0.04 * Math.sin(z * 9 + y * 8); sp.setXYZ(i, x * n, y * n, z * n); }
@@ -132,6 +141,7 @@ export function buildLodge() {
   billet(0.8, 0.075, fire, 0, 0.07, 0.1, [0, 0, 1.6]); billet(0.72, 0.07, fire, 0.03, 0.09, -0.12, [0.2, 0, 1.5]); billet(0.66, 0.065, fire, -0.05, 0.21, 0.02, [0.5, 0, 1.25]); billet(0.5, 0.055, fire, 0.12, 0.24, 0.04, [-0.7, 0, 1.9]);
   const pile = add(new T.Group(), HEARTH - 1.85, 0, front + 0.1); [[0, 0.1], [0.2, 0.1], [0.4, 0.1], [0.1, 0.27], [0.3, 0.27], [0.2, 0.44]].forEach(([x, y], i) => billet(0.55, 0.095, pile, x - 0.2, y, 0, [Math.PI / 2, 0, i * 0.4]));
 
+  await pause();
   // ---- mantel pieces
   const top = add(new T.Group(), HEARTH, 1.685, front - 0.08);
   const candle = (x: number, h: number) => { tube(0.07, 0.08, 0.02, m.brass, x, 0.01, 0, top); tube(0.036, 0.038, h, m.cream, x, h / 2 + 0.02, 0, top); const f = mesh(new T.SphereGeometry(0.017, 10, 10), m.lit, x, h + 0.062, 0, top); f.scale.y = 2; f.castShadow = false; light(0.42, '#ffb050', x, h + 0.07, 0.02, top); };
@@ -140,6 +150,7 @@ export function buildLodge() {
   const pot = add(new T.Group(), 0.86, 0, 0, top); const vase = mesh(new T.LatheGeometry([[0.001, 0], [0.06, 0], [0.09, 0.06], [0.085, 0.13], [0.045, 0.18], [0.055, 0.21]].map(([x, y]) => new T.Vector2(x, y)), 26), m.green, 0, 0, 0, pot); vase.material = std({ color: '#3b6a7a', roughness: 0.35, side: T.DoubleSide });
   for (let i = 0; i < 9; i++) { const l = mesh(new T.SphereGeometry(0.045, 8, 6), m.leaf, 0, 0.21, 0, pot); l.scale.set(0.45, 2.1 + (i % 3) * 0.5, 0.12); l.rotation.set((r() - 0.5) * 0.7, i * 0.7, (i - 4) * 0.16); l.translateY(0.1); }
 
+  await pause();
   // ---- armchair, table, rug, cat
   const chair = add(new T.Group(), 2.95, 0, -1.2); chair.rotation.y = -0.95;
   box(0.98, 0.3, 0.86, m.green, 0, 0.32, 0, chair, 0.09); box(0.72, 0.18, 0.74, m.green, 0, 0.51, 0.06, chair, 0.085); const rest = box(0.96, 0.78, 0.25, m.green, 0, 0.77, -0.37, chair, 0.12); rest.rotation.x = -0.16; for (const s of [-1, 1]) { box(0.22, 0.38, 0.86, m.green, s * 0.45, 0.56, 0.02, chair, 0.1); for (const z of [-0.33, 0.33]) tube(0.035, 0.022, 0.18, m.dark, s * 0.4, 0.09, z, chair, 10); }
@@ -147,6 +158,7 @@ export function buildLodge() {
   const stool = add(new T.Group(), 2.25, 0, -2.35); tube(0.25, 0.25, 0.045, m.plank, 0, 0.5, 0, stool, 30); for (let i = 0; i < 3; i++) { const l = tube(0.02, 0.026, 0.5, m.dark, Math.cos(i * 2.1) * 0.15, 0.25, Math.sin(i * 2.1) * 0.15, stool, 8); l.rotation.set(Math.sin(i * 2.1) * 0.14, 0, -Math.cos(i * 2.1) * 0.14); }
   tube(0.048, 0.042, 0.1, m.rust, 0.03, 0.57, 0.03, stool, 20); const grip = mesh(new T.TorusGeometry(0.03, 0.009, 8, 18), m.rust, 0.08, 0.57, 0.03, stool); grip.castShadow = false; box(0.2, 0.035, 0.15, m.cream, -0.1, 0.54, -0.05, stool, 0.006).rotation.y = 0.4;
 
+  await pause();
   // ---- workbench on the right wall
   const bench = add(new T.Group(), W - 0.68, 0, -0.75);
   box(0.9, 0.09, 3.3, m.plank, 0, 0.92, 0, bench, 0.02); box(0.06, 0.16, 3.1, m.dark, -0.36, 0.8, 0, bench); box(0.74, 0.05, 3, m.plank, 0, 0.3, 0, bench); for (const x of [-0.34, 0.34]) for (const z of [-1.5, 1.5]) box(0.11, 0.9, 0.11, m.dark, x, 0.44, z, bench);
@@ -167,6 +179,7 @@ export function buildLodge() {
   const ledge = add(new T.Group(), W - 0.36, 2.5, -0.75); box(0.34, 0.05, 2.9, m.plank, 0, 0, 0, ledge); for (const z of [-1.2, 1.2]) box(0.28, 0.2, 0.05, m.dark, 0.02, -0.12, z, ledge); [[-1.2, '#a4492a', 0.24], [-0.9, '#2f5d4c', 0.18], [-0.62, '#d1a05a', 0.28], [0.1, '#4a6572', 0.2], [0.4, '#a4492a', 0.16], [1.1, '#d1a05a', 0.22]].forEach(([z, c, h]) => tube(0.09, 0.09, h as number, std({ color: c as string, roughness: 0.6 }), 0, 0.03 + (h as number) / 2, z as number, ledge)); for (let i = 0; i < 6; i++) box(0.22, 0.24 + (i % 3) * 0.03, 0.045, [m.rust, m.green, m.cream, m.dark][i % 4], 0, 0.16, 0.62 + i * 0.05, ledge, 0.004);
   const lamp = add(new T.Group(), W - 0.95, 2.35, -0.6); tube(0.008, 0.008, 1.2, m.iron, 0, 0.75, 0, lamp, 6); mesh(new T.LatheGeometry([[0.05, 0.16], [0.07, 0.12], [0.24, 0]].map(([a, b]) => new T.Vector2(a, b)), 32), std({ color: '#2f5d4c', roughness: 0.35, metalness: 0.2, side: T.DoubleSide }), 0, 0, 0, lamp); const bulb = mesh(new T.SphereGeometry(0.055, 16, 12), m.lit, 0, 0.03, 0, lamp); bulb.castShadow = false; light(0.95, '#ffb45c', 0, 0, 0, lamp, 0.55);
 
+  await pause();
   // ---- picture frames: one over the fire, and a wall of them on the left
   const plaqueMat = std({ map: sign(NAME), roughness: 0.6 }), board2 = add(new T.Group(), HEARTH, 2.4, face + 0.2);
   const plate = box(1.5, 0.47, 0.06, m.dark, 0, 0, 0, board2, 0.02), text = mesh(new T.PlaneGeometry(1.44, 0.41), plaqueMat, 0, 0, 0.032, board2); plate.castShadow = true; text.castShadow = false;
@@ -180,6 +193,7 @@ export function buildLodge() {
   [[-2.95, 2.1, 0.92], [-1.75, 2.22, 0.98], [-0.5, 2.1, 0.92], [-2.35, 1.3, 0.92], [-1.1, 1.36, 0.92], [0.7, 2.18, 0.92], [0.2, 1.3, 0.9]].forEach(([z, y, w]) => frame(w, -W + 0.2, y, z, Math.PI / 2));
   const seat = add(new T.Group(), -W + 0.55, 0, -1.2); box(0.42, 0.06, 1.9, m.plank, 0, 0.45, 0, seat, 0.02); for (const z of [-0.8, 0.8]) box(0.34, 0.44, 0.07, m.dark, 0, 0.22, z, seat); const throwRug = box(0.46, 0.03, 0.5, m.rust, 0, 0.49, 0.4, seat, 0.014); throwRug.castShadow = true;
 
+  await pause();
   // ---- gifts that points unlock
   const gifts: T.Object3D[] = [new T.Group()];
   const lantern = add(new T.Group(), -1.15, 2.3, -2.4); tube(0.006, 0.006, 1.1, m.iron, 0, 0.75, 0, lantern, 6); mesh(new T.ConeGeometry(0.17, 0.12, 4), m.iron, 0, 0.22, 0, lantern).rotation.y = Math.PI / 4; box(0.24, 0.02, 0.24, m.iron, 0, -0.15, 0, lantern, 0.005); for (const x of [-0.1, 0.1]) for (const z of [-0.1, 0.1]) box(0.014, 0.32, 0.014, m.iron, x, 0, z, lantern, 0.004); const flameL = mesh(new T.SphereGeometry(0.05, 14, 10), m.lit, 0, -0.03, 0, lantern); flameL.scale.y = 1.7; flameL.castShadow = false; light(1.5, '#ffa850', 0, 0, 0, lantern, 0.75); gifts.push(lantern);
@@ -189,7 +203,9 @@ export function buildLodge() {
   const cat = add(new T.Group(), HEARTH - 0.75, 0.02, -1.5), fur = std({ color: '#b56f36', roughness: 1, bumpMap: grain, bumpScale: 5 }), pale = std({ color: '#efdcc0', roughness: 1 }); cat.rotation.y = 0.5;
   const bodyC = mesh(new T.SphereGeometry(0.25, 26, 18), fur, 0, 0.13, 0, cat); bodyC.scale.set(1.25, 0.58, 0.9); const head = mesh(new T.SphereGeometry(0.115, 22, 16), fur, -0.24, 0.15, 0.13, cat); head.scale.set(1, 0.85, 0.95); for (const s of [-1, 1]) { const e = mesh(new T.ConeGeometry(0.04, 0.075, 10), fur, -0.24 + s * 0.06, 0.25, 0.12, cat); e.rotation.z = -s * 0.25; } const muz = mesh(new T.SphereGeometry(0.045, 14, 10), pale, -0.25, 0.125, 0.225, cat); muz.scale.set(1.25, 0.75, 0.8); const tail = mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[0.28, 0.07, -0.02], [0.3, 0.06, 0.18], [0.12, 0.055, 0.29], [-0.08, 0.05, 0.27]].map(([x, y, z]) => new T.Vector3(x, y, z))), 24, 0.036, 10), fur, 0, 0, 0, cat); tail.castShadow = true; gifts.push(cat);
 
+  await pause();
   gifts.slice(1).forEach(g => fuse(g, [bodyC])); [chair, bench, board, ledge, pile].forEach(g => fuse(g));
+  await pause();
   fuse(room, [...gifts, fire, back, board2, yard, ...hangers.map(h => h.group)]); hangers.forEach(h => fuse(h.group, [h.group.children[h.group.children.length - 1]])); fuse(yard);
   return { room, m: m as Record<string, Mat | T.MeshBasicMaterial>, fire, glow, sky, views, outTree, snow, hangers, sign: board2, gifts, lamp, light, breath: bodyC };
 }

@@ -31,6 +31,9 @@ function ready(): boolean {
   return !!gl;
 }
 
+/** Gets the drawing surface ready ahead of time, in the background. */
+export async function warm() { if (gl === undefined && ready()) { await gl!.compileAsync(stage!.scene, stage!.eye).catch(() => {}); } }
+
 function parse(pic: string) {
   const doc = new DOMParser().parseFromString(`<svg xmlns="${NS}">${pic}</svg>`, 'image/svg+xml');
   if (doc.querySelector('parsererror,[clip-path],[mask],[filter]')) return null; // cut-outs cannot be made solid, so those stay flat pictures

@@ -13,14 +13,18 @@ export const aim = (a: Spot, b?: Spot, k?: number) => tell(r => r.go(a, b, k));
 
 export async function raise(canvas: HTMLCanvasElement) {
   const flat = () => { room = null; stage.set('flat'); };
-  await new Promise(ok => setTimeout(ok, 350)); // the page itself comes first
+  if (begun) return; begun = true;
   try {
-    const [{ createRoom }] = await Promise.all([import('../three/room'), document.fonts.load('700 40px "Familjen Grotesk"').catch(() => null)]);
-    if (room) return;
-    room = createRoom(canvas, calm.matches, flat);
-    queued.splice(0).forEach(f => f(room!)); stage.set('on');
+    // Downloads start at once, but the page itself is drawn before any building begins. A slow font is not waited for.
+    const wait = (ms: number) => new Promise(ok => setTimeout(ok, ms));
+    const [{ createRoom }] = await Promise.all([import('../three/room'), Promise.race([document.fonts.load('700 40px "Familjen Grotesk"').catch(() => null), wait(2500)]), wait(120)]);
+    const made = await createRoom(canvas, calm.matches, flat);
+    room = made; queued.splice(0).forEach(f => f(made)); stage.set('on');
+    // The first project picture is then ready the moment it is needed.
+    const idle = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 600)); setTimeout(() => idle(() => void models().then(m => m?.warm())), 1500);
   } catch { flat(); }
 }
+let begun = false;
 
 let painter: Promise<typeof import('../three/model') | null> | undefined;
 /** The part that turns drawings into 3D models. */
