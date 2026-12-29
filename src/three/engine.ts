@@ -155,19 +155,22 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
   const full = Math.min(devicePixelRatio || 1, small ? 1.35 : 1.5), least = Math.min(full, small ? 0.85 : 1), late = small ? 44 : 24;
   let px = full, next = full, good = 0, wait = 3000, tried = -1e9, again = 20000, tries = 2, total = 0, raf = 0, last = 0, slow = 0, count = 0, stale = true, begun = 0, set = false; if (weak) { px = next = least; tries = 0; }
   function size() { old?.dispose(); fresh?.dispose(); old = fresh = null; w = Math.max(1, innerWidth); h = Math.max(1, canvas.clientHeight || innerHeight); gl.setPixelRatio(px); gl.setSize(w, h, false); if (set) plan(); stale = true; }
-  function wake() { stale = true; if (set && !raf && !over && !document.hidden) raf = requestAnimationFrame(tick); }
+  // The app can be open twice, such as in a chat and in a side panel. A copy that nobody can see stops, and one that nobody is using draws half as often.
+  let apart = false, used = 0; const unseen = () => document.hidden || apart, idle = (ms: number) => !document.hasFocus() && ms - used > 5000;
+  const watch = new IntersectionObserver(all => { const now = !all.at(-1)!.isIntersecting; if (now !== apart) { apart = now; if (!now) seen(); } });
+  function wake() { stale = true; if (set && !raf && !over && !unseen()) raf = requestAnimationFrame(tick); }
   function tick(ms: number) {
-    raf = 0; if (over || document.hidden) return;
+    raf = 0; if (over || unseen()) return;
     const time = ms / 1000;
-    if (still) { if (!stale && ms - last < (small ? 24 : 12)) { raf = requestAnimationFrame(tick); return; } last = ms; keep(ms); return; }
+    if (still) { if (!stale && ms - last < (small || idle(ms) ? 24 : 12)) { raf = requestAnimationFrame(tick); return; } last = ms; keep(ms); return; }
     raf = requestAnimationFrame(tick);
-    const gap = ms - last; if (gap < (small ? 24 : 12)) return; // a steady 30 pictures a second on phones and 60 on computers
+    const gap = ms - last; const half = !small && idle(ms); if (gap < (small || half ? 24 : 12)) return; // a steady 30 pictures a second on phones and 60 on computers
     if (next !== px) { px = next; size(); } // changing size empties the canvas, so it is drawn again at once
     last = ms; const dt = Math.min(0.06, gap / 1000); if (!begun) begun = ms;
     travel(ms); plan(); shoot(dt);
     if (night !== nightTo) { night += Math.sign(nightTo - night) * Math.min(Math.abs(nightTo - night), dt / 0.9); relight(); if (night === nightTo) world.stale = true; }
     world.step(dt, time, night); render(); blend(dt); label();
-    pace(ms, gap);
+    if (half) slow = count = total = good = 0; else pace(ms, gap);
   }
   /** Decides how many pixels to draw, from how fast the last pictures came. A moment of loading or moving between places does not count. */
   function pace(ms: number, gap: number) {
@@ -185,10 +188,13 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
     still = true; next = px = sharp ? full : least; size(); wake(); if (tries-- < 1) return;
     setTimeout(() => { if (over || !still) return; still = false; next = px = least; size(); old?.dispose(); old = null; last = begun = 0; slow = count = total = good = 0; wake(); }, again); again *= 4;
   }
-  const move = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; mouse.x = (e.clientX / w) * 2 - 1; mouse.y = (e.clientY / h) * 2 - 1; mouse.on = 1; };
-  const out = () => { mouse.x = mouse.y = mouse.on = 0; }, seen = () => { last = performance.now(); wake(); }, gone = (e: Event) => { e.preventDefault(); hooks.lost(); };
+  const move = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; mouse.x = (e.clientX / w) * 2 - 1; mouse.y = (e.clientY / h) * 2 - 1; mouse.on = 1; used = performance.now(); };
+  const out = () => { mouse.x = mouse.y = mouse.on = 0; }, seen = () => { // shown again: start fresh at full quality, whatever happened before
+    if (document.hidden) return; last = used = performance.now(); begun = slow = count = total = good = 0; wait = 3000;
+    if (!calm && !weak) { if (still) { still = false; old?.dispose(); old = null; tries = 2; again = 20000; } next = full; } wake();
+  }, gone = (e: Event) => { e.preventDefault(); hooks.lost(); };
   if (!calm) { addEventListener('pointermove', move, { passive: true }); document.documentElement.addEventListener('pointerleave', out); }
-  addEventListener('resize', size); addEventListener('resize', wake); document.addEventListener('visibilitychange', seen); canvas.addEventListener('webglcontextlost', gone);
+  watch.observe(canvas); addEventListener('resize', size); addEventListener('resize', wake); document.addEventListener('visibilitychange', seen); canvas.addEventListener('webglcontextlost', gone);
 
   size(); await make(first); if (!worlds[first]) throw new Error('This place could not be built.');
   const ray = new T.Raycaster(), spot = new T.Vector2(), hit = new T.Vector3();
@@ -211,7 +217,7 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
       return best;
     },
     end() {
-      over = true; cancelAnimationFrame(raf); removeEventListener('pointermove', move); document.documentElement.removeEventListener('pointerleave', out); removeEventListener('resize', size); removeEventListener('resize', wake); document.removeEventListener('visibilitychange', seen); canvas.removeEventListener('webglcontextlost', gone);
+      over = true; watch.disconnect(); cancelAnimationFrame(raf); removeEventListener('pointermove', move); document.documentElement.removeEventListener('pointerleave', out); removeEventListener('resize', size); removeEventListener('resize', wake); document.removeEventListener('visibilitychange', seen); canvas.removeEventListener('webglcontextlost', gone);
       for (const it of Object.values(worlds)) it.scene.traverse(o => { (o as T.Mesh).geometry?.dispose(); }); gl.dispose();
     },
   };
