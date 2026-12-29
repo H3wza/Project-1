@@ -48,7 +48,7 @@ export function Picture({ idea, big }: { idea: Idea | Project; big?: boolean }) 
   const drawing = session.use().drawing.includes(idea.id) && !url && !idea.pic;
   const src = url || pictureUrl(idea), solid = !photoId && flat !== pic;
   return (
-    <div className={big ? 'pic big' : 'pic'} style={big ? { viewTransitionName: 'pic' } : undefined}>
+    <div className={big ? 'pic big' : 'pic'}>
       <img key={src.length} src={src} alt={solid ? '' : `${url ? 'Photo' : 'Drawing'} of ${idea.title}`} />
       {solid && <Model key={pic.length} idea={idea} big={big} onFlat={() => setFlat(pic)} />}
       {drawing && <span className="pic-wait">Claude is drawing this</span>}

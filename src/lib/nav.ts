@@ -1,14 +1,14 @@
-// Moving between pages. The address holds the page (#ideas, #plan-abc), so Back and reload both work.
+// Moving between pages. The address holds the page (#ideas, #plan-abc). No page name means the app was just opened, so the intro shows, so Back and reload both work.
 import { flushSync } from 'react-dom';
 import { createStore } from './store';
 
-export type View = 'start' | 'ideas' | 'mine' | 'plan';
+export type View = 'intro' | 'start' | 'ideas' | 'mine' | 'plan';
 export interface Route { view: View; id: string; from: 'ideas' | 'mine' }
 
 const read = (from: Route['from']): Route => {
   const h = location.hash.slice(1);
   if (h.startsWith('plan-')) return { view: 'plan', id: h.slice(5), from };
-  return { view: h === 'ideas' || h === 'mine' ? h : 'start', id: '', from };
+  return { view: h === 'ideas' || h === 'mine' ? h : h ? 'start' : 'intro', id: '', from };
 };
 export const route = createStore<Route>(read('ideas'));
 export const calm = matchMedia('(prefers-reduced-motion:reduce)');
@@ -23,23 +23,25 @@ export function go(to: string, picture?: HTMLElement | null) {
   location.hash = to;
 }
 
-addEventListener('hashchange', () => {
+/** The page fades out and the next one fades in, over a room that never stops. The browser's own page transitions are not used,
+ * because they show a frozen copy of the screen, and in that copy the live 3D room is black. */
+const fade = (el: Element | null, to: 'in' | 'out') => el?.animate(to === 'in' ? [{ opacity: 0, translate: '0 10px' }, { opacity: 1, translate: '0 0' }] : { opacity: 0 }, { duration: to === 'in' ? 300 : 110, easing: to === 'in' ? 'cubic-bezier(.2,.8,.2,1)' : 'ease-in', fill: to === 'in' ? 'none' : 'forwards' });
+let turn = 0;
+
+addEventListener('hashchange', async () => {
+  const mine = ++turn, el = leaving; leaving = null;
+  const start = route.get(), first = read('ideas');
+  if (first.view === start.view && first.id === start.id) { document.querySelector('main')?.getAnimations().forEach(a => a.cancel()); return; } // came straight back
+  const y = scrollY, from = el?.getBoundingClientRect(), move = !calm.matches && !document.hidden;
+  if (move) { await fade(document.querySelector('main'), 'out')?.finished.catch(() => {}); if (mine !== turn) return; } // a newer press takes over
   const was = route.get(), next = read(was.view === 'mine' ? 'mine' : was.view === 'ideas' ? 'ideas' : was.from);
-  const el = leaving; leaving = null;
-  if (next.view === was.view && next.id === was.id) return;
-  scrolls[was.view] = scrollY;
-  let landed: HTMLElement | null = null;
-  const swap = () => {
-    if (el) el.style.viewTransitionName = '';
-    flushSync(() => route.set(next));
-    const back = was.view === 'plan' && next.view === was.from;
-    scrollTo({ top: back ? scrolls[next.view] ?? 0 : 0, behavior: 'instant' });
-    document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true });
-    if (back) { landed = document.querySelector(`[data-id="${CSS.escape(was.id)}"] .pic`); if (landed) landed.style.viewTransitionName = 'pic'; }
-  };
-  if (!document.startViewTransition || calm.matches || document.hidden) { swap(); if (landed) (landed as HTMLElement).style.viewTransitionName = ''; return; }
-  if (el) el.style.viewTransitionName = 'pic';
-  const t = document.startViewTransition(swap);
-  t.ready.catch(() => {}); t.updateCallbackDone.catch(() => {});
-  t.finished.catch(() => {}).finally(() => { if (landed) landed.style.viewTransitionName = ''; });
+  scrolls[was.view] = y;
+  flushSync(() => route.set(next));
+  const back = was.view === 'plan' && next.view === was.from;
+  scrollTo({ top: back ? scrolls[next.view] ?? 0 : 0, behavior: 'instant' });
+  document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true });
+  if (!move) return;
+  fade(document.querySelector('main'), 'in');
+  const pic = from && document.querySelector<HTMLElement>('.pic.big'), to = pic && pic.getBoundingClientRect();
+  if (to && to.width) pic.animate([{ transformOrigin: '0 0', transform: `translate(${from.left - to.left}px,${from.top - to.top}px) scale(${from.width / to.width},${from.height / to.height})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.2,.8,.2,1)' });
 });

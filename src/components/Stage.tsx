@@ -21,9 +21,9 @@ export function Stage() {
 
   useEffect(() => { // where the camera goes, from the page and how far down it you are
     const place = () => {
-      if (view !== 'start') { aim(view); tell(r => r.drift(Math.min(1, scrollY / 1100))); return; }
-      const [one, two] = document.querySelectorAll('.walk'), far = (el: Element | undefined) => (el ? Math.max(0, Math.min(1, (innerHeight * 0.92 - el.getBoundingClientRect().top) / (innerHeight * 0.85))) : 0), a = far(one), b = far(two);
-      tell(r => r.drift(0)); if (b > 0) aim('bench', 'wall', b); else aim('start', 'bench', a);
+      if (view !== 'intro') { aim(view); tell(r => r.drift(Math.min(1, scrollY / 1100))); return; }
+      const [one, two] = document.querySelectorAll('.walk'), far = (el: Element | undefined) => (el ? Math.max(0, Math.min(1, (innerHeight * 0.92 - el.getBoundingClientRect().top) / (innerHeight * 0.85))) : 0), a = one ? Math.max(0, Math.min(1, (innerHeight * 0.46 - one.getBoundingClientRect().top) / (innerHeight * 0.6))) : 0, b = far(two);
+      tell(r => r.drift(0)); if (b > 0) aim('bench', 'wall', b); else aim('intro', 'bench', a);
     };
     place(); addEventListener('scroll', place, { passive: true }); addEventListener('resize', place);
     return () => { removeEventListener('scroll', place); removeEventListener('resize', place); };

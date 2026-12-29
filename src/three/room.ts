@@ -2,9 +2,10 @@
 import * as T from 'three';
 import { buildLodge, HEARTH, W } from './furnish';
 
-export type Spot = 'start' | 'ideas' | 'plan' | 'mine' | 'bench' | 'wall';
+export type Spot = 'intro' | 'start' | 'ideas' | 'plan' | 'mine' | 'bench' | 'wall';
 /** Where the camera stands, what it looks at, and where on the screen that thing should appear: [x, y] on wide screens, then on tall ones. */
 const SPOTS: Record<Spot, { at: number[]; to: number[]; fov: number; wide: number[]; tall: number[] }> = {
+  intro: { at: [1.05, 1.5, 3.55], to: [HEARTH, 1.42, -3.2], fov: 44, wide: [0.5, 0.5], tall: [0.5, 0.46] },
   start: { at: [0.75, 1.5, 2.75], to: [HEARTH, 1.2, -3.2], fov: 41, wide: [0.73, 0.52], tall: [0.5, 0.2] },
   ideas: { at: [1.75, 1.8, 1.35], to: [W - 0.4, 1.42, -0.75], fov: 42, wide: [0.5, 0.42], tall: [0.5, 0.36] },
   plan: { at: [2.5, 1.95, 0.75], to: [W - 0.6, 1.15, -0.55], fov: 40, wide: [0.5, 0.45], tall: [0.5, 0.4] },

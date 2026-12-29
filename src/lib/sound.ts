@@ -9,7 +9,7 @@ type Name = 'tap' | 'tick' | 'idea' | 'roar' | 'count' | 'land';
 let ctx: AudioContext | null = null, all: GainNode, hearth: GainNode, air: BiquadFilterNode, hush: AudioBuffer, rest = 0;
 
 /** How close the fire is on each page. */
-const NEAR = { start: [0.5, 7000], mine: [0.5, 7000], ideas: [0.24, 1900], plan: [0.17, 1500] } as const;
+const NEAR = { intro: [0.5, 7000], start: [0.5, 7000], mine: [0.5, 7000], ideas: [0.24, 1900], plan: [0.17, 1500] } as const;
 
 function build() {
   ctx = new AudioContext({ latencyHint: 'interactive' });

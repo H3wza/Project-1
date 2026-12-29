@@ -1,5 +1,3 @@
-import { flushSync } from 'react-dom';
-import { calm } from './nav';
 import { createStore, disk } from './store';
 
 export type Look = 'system' | 'light' | 'dark';
@@ -15,15 +13,10 @@ export function nextLook(now: Look): Look {
   return order[(order.indexOf(now) + 1) % 3];
 }
 
+let timer = 0;
 /** "System" needs no code to follow the device: the CSS uses color-scheme, so the browser does it, even while the page is open. */
 export function setLook(next: Look) {
-  const apply = () => { root.dataset.look = next; flushSync(() => look.set(next)); };
   disk.set('look', next);
-  const shade = () => getComputedStyle(root).getPropertyValue('color-scheme') + matchMedia('(prefers-color-scheme:dark)').matches;
-  const before = shade();
-  if (!document.startViewTransition || calm.matches) return apply();
-  root.dataset.vt = 'theme';
-  const t = document.startViewTransition(() => { apply(); if (shade() === before) root.dataset.vt = ''; });
-  t.ready.catch(() => {});
-  t.finished.catch(() => {}).finally(() => { delete root.dataset.vt; });
+  root.dataset.fading = ''; clearTimeout(timer); timer = window.setTimeout(() => { delete root.dataset.fading; }, 600); // panels melt to the new colours along with the room
+  root.dataset.look = next; look.set(next);
 }

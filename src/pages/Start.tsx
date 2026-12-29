@@ -2,19 +2,16 @@ import { COMMON, TIMES, WANTS } from '../../shared/words';
 import { HammerIcon, IconButton } from '../components/icons';
 import { Choice } from '../components/Choice';
 import { RollingText } from '../components/RollingText';
-import { Walk } from '../components/Walk';
 import { SmoothInput } from '../components/SmoothInput';
 import { inClaude } from '../lib/ai';
-import { calm, go } from '../lib/nav';
+import { go } from '../lib/nav';
 import { find, session, setAnswers } from '../lib/session';
-import { madeOf, shelf } from '../lib/shelf';
 
 // Each one must read as a full sentence after "Not sure what to make?". The last one stays on screen.
 const MAKES = ['Try a jar lantern.', 'Try a phone stand.', 'Try a plant shelf.', 'Try a night light.', 'Try a desk fan.', 'Get 3 ideas here.'];
 
 export function Start() {
   const { answers: q, live, waiting, ideas } = session.use();
-  const again = madeOf(shelf.use().items).length > 0;
   const parts = q.stuff.split(',').map(s => s.trim()).filter(Boolean);
   // Finds a material anywhere in the text, because people do not always type commas.
   const spot = (t: string) => new RegExp(`(^|[^\\p{L}])${t}(?![\\p{L}])`, 'iu');
@@ -47,7 +44,6 @@ export function Start() {
           {(ideas.length > 0 || waiting > 0) && <button type="button" className="link" onClick={() => go('ideas')}>Back to your ideas</button>}
         </form>
       </div></div>
-      <Walk again={again} onStart={() => scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' })} />
     </main>
   );
 }

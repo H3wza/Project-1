@@ -59,8 +59,7 @@ article{position:relative;display:flex;flex-direction:column;border-radius:16px;
 .first .dim{animation:dim 1.9s ease-out both}@keyframes dim{from{opacity:.86}to{opacity:0}}
 .first .blaze>g:first-child .fl{animation:grow 1.5s cubic-bezier(.2,.9,.3,1.1) both,fl 1.5s ease-in-out 1.5s infinite alternate}@keyframes grow{from{transform:scale(.1,0)}}
 .first .hello>*{animation:up .8s cubic-bezier(.2,.8,.2,1) .55s both}
-::view-transition-old(root),::view-transition-new(root){animation-duration:.28s}::view-transition-group(pic){animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
-@media(prefers-reduced-motion:reduce){*,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 :root[data-look=system][data-theme=light]{color-scheme:light!important}:root[data-look=system][data-theme=dark]{color-scheme:dark!important}
 /* top bar and expanding menu */
@@ -128,15 +127,17 @@ label.second{display:inline-flex;align-items:center;margin:0;cursor:pointer}:foc
 @media(min-width:900px){.show:not(.one){grid-template-columns:minmax(0,1fr) 270px;gap:32px;align-items:center}.names{display:grid;max-height:420px;overflow-y:auto}.names button{font:700 22px/1.2 "Familjen Grotesk",Figtree,sans-serif;padding:7px 0}.names [aria-current=true]{transform:translateX(8px)}}
 html{overflow-x:clip}.ideas>.more{margin-top:24px}
 /* the 3D room and everything that floats in front of it */
-.stage{position:fixed;inset:0;height:100lvh;z-index:0;overflow:hidden;view-transition-name:room;background:radial-gradient(60% 50% at 70% 60%,#5a2d12,#120b07 75%)}.stage canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity 1.1s}.stage canvas.on{opacity:1}.stage .room{height:100%}
-::view-transition-group(room){animation:none;z-index:-1}::view-transition-old(room){display:none}::view-transition-new(room){animation:none}
+.stage{position:fixed;inset:0;height:100lvh;z-index:0;overflow:hidden;background:radial-gradient(60% 50% at 70% 60%,#5a2d12,#120b07 75%)}.stage canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity 1.1s}.stage canvas.on{opacity:1}.stage .room{height:100%}
 #root>main{position:relative;z-index:2}.foot{position:relative;z-index:2}
 .page::before{content:'';position:absolute;z-index:-1;top:-90px;left:50%;width:100vw;translate:-50% 0;height:340px;background:linear-gradient(#120b07b3 30%,transparent);pointer-events:none}.plan .sheet>*+*{margin-top:24px}
 .deep{perspective:900px;width:fit-content;color:#ffefd3;font-size:clamp(46px,7vw,84px);letter-spacing:-.02em;line-height:1}.deep-in{position:relative;display:block;transform-style:preserve-3d;white-space:nowrap}.deep-in span{position:absolute;inset:0}.deep-in .deep-face{position:relative;display:block;background:linear-gradient(#fff6e2,#ffd9a0);background-clip:text;-webkit-text-fill-color:transparent}.deep-in span:first-child{text-shadow:0 .16em .3em #000b}
 .float{position:relative;z-index:1}.page>.fine.float{width:fit-content;padding:8px 14px;border-radius:10px;background:var(--panel)}.more.float .second{box-shadow:0 3px 0 var(--edge),0 10px 20px #0006}
 .sparks{position:fixed;inset:0;width:100%;height:100%;z-index:30;pointer-events:none}
 .hand-glow{position:fixed;left:-260px;top:-260px;width:520px;height:520px;z-index:3;pointer-events:none;border-radius:50%;background:radial-gradient(closest-side,#ffb45a2e,#ff9a3d14 45%,transparent);mix-blend-mode:screen}
-.walk{position:relative;height:165vh}.walk>div{position:sticky;top:0;height:100vh;overflow:hidden;display:grid;align-items:center;padding-inline:max(20px,calc((100% - 1160px)/2))}
+.corner{grid-column:-2/-1}.door{height:48vh}.skip,.hint-down{position:fixed;z-index:3;bottom:calc(20px + env(safe-area-inset-bottom,0px));color:#f9ecd6;text-shadow:0 1px 8px #000c}.skip{right:max(16px,calc((100% - 1160px)/2));min-width:44px;min-height:44px;padding:0 6px;border:0;background:none;font-weight:600;font-size:15px}.skip:hover{text-decoration:underline;text-underline-offset:4px}
+@media(prefers-reduced-motion:reduce){.door{height:96vh}}
+.hint-down{left:50%;translate:-50% 0;display:grid;justify-items:center;gap:4px;font-weight:600;pointer-events:none}.hint-down svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;animation:nod 1.4s ease-in-out infinite alternate}@keyframes nod{to{transform:translateY(5px)}}
+.walk{position:relative;height:150vh}.walk>div{position:sticky;top:0;height:100vh;overflow:hidden;display:grid;align-items:center;padding-inline:max(20px,calc((100% - 1160px)/2))}
 .floor-text>div{perspective:640px;justify-items:center;background:radial-gradient(70% 60% at 50% 60%,#120b0799,transparent)}.floor-text ol{list-style:none;text-align:center;transform-origin:50% 50%;font:700 clamp(30px,6.2vw,88px)/1.16 "Familjen Grotesk",Figtree,sans-serif;letter-spacing:-.035em;color:#ffe9c6;text-shadow:0 .03em 0 #a86a35,0 .06em 0 #6e3d19,0 .16em .28em #000c}.floor-text li:nth-child(even){color:#ffb469}
 .side-text>div{align-content:center;gap:34px;background:linear-gradient(90deg,#120b07b8,transparent 85%)}.side-text p{max-width:15em;font:700 clamp(34px,5.6vw,76px)/1.06 "Familjen Grotesk",Figtree,sans-serif;letter-spacing:-.03em;color:#fff0d6;text-shadow:0 .06em .3em #000a}.side-text p span span{display:inline-block}.side-text .main{justify-self:start}
 /* done */
@@ -150,19 +151,17 @@ dialog{width:min(540px,100% - 24px);max-height:calc(100dvh - 24px);padding:0;bor
 /* Scroll with fade. From Skiper UI, skiper87 (free version, https://skiper-ui.com), first made by Gustav Ekerot. lib/fade.ts sets the sizes. */
 .scroll-fade{--ft:0px;--fb:0px;mask-image:linear-gradient(to bottom,transparent 0,#000 var(--ft),#000 calc(100% - var(--fb)),transparent 100%)}
 .fade-edge{position:fixed;z-index:4;left:0;right:0;height:72px;pointer-events:none;opacity:0}.fade-edge.up{top:0;height:110px;background:linear-gradient(#120b07f2 45%,transparent)}.fade-edge.down{bottom:0;height:64px;background:linear-gradient(transparent,#120b07a6)}
-/* Changing theme sweeps up from the bottom, as in skiper26. */
-[data-vt=theme]::view-transition-old(root){animation:none}[data-vt=theme]::view-transition-new(root){animation:sweep .8s cubic-bezier(.5,0,.2,1);mix-blend-mode:normal}
-@keyframes sweep{from{clip-path:polygon(0 100%,100% 100%,100% 100%,0 100%)}to{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}}
+[data-fading] :is(main,header,footer) *{transition:background-color .45s,border-color .45s,color .18s .1s}
 
 @media(min-width:900px){.plan-cols{grid-template-columns:400px minmax(0,1fr);gap:48px}.plan aside{position:sticky;top:20px}.kit>div{max-height:max(200px,calc(100vh - 360px));overflow-y:auto}}
 @media(max-width:1079px){.hello{padding-top:min(62vw,380px)}.hello>*{max-width:640px;margin-inline:auto}}
 @media(max-width:640px){.sheet{padding:20px 16px 26px}.mine>.hearth{min-height:62vh}}
 @media(max-width:640px){
  .top{grid-template-columns:1fr auto}
- .tabs{position:fixed;z-index:9;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);box-shadow:0 8px 24px #1b0e0680;view-transition-name:tabs}
+ .tabs{position:fixed;z-index:9;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);box-shadow:0 8px 24px #1b0e0680}
  .tabs button{min-height:48px;min-width:56px;padding:0 17px}
  .foot{padding-bottom:88px}.page{padding-bottom:40px}.ask{padding:22px 18px}
 }
-@media(prefers-reduced-motion:reduce){*,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:640px){.add button:nth-child(n+4):not([aria-pressed=true]){display:none}}
 @media(hover:hover) and (min-width:641px){.add button{min-height:34px}}
