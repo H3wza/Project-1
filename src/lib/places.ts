@@ -17,6 +17,8 @@ export const MUSEUM: Building = { id: 'museum', name: 'Go inside', note: 'My pro
 /** Has the view turned to the side, where the museum stands? And is one of the turning buttons being pointed at? */
 export const aside = createStore(false);
 export const glance = createStore(false);
+/** Is the question "What do you want ideas for?" on the screen? */
+export const asking = createStore(false);
 /** The building that was pressed, and the one under the mouse. */
 export const looking = createStore<Stop | ''>('');
 export const pointing = createStore<Stop | ''>('');

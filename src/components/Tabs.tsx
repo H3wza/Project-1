@@ -2,7 +2,8 @@
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { before } from '../lib/colours';
-import { calm, go, route, type View } from '../lib/nav';
+import { calm, go, route, spot, type View } from '../lib/nav';
+import { asking } from '../lib/places';
 import { session } from '../lib/session';
 import { lit } from '../lib/stage';
 import { BulbIcon, FrameIcon, HouseIcon } from './icons';
@@ -30,15 +31,18 @@ function Old({ look, here, onEnd }: { look: CSSProperties; here: View; onEnd: ()
   return <div ref={el} className="tabs-old" style={look} aria-hidden="true">{TABS.map(({ view, name, Icon }) => <span key={view} className={`tab ${view === here ? 'on' : ''}`}>{view === here && <span className="ember" />}<span className="ico"><Icon /></span><span className="name">{name}</span></span>)}</div>;
 }
 
+/** On the street and in the museum nobody has said yet what kind of ideas they want, so Ideas asks that first. */
+const press = (v: View) => { const at = spot(route.get()); if (v === 'ideas' && (at === 'street' || at === 'museum')) asking.set(true); else go(v); };
+
 export function Tabs() {
-  const { view, from } = route.use(), { waiting } = session.use(), here: View = view === 'plan' ? from : view === 'start' ? 'street' : view;
+  const { view, from } = route.use(), { waiting } = session.use(), ask = asking.use(), here: View = ask ? 'ideas' : view === 'plan' ? from : view === 'start' ? 'street' : view;
   const old = before.use(), [gone, setGone] = useState(old?.n ?? 0);
   return (
     <nav className="tabs" aria-label="Pages">
       {TABS.map(({ view: v, name, Icon }) => {
         const on = v === here;
         return (
-          <motion.button key={v} type="button" onClick={() => go(v)} aria-current={v === view ? 'page' : undefined} initial="rest" animate={on ? 'play' : 'rest'} whileHover="play" className={on ? 'on' : ''}>
+          <motion.button key={v} type="button" onClick={() => press(v)} aria-current={v === view ? 'page' : undefined} initial="rest" animate={on ? 'play' : 'rest'} whileHover="play" className={on ? 'on' : ''}>
             {on && <motion.span layoutId="ember" className="ember" transition={spring} />}
             <span className="ico"><Icon />{v === 'ideas' && waiting > 0 && !on && <b className="dot" />}</span>
             <span className="name">{name}</span>
