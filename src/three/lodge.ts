@@ -4,16 +4,13 @@ import type { Env, Spot, World } from './engine';
 import { buildLodge, HEARTH, W } from './furnish';
 import { pause } from './textures';
 
-export type LodgeSpot = 'intro' | 'start' | 'ideas' | 'plan' | 'mine' | 'bench' | 'wall';
+export type LodgeSpot = 'start' | 'ideas' | 'plan' | 'mine';
 const SPOTS: Record<LodgeSpot | 'door', Spot> = {
   door: { at: [0.95, 1.6, 4.9], to: [HEARTH, 1.3, -3.2], fov: 46, wide: [0.5, 0.5], tall: [0.5, 0.42] },
-  intro: { at: [1.05, 1.5, 3.55], to: [HEARTH, 1.42, -3.2], fov: 44, wide: [0.5, 0.5], tall: [0.5, 0.46] },
   start: { at: [0.75, 1.5, 2.75], to: [HEARTH, 1.2, -3.2], fov: 41, wide: [0.73, 0.52], tall: [0.5, 0.2] },
   ideas: { at: [1.75, 1.8, 1.35], to: [W - 0.4, 1.42, -0.75], fov: 42, wide: [0.5, 0.42], tall: [0.5, 0.36] },
   plan: { at: [2.5, 1.95, 0.75], to: [W - 0.6, 1.15, -0.55], fov: 40, wide: [0.5, 0.45], tall: [0.5, 0.4] },
   mine: { at: [3.1, 1.75, 2.7], to: [-1.7, 1.35, -2.9], fov: 46, wide: [0.5, 0.44], tall: [0.3, 0.34] },
-  bench: { at: [1.5, 1.6, 1.1], to: [W - 0.6, 1.5, -0.8], fov: 44, wide: [0.62, 0.5], tall: [0.5, 0.42] },
-  wall: { at: [-0.6, 1.65, 0.6], to: [-W, 1.75, -1.2], fov: 46, wide: [0.42, 0.5], tall: [0.5, 0.42] },
 };
 /** Where to look when each rank's gift arrives: x, y, z, and how wide the view is. */
 const GIFTS = [[0, 0, 0, 40], [-1.15, 2.25, -2.4, 34], [HEARTH - 0.15, 0.1, -1.35, 40], [-4.1, 0.95, -3.1, 32], [-0.6, 3.1, -2.75, 52], [HEARTH - 0.75, 0.15, -1.5, 26]];

@@ -1,6 +1,7 @@
 // The link between the pages and the 3D places. The 3D code is large, so it loads after the page is usable.
 import type { Engine, Place } from '../three/engine';
 import type { Lodge, LodgeSpot } from '../three/lodge';
+import type { SkySpot } from '../three/sky';
 import type { StreetSpot } from '../three/street';
 import { calm } from './nav';
 import { createStore } from './store';
@@ -12,12 +13,13 @@ export const stage = createStore<'wait' | 'on' | 'flat'>('wait');
 export const place = createStore<Place | ''>('');
 
 let engine: Engine | null = null, lodge: Lodge | null = null, dark = true, drift = 0, near = '', begun = false;
-let where: [Place, string, string, number] = ['lodge', 'start', 'start', 0];
+let where: [Place, string, string, number] = ['sky', 'high', 'high', 0];
 const queued: ((l: Lodge) => void)[] = [];
 /** Asks something of the lodge now, or as soon as it has been built. */
 export const tell = (f: (l: Lodge) => void) => { if (lodge) f(lodge); else if (stage.get() !== 'flat') queued.push(f); };
 const go = (...to: typeof where) => { where = to; engine?.go(...to); if (stage.get() === 'flat') place.set(to[0]); };
 export const aim = (a: LodgeSpot, b: LodgeSpot = a, k = 0) => go('lodge', a, b, k);
+export const aimSky = (a: SkySpot, b: SkySpot, k: number) => go('sky', a, b, k);
 /** How far to turn towards a building: 0 is the whole street, and 1 is right in front of it. */
 export const aimStreet = (a: StreetSpot, k = 1) => go('street', 'street', a, k);
 /** Opens the door of a building. */
@@ -48,6 +50,7 @@ export async function raise(canvas: HTMLCanvasElement) {
     const [{ createEngine }] = await Promise.all([import('../three/engine'), Promise.race([document.fonts.load('700 40px "Familjen Grotesk"').catch(() => null), wait(2500)]), wait(120)]);
     const made = await createEngine(canvas, where[0], calm.matches, {
       build: {
+        sky: async env => { const [{ createSky }, { season }] = await Promise.all([import('../three/sky'), import('./season')]); return createSky(env, season); },
         lodge: async (env, wake) => { const it = await (await import('../three/lodge')).createLodge(env, wake); lodge = it.lodge; queued.splice(0).forEach(f => f(it.lodge)); return it; },
         street: async env => { const [{ createStreet }, { season, rainNow }] = await Promise.all([import('../three/street'), import('./season')]); return createStreet(env, season, rainNow, on => raining.set(on)); },
       },
@@ -56,7 +59,9 @@ export async function raise(canvas: HTMLCanvasElement) {
     engine = made; made.dark(dark); made.drift(drift); made.tags(tags); made.look(near); made.go(...where); made.open(); stage.set('on');
     // While the intro is being read, the street is built. The first project picture is made ready after that.
     const idle = (f: () => void) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 800 }) : setTimeout(f, 600)); // a busy phone is never idle, so it does not wait for long
-    setTimeout(() => idle(() => void (async () => { if (location.hash.length < 2) await made.prepare('street'); await (await models())?.warm(); })()), 1200);
+    setTimeout(() => idle(() => void (async () => { if (where[0] === 'sky') await made.prepare('street'); await (await models())?.warm(); })()), 900);
+    // The lodge is built behind the scenes once the street is showing, so its door does not have to wait.
+    const off = place.follow(() => { if (place.get() !== 'street') return; off(); setTimeout(() => idle(() => void made.prepare('lodge')), 1500); });
   } catch { flat(); }
 }
 

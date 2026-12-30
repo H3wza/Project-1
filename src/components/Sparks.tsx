@@ -1,5 +1,5 @@
 // Small things that come off the mouse. Embers jump from wherever you press, and moving leaves a light trail that suits the place:
-// embers in the lodge, and snowflakes, petals, fireflies or leaves on the street. The press effect is adapted from React Bits, ClickSpark by David Haz (https://reactbits.dev, MIT with Commons Clause).
+// embers in the lodge, and snowflakes, petals, fireflies or leaves outside. The press effect is adapted from React Bits, ClickSpark by David Haz (https://reactbits.dev, MIT with Commons Clause).
 import { useEffect, useRef } from 'react';
 import { calm } from '../lib/nav';
 import { season } from '../lib/season';
@@ -26,7 +26,7 @@ export function Sparks() {
       if (e.pointerType !== 'mouse' || calm.matches) return; if (px < 0) { px = e.clientX; py = e.clientY; }
       gone += Math.hypot(e.clientX - px, e.clientY - py); px = e.clientX; py = e.clientY; if (gone < 34) return; gone = 0;
       if (bits.length > 26 || (e.target as Element).closest?.('.sheet,.ask,.card,dialog,[role=dialog],input')) return; // nothing drifts over words you are reading
-      const out = place.get() === 'street', set = out ? TRAIL : EMBER;
+      const out = place.get() !== 'lodge', set = out ? TRAIL : EMBER;
       bits.push({ x: px + (Math.random() - 0.5) * 14, y: py + 8, vx: (Math.random() - 0.5) * 26, vy: out && season !== 'summer' ? 26 + Math.random() * 26 : -(16 + Math.random() * 26), s: performance.now(), life: 900 + Math.random() * 700, c: set[Math.floor(Math.random() * set.length)], size: (out ? 2.1 : 1.3) + Math.random() * 1.3, spin: out && leaf ? 10 + Math.random() * 6 : Math.random() * 6 }); start();
     };
     fit(); el.style.display = 'none'; addEventListener('resize', fit); addEventListener('click', hit); addEventListener('pointermove', move, { passive: true });

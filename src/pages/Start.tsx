@@ -1,3 +1,4 @@
+import type { Want } from '../../shared/types';
 import { COMMON, TIMES, WANTS } from '../../shared/words';
 import { HammerIcon, IconButton } from '../components/icons';
 import { Choice } from '../components/Choice';
@@ -7,8 +8,14 @@ import { inClaude } from '../lib/ai';
 import { go } from '../lib/nav';
 import { find, session, setAnswers } from '../lib/session';
 
-// Each one must read as a full sentence after "Not sure what to make?". The last one stays on screen.
-const MAKES = ['Try a jar lantern.', 'Try a phone stand.', 'Try a plant shelf.', 'Try a night light.', 'Try a desk fan.', 'Get 3 ideas here.'];
+// Each one must finish the sentence "You could make". The last one stays on screen.
+const MAKES: Record<Want, string[]> = {
+  any: ['a jar lantern.', 'a phone stand.', 'a plant shelf.', 'a desk fan.', 'almost anything.'],
+  useful: ['a phone stand.', 'a hook rail.', 'a tool holder.', 'something useful.'],
+  decor: ['a jar lantern.', 'a paper garland.', 'a wall hanging.', 'a decoration.'],
+  elec: ['a night light.', 'a desk fan.', 'a drawer alarm.', 'something electronic.'],
+  gift: ['a light-up card.', 'a photo frame.', 'a small music box.', 'a great gift.'],
+};
 
 export function Start() {
   const { answers: q, live, waiting, ideas } = session.use();
@@ -23,10 +30,10 @@ export function Start() {
   return (
     <main className="start">
       <div className="hello"><button type="button" className="back" onClick={() => go('street')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5m6-6-6 6 6 6" /></svg>Back to the street</button><div className="ask">
-        <h1 tabIndex={-1}>Not sure what to make? <RollingText words={MAKES} /></h1>
-        <p className="lead">Answer {live === false ? 3 : 4} quick questions and we’ll suggest things you can make by hand, with step-by-step instructions.</p>
+        <p className="making">Making: <b>{WANTS[q.want].toLowerCase()}</b><button type="button" className="link" aria-label="Change what you are making" onClick={() => go('street')}>Change</button></p>
+        <h1 tabIndex={-1}>You could make <RollingText words={MAKES[q.want]} /></h1>
+        <p className="lead">Answer {live === false ? 2 : 3} quick questions and we’ll suggest things you can make by hand, with step-by-step instructions.</p>
         <form onSubmit={e => { e.preventDefault(); void find('', true); go('ideas'); }}>
-          <Choice title="What do you want to make?" options={WANTS} value={q.want} onPick={want => setAnswers({ want })} />
           <div>
             <label htmlFor="stuff">What materials do you have?</label>
             <SmoothInput id="stuff" maxLength={300} autoComplete="off" placeholder="Example: cardboard, glue, jars" value={q.stuff} onChange={e => setAnswers({ stuff: e.target.value })} />

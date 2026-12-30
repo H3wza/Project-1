@@ -110,6 +110,13 @@ export function clouds() {
   for (let i = 0; i < 26; i++) { const x = r() * 1024, y = 60 + r() * 130, w = 40 + r() * 90; for (let k = 0; k < 16; k++) { const px = x + (r() - 0.5) * w * 2, py = y - r() * w * 0.32, q = w * (0.16 + r() * 0.24); for (const o of [-1024, 0, 1024]) { const s = g.createRadialGradient(px + o, py, 0, px + o, py, q); s.addColorStop(0, '#ffffff3d'); s.addColorStop(1, '#ffffff00'); g.fillStyle = s; g.fillRect(px + o - q, py - q, q * 2, q * 2); } } }
   return finish(c, true);
 }
+/** One big soft cloud, lighter on top. */
+export function puffs(seed: number) {
+  const [c, g] = sheet(512, 360), r = dice(seed);
+  for (let i = 0; i < 90; i++) { const a = r() * Math.PI * 2, d = Math.sqrt(r()), x = 256 + Math.cos(a) * d * 165, y = 200 + Math.sin(a) * d * 78 - (1 - d) * 26, q = (0.34 + r() * 0.5) * (118 - d * 52), s = g.createRadialGradient(x, y, 0, x, y, q); s.addColorStop(0, '#ffffff66'); s.addColorStop(0.5, '#ffffff30'); s.addColorStop(1, '#ffffff00'); g.fillStyle = s; g.fillRect(x - q, y - q, q * 2, q * 2); }
+  const l = g.createLinearGradient(0, 70, 0, 310); l.addColorStop(0, '#ffffff'); l.addColorStop(0.5, '#eef3f8'); l.addColorStop(1, '#b4c4d6'); g.globalCompositeOperation = 'source-atop'; g.fillStyle = l; g.fillRect(0, 0, 512, 360);
+  return finish(c, true);
+}
 /** What you see in a window: soft light from inside, with curtains. */
 export function pane() {
   const [c, g] = sheet(128, 160), s = g.createRadialGradient(64, 96, 6, 64, 90, 110); s.addColorStop(0, '#fff'); s.addColorStop(0.55, '#c9c0b2'); s.addColorStop(1, '#6f675e'); g.fillStyle = s; g.fillRect(0, 0, 128, 160);

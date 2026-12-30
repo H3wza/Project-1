@@ -5,7 +5,7 @@ import type { Idea } from '../../shared/types';
 import { KINDS } from '../../shared/words';
 
 const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
-const flicker: Variants = { rest: { scaleY: 1, scaleX: 1 }, play: { scaleY: [1, 1.16, 0.94, 1.06, 1], scaleX: [1, 0.92, 1.05, 0.98, 1], transition: { duration: 0.7 } } };
+const open: Variants = { rest: { scaleX: 1 }, play: { scaleX: [1, 0.35, 0.35, 1], transition: { duration: 0.8 } } };
 const rays: Variants = { rest: { opacity: 1, scale: 1 }, play: { opacity: [0, 1], scale: [0.6, 1.1, 1], transition: { duration: 0.5 } } };
 const swing: Variants = { rest: { rotate: 0 }, play: { rotate: [0, -9, 7, -4, 0], transition: { duration: 0.8 } } };
 
@@ -45,12 +45,11 @@ export const CheckIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true" {...line}><circle cx="12" cy="12" r="9" /><motion.path variants={snap} style={{ transformOrigin: '12px 12px', transformBox: 'view-box' }} d="m8 12.500 2.800 2.800 5.200-6" /></svg>
 );
 
-export const FlameIcon = () => (
+/** A small town house, whose door opens. */
+export const HouseIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true" {...line}>
-    <motion.g variants={flicker} style={{ transformOrigin: '12px 21px', transformBox: 'view-box' }}>
-      <path d="M12 21c-4.500 0-7-2.800-7-6.500C5 11 7.500 9.500 8 6c1.800.9 2.800 2.300 3 4 1.500-1.800 1.900-4 1.300-7C16.500 5 19 9 19 14c0 4.200-2.800 7-7 7z" />
-      <path d="M12 21c-1.700 0-2.700-1.200-2.700-2.700 0-1.600 1.200-2.400 1.900-3.800 1.700.7 3.400 2 3.400 3.900 0 1.500-1 2.600-2.600 2.600z" />
-    </motion.g>
+    <path d="M3 11.500 12 3.500l9 8M5.500 9.500v11h13v-11M16 7.500V4h2.500v5.500" />
+    <motion.path variants={open} style={{ transformOrigin: '9.500px 20.500px', transformBox: 'view-box' }} d="M9.500 20.500v-6.500h5v6.500" />
   </svg>
 );
 export const BulbIcon = () => (

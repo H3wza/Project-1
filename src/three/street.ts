@@ -5,12 +5,14 @@ import * as T from 'three';
 import type { Season } from '../lib/season';
 import type { Env, Spot, World } from './engine';
 import { fuse, kit, std, type Copy } from './kit';
-import { clouds, dice, fascia, halo, heaven, moonFace, pane, pause, rows, speckle, trodden, wood } from './textures';
+import { dice, fascia, halo, pane, pause, rows, speckle, trodden, wood } from './textures';
+import { clouding, falling, heavens } from './weather';
 
 export type Stop = 'lodge' | 'gift' | 'decor' | 'useful' | 'elec';
-export type StreetSpot = 'street' | Stop;
+export type StreetSpot = 'street' | 'above' | Stop;
 const SPOTS: Record<StreetSpot | 'door', Spot> = {
-  door: { at: [0, 1.8, -9.9], to: [0, 1.75, -15], fov: 46, wide: [0.5, 0.5], tall: [0.5, 0.45] },
+  door: { at: [0, 1.9, -5.4], to: [0, 1.8, -13], fov: 44, wide: [0.5, 0.5], tall: [0.5, 0.45] },
+  above: { at: [0, 34, 19], to: [0, 4, -13], fov: 50, wide: [0.5, 0.5], tall: [0.5, 0.5] },
   street: { at: [0, 3.7, 8.6], tallAt: [0, 4.6, 15], to: [0, 3.5, -11], fov: 47, wide: [0.5, 0.58], tall: [0.5, 0.47] },
   lodge: { at: [0, 2.7, -1.6], to: [0, 2.6, -12.5], fov: 42, wide: [0.5, 0.5], tall: [0.5, 0.32] },
   gift: { at: [-0.7, 2.4, -4.6], to: [-5.1, 2.3, -11.3], fov: 42, wide: [0.5, 0.42], tall: [0.5, 0.3] },
@@ -31,15 +33,6 @@ function wall(w: number, h: number, thick: number, holes: number[][]) {
   return new T.ExtrudeGeometry(s, { depth: thick, bevelEnabled: false }).translate(0, 0, -thick);
 }
 
-// Things that fall. The graphics card moves them, so even heavy snow costs the page nothing.
-const FALL_V = `attribute vec3 seed;uniform float t,size,speed,sway,high;varying float s;varying float turn;
-void main(){vec3 p=position;float f=speed*(.7+seed.x*.6);p.y=mod(p.y-t*f,high);p.x+=sin(t*(.4+seed.y)+seed.z*6.3)*sway;p.z+=cos(t*(.3+seed.z)+seed.x*6.3)*sway;
-s=seed.y;turn=seed.z*6.3+t*(seed.x-.5)*2.4;vec4 e=modelViewMatrix*vec4(p,1.);gl_PointSize=min(42.,size*(.6+seed.y*.8)/-e.z);gl_Position=projectionMatrix*e;}`;
-const FALL_F = `uniform vec3 a,b;uniform float k,leaf;varying float s,turn;
-void main(){vec2 q=gl_PointCoord-.5;float c=cos(turn),d=sin(turn);q=mat2(c,-d,d,c)*q;if(leaf>.5)q.x*=2.1;float l=1.-smoothstep(leaf>.5?.4:.08,.5,length(q));
-gl_FragColor=vec4(mix(a,b,s),l*k);
-#include <colorspace_fragment>
-}`;
 const RAIN_V = 'attribute float tip;uniform float t,high;varying float f;void main(){vec3 p=position;p.y=mod(p.y-t*13.,high)+tip*.42;p.x+=tip*.03;f=tip;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}';
 const RAIN_F = 'uniform float k,n;varying float f;void main(){gl_FragColor=vec4(mix(vec3(.62,.7,.78),vec3(.6,.68,.8),n),k*(.12+f*.3));}';
 
@@ -108,9 +101,12 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
   flat(120, 90, m.land, -0.02, -20); flat(38, 30, m.path, 0.13, 2.4); flat(5.6, 26, m.road, 0.145, 4); for (const s of [-1, 1]) brick(0.16, 0.12, 26, snowy ? m.snow : m.stone, s * 2.85, 0.13, 4, root);
   if (snowy) { const heap: Copy[] = []; for (let i = 0; i < 46; i++) { const s = i % 2 ? 1 : -1, z = 14 - r() * 23; heap.push({ p: [s * (3.05 + r() * 0.25), 0.12, z], s: [0.3 + r() * 0.3, 0.1 + r() * 0.13, 0.5 + r() * 0.6] }); } many(new T.SphereGeometry(1, 10, 7), m.snow, heap); }
 
+  // Through the lodge's open door you see a real picture of its room, taken just before you go in.
+  const beyond = new T.ShaderMaterial({ uniforms: { map: { value: null }, mid: { value: new T.Vector2() }, size: { value: new T.Vector2(1, 1) }, k: { value: 1 }, lit: { value: 0 } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform sampler2D map;uniform vec2 mid,size;uniform float k,lit;varying vec2 v;void main(){vec3 c=mix(vec3(.16,.06,.02),vec3(.95,.5,.2),exp(-dot((v-vec2(.5,.3))*vec2(2.2,2.),(v-vec2(.5,.3))*vec2(2.2,2.))*1.6));if(lit>0.)c=mix(c,texture2D(map,clamp(.5+(gl_FragCoord.xy/size-mid)*k,0.,1.)).rgb,lit);gl_FragColor=vec4(c,1.);}' });
   // ---- the lodge: an old timber-framed house at the end of the road
   const T0 = 0.62, lodge = group(0, 0.1, -12.4), LW = 6.3;
-  mesh(wall(LW, 3, 0.3, [[0, 0, 1.3, 2.25]]), m.render, 0, 0, 0, lodge); brick(LW, 3, 4.6, m.render, 0, 1.5, -3.7, lodge); for (const s of [-1, 1]) { brick(2.4, 3, 1.2, m.render, s * 1.94, 1.5, -0.9, lodge); brick(2.45, 0.55, 0.14, m.stone, s * 1.93, 0.27, 0.05, lodge); } hall(1.4, 2.7, 1.15, 0, -0.1, lodge); brick(LW + 0.5, 2.1, 6.2, m.render, 0, 4.05, -2.85, lodge); brick(LW + 0.6, 0.24, 0.24, m.oak, 0, 3.05, 0.27, lodge);
+  mesh(wall(LW, 3, 0.3, [[0, 0, 1.3, 2.25]]), m.render, 0, 0, 0, lodge); brick(LW, 3, 4.6, m.render, 0, 1.5, -3.7, lodge); for (const s of [-1, 1]) { brick(2.4, 3, 1.2, m.render, s * 1.94, 1.5, -0.9, lodge); brick(2.45, 0.55, 0.14, m.stone, s * 1.93, 0.27, 0.05, lodge); } hall(1.4, 2.7, 1.15, 0, -0.1, lodge); plane(1.4, 2.7, beyond, 0, 1.35, -1.235, lodge); // firelight, until the picture of the room is there
+  brick(LW + 0.5, 2.1, 6.2, m.render, 0, 4.05, -2.85, lodge); brick(LW + 0.6, 0.24, 0.24, m.oak, 0, 3.05, 0.27, lodge);
   roof(LW + 0.5, 6.2, 3.3, 5.1, m.render, lodge, true, 0.4); (lodge.children.at(-1) as T.Group).position.z += 0.25;
   const beam = (x1: number, y1: number, x2: number, y2: number, z: number, w = 0.17) => { const l = Math.hypot(x2 - x1, y2 - y1), b = brick(w, l, 0.07, m.oak, (x1 + x2) / 2, (y1 + y2) / 2, z, lodge); b.rotation.z = Math.atan2(y2 - y1, x2 - x1) - Math.PI / 2; };
   for (const x of [-3.05, -0.78, 0.78, 3.05]) beam(x, x * x > 1 ? 0.5 : 0, x, 3, 0.03); beam(-3.05, 0.6, -0.78, 0.6, 0.03); beam(3.05, 0.6, 0.78, 0.6, 0.03);
@@ -199,16 +195,9 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
   await pause();
 
   // ---- sky, chimney smoke, and what falls from the clouds
-  const ball = new T.SphereGeometry(70, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.56), sky = (map: T.Texture, order: number, clear: boolean) => { const o = new T.Mesh(ball, new T.MeshBasicMaterial({ map, side: T.BackSide, fog: false, depthWrite: false, depthTest: true, transparent: clear, toneMapped: false })); o.renderOrder = order; o.position.y = -6; scene.add(o); return o; };
-  const dayMap = heaven(false); await pause(); const nightMap = heaven(true); await pause(); const cloudMap = clouds(); cloudMap.wrapS = T.RepeatWrapping; cloudMap.wrapT = T.RepeatWrapping; cloudMap.repeat.set(1, 2);
-  sky(dayMap, -9, false); const nightSky = sky(nightMap, -8, true), over = sky(cloudMap, -7, true), grey = new T.Mesh(ball, new T.MeshBasicMaterial({ color: '#aab2b8', side: T.BackSide, fog: false, transparent: true, depthWrite: false, toneMapped: false })); grey.renderOrder = -6; grey.position.y = -6; scene.add(grey); 
-  const starAt: number[] = [], starColour: number[] = []; for (let i = 0; i < 1500; i++) { const a = r() * Math.PI * 2, y = r() ** 1.2, h = Math.sqrt(1 - y * y * 0.9), k = 0.6 + r() ** 3 * 1.2; starAt.push(Math.cos(a) * h * 62, y * 58, Math.sin(a) * h * 62); const c = new T.Color(r() > 0.8 ? '#ffdcb0' : '#e4edff').multiplyScalar(k); starColour.push(c.r, c.g, c.b); }
-  const stars = new T.Points(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(starAt, 3)).setAttribute('color', new T.Float32BufferAttribute(starColour, 3)), new T.PointsMaterial({ map: glow, size: (small ? 5.5 : 6.5) * gl.getPixelRatio(), sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, fog: false, toneMapped: false, blending: T.AdditiveBlending })); stars.renderOrder = -7.8; scene.add(stars);
-  const moon = new T.Sprite(new T.SpriteMaterial({ map: moonFace(), transparent: true, depthWrite: false, fog: false, toneMapped: false })); moon.position.set(18, 20.5, -52); moon.scale.setScalar(11); moon.renderOrder = -7.5; scene.add(moon);
+  const dome = await heavens(scene, small, gl.getPixelRatio());
   const N = small ? 5 : 8, puff = (x: number, y: number, z: number, n: number) => Array.from({ length: n }, (_, i) => { const s = new T.Sprite(new T.SpriteMaterial({ map: glow, color: '#d9d6d2', transparent: true, opacity: 0, depthWrite: false })); s.userData = { k: i / n, x, y, z }; scene.add(s); return s; }), smoke = [...puff(2.5, 9.2, -15, N), ...(small ? [] : puff(...front(shops.decor, -SW / 2 + 0.1, 11.4, -2.7).toArray(), 4))];
-  const cloth = (n: number, high: number) => { const p = new Float32Array(n * 3), s = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p.set([(r() - 0.5) * 26, r() * high, 9 - r() * 26], i * 3); s.set([r(), r(), r()], i * 3); } return new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(p, 3)).setAttribute('seed', new T.BufferAttribute(s, 3)); };
-  const drift = { winter: ['#ffffff', '#e6eef8', small ? 420 : 1100, 36, 0.95, 0.35, 0], spring: ['#f8d9e0', '#eaa1b6', small ? 26 : 54, 60, 0.5, 0.8, 1], summer: ['#fff3cf', '#ffe9a8', small ? 16 : 34, 18, 0.12, 1.1, 0], autumn: ['#c9682a', '#dba53a', small ? 26 : 54, 88, 0.75, 1, 1] }[season] as [string, string, number, number, number, number, number];
-  const fall = new T.Points(cloth(drift[2], 11), new T.ShaderMaterial({ vertexShader: FALL_V, fragmentShader: FALL_F, transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, size: { value: 1 }, speed: { value: drift[4] }, sway: { value: drift[5] }, high: { value: 11 }, a: { value: new T.Color(drift[0]) }, b: { value: new T.Color(drift[1]) }, k: { value: 0.9 }, leaf: { value: drift[6] } } })); fall.frustumCulled = false; scene.add(fall);
+  const falls = falling(season, small); scene.add(falls.points); const curtain = clouding(scene, small);
   const drops = small ? 260 : 620, rp = new Float32Array(drops * 6), tip = new Float32Array(drops * 2); for (let i = 0; i < drops; i++) { const x = (r() - 0.5) * 24, y = r() * 10, z = 9 - r() * 22; rp.set([x, y, z, x, y, z], i * 6); tip[i * 2 + 1] = 1; }
   const rain = new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(rp, 3)).setAttribute('tip', new T.BufferAttribute(tip, 1)), new T.ShaderMaterial({ vertexShader: RAIN_V, fragmentShader: RAIN_F, transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, high: { value: 10 }, k: { value: 0 }, n: { value: 1 } } })); rain.frustumCulled = false; scene.add(rain);
   // Puddles only mirror a tiny painted stand-in of the street, which costs almost nothing.
@@ -226,20 +215,19 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
   around.add(new T.Mesh(new T.BoxGeometry(24, 16, 24), new T.MeshBasicMaterial({ color: '#6d8296', side: T.BackSide }))); wallOf('#6b4434', 1, 9, 5, -9, 1, -5); wallOf('#6b4434', 1, 9, 5, 9, 1, -5); for (const x of [-8.4, -6.8, 6.8, 8.4]) wallOf('#ffb566', 5, 1.1, 1.4, x, 0.5, -4.6); wallOf('#ffb566', 4, 1.4, 1.6, 0, 1, -10);
 
   // ---- light, weather and small things that happen
-  let night = 1, downpour = rainNow() ? 1 : 0, damp = downpour, chance = 70, pointed = '', first = true, dayAir = 0, shake = 0, hop = 6, seat = 0, from = perches[0], fly = 1, homes = [1, 0.12, 1, 0.12], homesTo = [...homes], flip = 5;
+  let night = 1, parting = 0, rising = false, beat = 0, downpour = rainNow() ? 1 : 0, damp = downpour, chance = 70, pointed = '', first = true, dayAir = 0, shake = 0, hop = 6, seat = 0, from = perches[0], fly = 1, homes = [1, 0.12, 1, 0.12], homesTo = [...homes], flip = 5;
   const c1 = new T.Color(), c2 = new T.Color(), blend = (c: T.Color, x: string, y: string, k: number) => c.copy(c1.set(x)).lerp(c2.set(y), k), open: Record<Stop, number> = { lodge: 0, gift: 0, decor: 0, useful: 0, elec: 0 }, ids = Object.keys(open) as Stop[];
   wet(downpour > 0);
   const warmth = (mat: T.MeshBasicMaterial, k: number, day = 0.55) => { blend(mat.color, '#8b9aa3', '#ffbf72', Math.max(night * k, k > 1 ? 0.8 : 0) * 1); mat.color.multiplyScalar((day + (1 - day) * night) * (0.24 + 0.86 * k * (0.35 + 0.65 * night)) + (1 - night) * 0.32); };
-  const gloomy = () => (snowy ? 0.15 : damp);
   function paintAll() {
     const mix = (x: number, y: number) => x + (y - x) * night, gloom = snowy ? 0.45 : damp;
     blend(air.color, snowy ? '#e4edf6' : '#dbe8f2', '#6d86ad', night); blend(air.groundColor, snowy ? '#c9d3dd' : '#8d8272', snowy ? '#46536a' : '#2a2420', night); air.intensity = mix(2 - gloom * 0.25, snowy ? 0.95 : 0.8);
     blend(sun.color, season === 'autumn' ? '#ffdca8' : '#fff1d8', '#a9c1ea', night); sun.intensity = mix(3.4 - gloom * 2.3, 0.9 - gloom * 0.4);
-    (nightSky.material.opacity = night) > 0.01 ? (nightSky.visible = true) : (nightSky.visible = false); over.material.opacity = mix(snowy ? 1 : 0.9, snowy ? 0.3 : 0.14 + damp * 0.4); moon.material.opacity = night * (1 - gloomy() * 0.7); moon.visible = night > 0.01; stars.material.opacity = night * (1 - damp * 0.85); stars.visible = stars.material.opacity > 0.01; blend(over.material.color, '#ffffff', '#4a5a74', night); blend(grey.material.color, '#b4bdc4', '#1a2433', night); grey.material.opacity = snowy ? mix(0.55, 0.1) : damp * mix(0.85, 0.72); grey.visible = grey.material.opacity > 0.01;
+    dome.paint(night, snowy ? 0.2 : damp, snowy);
     blend((scene.fog as T.Fog).color, '#c6d4da', '#1d2b40', night); scene.background = (scene.fog as T.Fog).color;
     m.lamp.color.set('#ffd596').multiplyScalar(mix(0.75, 1.15)); for (const [g, k] of glows) g.opacity = k * mix(0.05, 1); strings.opacity = mix(0.25, 1);
     (rain.material as T.ShaderMaterial).uniforms.n.value = night; m.road.roughness = snowy ? 0.95 : 0.75 - damp * 0.4; m.road.color.setScalar(1 - damp * 0.32); if (!snowy) m.path.color.setScalar(1 - damp * 0.22); water.opacity = damp * 0.78; puddles.visible = damp > 0.02; blend(water.color, '#7c8a94', '#2b333d', night); scene.environmentIntensity = mix(0.55, 0.3); water.envMapIntensity = mix(1.5, 1.2);
-    (fall.material as T.ShaderMaterial).uniforms.a.value.set(drift[0]).multiplyScalar(mix(1, snowy ? 0.75 : 0.55)); (fall.material as T.ShaderMaterial).uniforms.b.value.set(drift[1]).multiplyScalar(mix(1, snowy ? 0.7 : 0.5));
+    falls.paint(night); curtain.paint(night);
     glowUp();
   }
   /** Windows, lamps and pools of light. A building that is pointed at gets brighter. */
@@ -251,19 +239,19 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
   /** Snow, petals, leaves and rain. */
   function move(time: number) {
     const rm = (rain.material as T.ShaderMaterial).uniforms; rm.t.value = time % 1000; rm.k.value = Math.max(0, Math.min(1, downpour ? damp * 1.6 : damp * 3 - 2)); rain.visible = rm.k.value > 0.01;
-    const fm = (fall.material as T.ShaderMaterial).uniforms; fm.t.value = time % 3000; fm.size.value = drift[3] * gl.getPixelRatio() * (small ? 1.5 : 1.25);
+    falls.move(time, gl.getPixelRatio());
   }
   let shaded = 0; const busy = () => ids.some(id => open[id] !== (pointed === id ? 1 : 0));
   function step(dt: number, time: number, n: number) {
     const still = quiet(); if (n !== night || first) { night = n; first = false; paintAll(); }
-    let stir = false;
+    let stir = false; const lit = beyond.uniforms.lit; if (lit.value) lit.value = Math.min(1, lit.value + dt * 4);
     for (const id of ids) { const to = pointed === id ? 1 : 0; if (open[id] === to) continue; const v = open[id] + (to - open[id]) * (still ? 1 : 1 - Math.exp(-dt * 4.2)); open[id] = Math.abs(to - v) < 0.004 ? to : v; for (const d of doors[id]) d.o.rotation[d.axis] = d.shut + (d.turn - d.shut) * open[id]; stir = true; }
     if (stir) { glowUp(); if (!small && (time - shaded > 0.12 || time < shaded || !busy())) { shaded = time; world.stale = true; } } // shadows are costly, so a moving door redraws them only a few times a second
-    if (still) { for (const s of smoke) puffAt(s, s.userData.k, 0); (rain.material as T.ShaderMaterial).uniforms.k.value = damp; return; }
+    if (still) { parting = 0; curtain.set(0, eye); for (const s of smoke) puffAt(s, s.userData.k, 0); (rain.material as T.ShaderMaterial).uniforms.k.value = damp; return; }
     // the weather may change every minute or two
     chance -= dt; if (chance < 0) { chance = 60 + Math.random() * 80; const now = rainNow() ? 1 : 0; if (now !== downpour) { downpour = now; wet(now > 0); } }
     if (damp !== downpour) { damp += Math.sign(downpour - damp) * Math.min(Math.abs(downpour - damp), dt / (downpour ? 7 : 16)); dayAir += dt; if (dayAir > 0.1 || damp === downpour) { dayAir = 0; paintAll(); } }
-    move(time); over.rotation.y = time * 0.004;
+    move(time); dome.turn(time); const real = Math.min(0.25, Math.max(0, time - beat)); beat = time; parting = rising ? Math.min(1, parting + real / 0.95) : Math.max(0, parting - real / 1.9); curtain.set(parting, eye);
     for (const s of smoke) { s.userData.k = (s.userData.k + dt / 9) % 1; puffAt(s, s.userData.k, time); }
     // someone turns a light on or off
     flip -= dt; if (flip < 0) { flip = 5 + Math.random() * 9; const i = Math.floor(Math.random() * 4); homesTo[i] = homesTo[i] > 0.5 ? 0.12 : 1; } homes.forEach((v, i) => { if (Math.abs(v - homesTo[i]) > 0.01) { homes[i] = v + (homesTo[i] - v) * Math.min(1, dt * 5); stir = true; } }); if (stir) glowUp();
@@ -276,12 +264,15 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
 
   let shutting = 0;
   const world: World<StreetSpot> = {
-    scene, spots: SPOTS, far: 95, around, parts, stale: true, step, busy, rests: () => true, live: { parts: [fall, rain], move, at: () => true },
+    scene, spots: SPOTS, far: 95, around, parts, stale: true, step, busy, rests: () => true, live: { parts: [falls.points, rain], move, at: () => true },
     light(n) { if (n !== night || first) { night = n; first = false; paintAll(); } return 1.02 + n * 0.12; },
     look(id) { clearTimeout(shutting); pointed = id; },
-    // Coming out of the lodge, its door is still open, and it closes behind you.
-    arrive() { clearTimeout(shutting); if (!pointed && !quiet()) { pointed = 'lodge'; open.lodge = 0.999; shutting = window.setTimeout(() => { if (pointed === 'lodge') pointed = ''; }, 1500); } },
-    leave() { clearTimeout(shutting); pointed = 'lodge'; },
+    // From the sky you come down through the clouds. From the lodge you come out of its door, which closes behind you.
+    gate: { z: -13.635, y: 1.6, w: 1.4, show(t, now) { beyond.uniforms.map.value = t; beyond.uniforms.lit.value = t ? now || open.lodge < 0.1 ? 1 : 0.01 : 0; }, place(x, y, k, w, h) { beyond.uniforms.mid.value.set(x, y); beyond.uniforms.k.value = k; beyond.uniforms.size.value.set(w, h); } },
+    hidden: () => parting > 0.4 && !rising,
+    way: other => (other === 'sky' ? 'above' : 'door'),
+    arrive(from) { clearTimeout(shutting); rising = false; parting = from === 'sky' ? 0.92 : 0; if (from === 'lodge' && !pointed && !quiet()) { pointed = 'lodge'; open.lodge = 0.999; shutting = window.setTimeout(() => { if (pointed === 'lodge') pointed = ''; }, 1500); } },
+    leave(to) { clearTimeout(shutting); if (to === 'lodge') pointed = 'lodge'; rising = to === 'sky'; },
   };
   return world;
 }

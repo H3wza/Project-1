@@ -28,3 +28,12 @@ ${shop('gift', 318, 562, 166, 1, 'brick', '#6e2230', true)}${shop('useful', 716,
 ${tree(70, 650, 1.5)}${tree(1130, 650, 1.6)}${lamp(500, 590, 0.9)}${lamp(700, 590, 0.9)}${lamp(300, 680, 1.4)}${lamp(900, 680, 1.4)}
 ${season === 'winter' ? `<g transform="translate(440 672)"><circle cy="-22" r="24" class="man"/><circle cy="-58" r="18" class="man"/><circle cy="-88" r="13" class="man"/><path d="M0-88l17 4-17 3z" fill="#e07a2b"/><path d="M-13-102h26v-4h-6v-16H-7v16h-6z" class="ink"/><path d="M-14-74h28v7h-28z" class="post"/><circle cx="-4" cy="-92" r="1.6"/><circle cx="6" cy="-92" r="1.6"/></g><g class="snowing">${Array.from({ length: 34 }, (_, i) => `<circle cx="${(i * 353) % 1200}" cy="${(i * 137) % 700}" r="${1.6 + (i % 3) * 0.8}" style="animation-delay:-${(i * 0.7) % 9}s"/>`).join('')}</g>` : ''}
 </svg>`;
+
+const cloud = (x: number, y: number, s: number) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-110 30a34 34 0 0 1 14-65 52 52 0 0 1 96-22 44 44 0 0 1 74 26 32 32 0 0 1 32 61z"/></g>`;
+/** The drawn sky for the intro. It has no buildings in it. */
+export const SKY = `<svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" class="${season}" aria-hidden="true">
+<defs><linearGradient id="h-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sk1"/><stop offset="1" class="sk2"/></linearGradient></defs>
+<rect width="1200" height="700" fill="url(#h-sky)"/><g class="stars">${Array.from({ length: 90 }, (_, i) => `<circle cx="${(i * 271) % 1200}" cy="${(i * 97) % 520}" r="${0.8 + (i % 3) * 0.5}"/>`).join('')}</g><circle cx="860" cy="130" r="38" class="moon"/>
+<g class="cloud back">${cloud(220, 420, 1.3)}${cloud(980, 380, 1.5)}${cloud(620, 520, 1.7)}</g><g class="cloud mid">${cloud(60, 580, 2.4)}${cloud(1130, 600, 2.5)}${cloud(560, 690, 2.6)}</g><g class="cloud near">${cloud(290, 760, 3)}${cloud(900, 770, 3.1)}</g>
+${season === 'winter' ? `<g class="snowing">${Array.from({ length: 34 }, (_, i) => `<circle cx="${(i * 353) % 1200}" cy="${(i * 137) % 700}" r="${1.6 + (i % 3) * 0.8}" style="animation-delay:-${(i * 0.7) % 9}s"/>`).join('')}</g>` : ''}
+</svg>`;

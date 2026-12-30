@@ -10,7 +10,8 @@ export function Street() {
   const now = looking.use(), over = pointing.use(), here = place.use(), mode = stage.use(), list = useRef<HTMLUListElement>(null), one = BUILDINGS.find(b => b.id === now);
   useEffect(() => watchTags(at => { for (const li of (list.current?.children ?? []) as HTMLCollectionOf<HTMLElement>) { const p = at[li.dataset.id!]; if (p) { li.style.setProperty('--x', `${p[0].toFixed(1)}px`); li.style.setProperty('--y', `${p[1].toFixed(1)}px`); } } }), [mode]);
   useEffect(() => { const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') looking.set(''); }; addEventListener('keydown', esc); return () => { removeEventListener('keydown', esc); looking.set(''); pointing.set(''); }; }, []);
-  const enter = (b: Building) => { if (!b.open) setAnswers({ want: b.want }); go('start'); };
+  // The building answers what they want to make, so the form does not ask again.
+  const enter = (b: Building) => { setAnswers({ want: b.want }); go('start'); };
   // With a mouse, pointing has already opened the door, so one press goes in. By touch, the first press opens the door and the second goes in.
   const press = (b: Building | undefined, touch: boolean) => { if (b?.open && (!touch || b.id === now)) enter(b); else looking.set(!b || (b.id === now && !b.open) ? '' : b.id); };
   const under = (e: React.MouseEvent) => { const t = e.target as Element, tag = t.closest<HTMLElement>('.places li')?.dataset.id; return tag ?? (t.closest('.soon') ? undefined : pick(e.clientX, e.clientY) ?? ''); };
