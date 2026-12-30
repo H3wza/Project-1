@@ -47,10 +47,12 @@ const pokeSpark = (id: string) => { if (!spark || (id !== 'lamp' && id !== 'big'
 export const tell = (f: (l: Lodge) => void) => { if (lodge) f(lodge); else if (stage.get() !== 'flat') queued.push(f); };
 
 /** The warm light that fills the screen while you go through the lodge door. It is one plain layer over the page, so it stays smooth while the next place gets ready. */
+/** True while that light fills the screen, or is on its way to do so. */
+export const lit = createStore(false);
 let clearAt = 0, light: HTMLElement | null = null;
 export const setLight = (el: HTMLElement | null) => { light = el; };
 export function glow(to: 0 | 1, ms: number, of?: Place) {
-  clearAt = to ? Infinity : performance.now() + ms * 0.9; if (!light) return; if (to) glowOf(of ?? 'lodge').forEach((c, i) => light!.style.setProperty(`--g${i}`, c));
+  clearAt = to ? Infinity : performance.now() + ms * 0.9; lit.set(to === 1); if (!light) return; if (to) glowOf(of ?? 'lodge').forEach((c, i) => light!.style.setProperty(`--g${i}`, c));
   light.style.transition = `opacity ${Math.round(ms)}ms ${to ? 'cubic-bezier(.5,0,.8,.6)' : 'cubic-bezier(.4,0,.4,1)'}`; light.style.opacity = String(to);
 }
 /** Waits until that light has cleared. */
