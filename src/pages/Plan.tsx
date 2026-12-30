@@ -21,6 +21,7 @@ export function Plan() {
   if (!idea) return (
     <main className="page"><div className="sheet"><h1 tabIndex={-1}>This project is not here</h1><p className="lead">It may have been removed, or saved in another browser.</p><button type="button" className="main" onClick={() => go('start')}>Get new ideas</button></div></main>
   );
+  const back = from === 'mine' ? 'my projects' : from === 'ideas' ? 'your ideas' : 'saved ideas';
   const safety = safetyOf(idea), ticks = kept?.ticks ?? [], made = kept?.made;
   const tick = (n: number) => shelf.save(idea, { ticks: ticks.includes(n) ? ticks.filter(x => x !== n) : [...ticks, n] });
   const kit = ([['Find at home or outside', idea.gather], ['Buy', idea.buy], ['Tools you need', idea.tools]] as const).filter(([, a]) => a.length);
@@ -53,7 +54,7 @@ export function Plan() {
   );
   return (
     <main className={`page plan ${wide ? 'wide' : ''}`}>
-      <div className="plan-top"><button type="button" className="back" aria-label={`Back to ${from === 'mine' ? 'my projects' : 'your ideas'}`} onClick={() => go(from)}><PrevIcon /><span>Back to {from === 'mine' ? 'my projects' : 'your ideas'}</span></button>{!wide && title}</div>
+      <div className="plan-top"><button type="button" className="back" aria-label={`Back to ${back}`} onClick={() => go(from)}><PrevIcon /><span>Back to {back}</span></button>{!wide && title}</div>
       <div className="sheet">
         {wide && about}
         <div className="how">

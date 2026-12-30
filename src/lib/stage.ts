@@ -79,6 +79,8 @@ export const aimSide = (a: StreetSpot, k = 1) => go('street', 'side', a, k);
 export const look = (id: string) => { near = id; engine?.look(id); const door = INSIDE[id as Stop]; if (door) void engine?.prepare(door); };
 /** What is behind each door. A room starts to build when someone points at its building, if it is not there yet. */
 const INSIDE: Record<Stop, Inner> = { lodge: 'lodge', museum: 'museum', elec: 'spark', useful: 'wood', decor: 'art', gift: 'ribbon' };
+/** Lets the picture stand still for a moment, on phones. */
+export const setRest = (on: boolean) => engine?.rest(on);
 export const setDark = (on: boolean) => { dark = on; engine?.dark(on); };
 export const setDrift = (y: number) => { drift = y; engine?.drift(y); };
 /** The building at this point on the screen. */

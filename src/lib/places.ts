@@ -17,6 +17,8 @@ export const MUSEUM: Building = { id: 'museum', name: 'Go inside', note: 'My pro
 /** Has the view turned to the side, where the museum stands? And is one of the turning buttons being pointed at? */
 export const aside = createStore(false);
 export const glance = createStore(false);
+/** The question about the kind of idea, when it is on the screen: to look at saved ideas, or to get new ones. */
+export const asking = createStore<'' | 'saved' | 'new'>('');
 /** The building that was pressed, and the one under the mouse. */
 export const looking = createStore<Stop | ''>('');
 export const pointing = createStore<Stop | ''>('');

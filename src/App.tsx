@@ -2,23 +2,25 @@ import { MotionConfig } from 'motion/react';
 import { useEffect } from 'react';
 import { NAME } from '../shared/brand';
 import { Credits } from './components/Credits';
+import { Ask } from './components/Ask';
 import { HandGlow } from './components/HandGlow';
 import { SoundToggle } from './components/SoundToggle';
 import { Sparks } from './components/Sparks';
 import { Stage } from './components/Stage';
 import { Tabs } from './components/Tabs';
-import { ThemeToggle } from './components/ThemeToggle';
+import { ThemeMenu } from './components/ThemeMenu';
 import { TipProvider } from './components/Tip';
 import { go, route } from './lib/nav';
 import { Ideas } from './pages/Ideas';
 import { Intro } from './pages/Intro';
 import { Mine } from './pages/Mine';
 import { Plan } from './pages/Plan';
+import { Saved } from './pages/Saved';
 import { Start } from './pages/Start';
 import { Street } from './pages/Street';
 
-const PAGES = { intro: Intro, street: Street, start: Start, ideas: Ideas, mine: Mine, plan: Plan };
-const TITLES = { intro: '', street: 'The street', start: '', ideas: 'Your ideas', mine: 'My projects', plan: 'How to make it' };
+const PAGES = { intro: Intro, street: Street, start: Start, ideas: Ideas, saved: Saved, mine: Mine, plan: Plan };
+const TITLES = { intro: '', street: 'The street', start: '', ideas: 'Your ideas', saved: 'Saved ideas', mine: 'My projects', plan: 'How to make it' };
 
 export function App() {
   const { view, id } = route.use(), Page = PAGES[view];
@@ -33,11 +35,11 @@ export function App() {
             <span>{NAME}</span>
           </button>
           {view !== 'intro' && <Tabs />}
-          <div className="corner"><SoundToggle /><ThemeToggle /></div>
+          <div className="corner"><SoundToggle /><ThemeMenu /></div>
         </header>
         <Page key={view + id} />
         {view === 'intro' && <footer className="foot"><Credits /></footer>}
-        <HandGlow /><Sparks />
+        <Ask /><HandGlow /><Sparks />
       </TipProvider>
     </MotionConfig>
   );

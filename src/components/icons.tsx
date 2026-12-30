@@ -15,6 +15,7 @@ const tumble: Variants = { rest: { rotate: 0 }, play: { rotate: [0, 200, 180, 36
 const lift: Variants = { rest: { y: 0, rotate: 0 }, play: { y: [0, -3, -3, 0], rotate: [0, -14, -14, 0], transition: { duration: 0.6 } } };
 const slip: Variants = { rest: { x: 0, y: 0 }, play: { x: [0, 3, 0], y: [0, 3, 0], transition: { duration: 0.5 } } };
 const snap: Variants = { rest: { scale: 1 }, play: { scale: [1, 0.55, 1.15, 1], transition: { duration: 0.5 } } };
+const flash: Variants = { rest: { pathLength: 1, opacity: 1 }, play: { pathLength: [0, 1], opacity: [0.4, 1], transition: { duration: 0.55 } } };
 
 /** A button whose icon moves when you point at it, tap it, or first scroll to it. The last one is for phones, which have no pointer. */
 export function IconButton({ icon, children, onClick, ...rest }: Omit<HTMLMotionProps<'button'>, 'children'> & { icon: React.ReactNode; children: React.ReactNode }) {
@@ -71,6 +72,19 @@ export const FrameIcon = () => (
       <path d="m6.500 17.500 3.500-4 2.500 2.500 2-2 3 3.500" />
     </motion.g>
   </svg>
+);
+export const BoltIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...line}><motion.path variants={flash} d="M13.500 2.500 5 13.500h6l-1 8 8.500-11.500h-6z" /></svg>
+);
+export const BrushIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...line}><motion.path variants={swing} style={{ transformOrigin: '5px 20px', transformBox: 'view-box' }} d="M10 13.500 18.500 4a1.800 1.800 0 0 1 2.500 2.500L11.500 15M10 13.500c-2.500-.5-4.500 1-4.500 3.500 0 1.500-.8 2.500-2.500 3 4 1.500 8.500.5 8.500-5z" /></svg>
+);
+/** Its lid lifts. */
+export const GiftIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...line}><path d="M5 12v8.500h14V12M12 12v8.500" /><motion.path variants={lift} style={{ transformOrigin: '3.500px 12px', transformBox: 'view-box' }} d="M3.500 8h17v4h-17zM12 8c-1-3.500-3-5-4.500-4.500C5.500 4.200 6.500 7.500 12 8c5.500-.5 6.500-3.800 4.500-4.500C15 3 13 4.500 12 8z" /></svg>
+);
+export const SparkleIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...line}><motion.path variants={rays} style={{ transformOrigin: '10px 13px', transformBox: 'view-box' }} d="M10 5.500c.8 4.700 2.800 6.700 7.500 7.500-4.700.8-6.700 2.800-7.500 7.500-.8-4.700-2.800-6.700-7.500-7.500 4.700-.8 6.700-2.800 7.500-7.500z" /><path d="M18.500 3v5M16 5.500h5" /></svg>
 );
 /** The tick draws itself when a step is done. */
 export const Tick = ({ on }: { on: boolean }) => (

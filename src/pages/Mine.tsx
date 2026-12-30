@@ -15,6 +15,7 @@ import { Picture } from '../components/Picture';
 import { niceDay } from '../lib/days';
 import { aside, facing, hardest, onShow, started, WALK, way, type Way } from '../lib/museum';
 import { go, route } from '../lib/nav';
+import { asking } from '../lib/places';
 import { party } from '../lib/party';
 import { OPEN, PARTS, partsIn, ROOMS } from '../rooms';
 import { giftsBetween, HARD, RANKS, rankOf } from '../lib/points';
@@ -59,7 +60,7 @@ let kept = 0;
 function Saved({ items }: { items: Project[] }) {
   const per = cardsIn(useSize()), [at, setAt] = useState(kept), pages = Math.max(1, Math.ceil(items.length / per)), page = Math.min(pages - 1, Math.floor(at / per));
   const turn = (n: number) => { if (n >= 0 && n < pages) setAt(kept = n * per); }, cards = useTurn<HTMLDivElement>(by => turn(page + by));
-  if (!items.length) return <div className="about"><h2>Nothing saved yet</h2><p>Press Save on any idea to keep it here.</p><button type="button" className="main" onClick={() => go('start')}>Get ideas</button></div>;
+  if (!items.length) return <div className="about"><h2>Nothing saved yet</h2><p>Press Save on any idea to keep it here.</p><button type="button" className="main" onClick={() => asking.set('new')}>Get ideas</button></div>;
   return <><div className="bar"><h2>Saved for later</h2><Flip page={page} pages={pages} onPage={turn} what="ideas" /></div><div ref={cards} className="cards" style={{ '--per': per } as React.CSSProperties}>{items.slice(page * per, page * per + per).map((p, i) => <IdeaCard key={p.id} idea={p} place={i} />)}</div></>;
 }
 
@@ -145,7 +146,7 @@ export function Mine() {
             </div> : at === 'work' ? <Bench items={going} />
               : going.length ? <button type="button" className="pill" onClick={() => go('plan-' + going[0].id)}><span><b>{going[0].title}</b><small>{going[0].ticks.length} of {going[0].steps.length} steps done</small></span><i>Continue</i></button>
               : made.length ? null
-              : <div className="about small"><h2>Your museum is ready</h2><p>Finish a project and it goes on the first stand.</p><div className="more"><button type="button" className="main" onClick={() => go('start')}>Get ideas</button></div></div>}
+              : <div className="about small"><h2>Your museum is ready</h2><p>Finish a project and it goes on the first stand.</p><div className="more"><button type="button" className="main" onClick={() => asking.set('new')}>Get ideas</button></div></div>}
           </motion.div>
           {stops.length > 0 && <Guide stops={stops} at={at} over={over} onGo={id => facing.set(id)} />}
         </> : <motion.div key={view} className="hall-view" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={quick}>{view === 'frames' ? <Frames items={made} /> : view === 'carousel' ? <Carousel items={made} /> : view === 'saved' ? <Saved items={todo} /> : <div className="sheet care">{roomy ? <div className="two"><div>{level}</div><div>{safe}</div></div> : <Leaves>{level}{safe}</Leaves>}</div>}</motion.div>}
