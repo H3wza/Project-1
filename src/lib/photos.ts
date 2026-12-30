@@ -38,7 +38,9 @@ function photoUrl(id: string): Promise<string> {
 }
 
 /** Addresses for a list of photo ids. An empty string means not loaded, or not there. */
-export function usePhotos(ids: (string | undefined)[]): string[] {
+export const usePhotos = (ids: (string | undefined)[]) => useAlbum(ids).urls;
+/** The same, with `ready` once every photo has been looked up. */
+export function useAlbum(ids: (string | undefined)[]): { urls: string[]; ready: boolean } {
   const key = ids.join(' ');
   const [found, setFound] = useState<{ key: string; urls: string[] }>({ key: '', urls: [] });
   useEffect(() => {
@@ -46,7 +48,7 @@ export function usePhotos(ids: (string | undefined)[]): string[] {
     void Promise.all(key.split(' ').map(id => (id ? photoUrl(id) : ''))).then(u => { if (live) setFound({ key, urls: u }); });
     return () => { live = false; };
   }, [key]);
-  return found.key === key ? found.urls : ids.map(() => '');
+  return found.key === key ? { urls: found.urls, ready: true } : { urls: ids.map(() => ''), ready: !ids.some(Boolean) };
 }
 
 /** Shrinks a photo before it is kept, and turns it the right way up. */

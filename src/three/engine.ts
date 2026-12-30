@@ -2,13 +2,18 @@
 import * as T from 'three';
 import { pause } from './textures';
 
-export type Place = 'sky' | 'street' | 'lodge';
+export type Place = 'sky' | 'street' | 'lodge' | 'museum';
+/** The places you go into through a door on the street. */
+export type Inner = 'lodge' | 'museum';
+const inner = (p: Place): p is Inner => p === 'lodge' || p === 'museum';
 /** Where the camera stands, what it looks at, and where on the screen that thing should appear: [x, y] on wide screens, then on tall ones. */
 export interface Spot { at: number[]; to: number[]; fov: number; wide: number[]; tall: number[]; /** Where it stands on tall screens, if that differs. */ tallAt?: number[] }
 export interface Env {
   gl: T.WebGLRenderer; eye: T.PerspectiveCamera; small: boolean; mouse: { x: number; y: number; sx: number; sy: number; on: number };
   /** True when nothing should move: the person asked for less motion, or the device is very slow. */
   quiet(): boolean;
+  /** Gets these things ready on the graphics card a few at a time, while another place is on the screen. */
+  warm(scene: T.Scene, things: T.Object3D): void;
 }
 export interface World<S extends string = string> {
   /** Its light is already in its surfaces, so one simple drawing is enough. */
@@ -23,29 +28,29 @@ export interface World<S extends string = string> {
   busy(): boolean;
   /** Places where phones may draw fewer pictures, because hardly anything moves. */
   rests(spot: string): boolean;
-  /** Takes the camera over for a moment. */
-  borrow?(tall: boolean): Pick<Spot, 'at' | 'to' | 'fov' | 'wide'> | null;
   /** Things that can be pressed, and the point above each one where its name goes. */
   parts?: Record<string, { box: T.Box3; tag: T.Vector3 }>;
   /** Something is being pointed at, or nothing is. */
   look?(id: string): void;
   /** The camera has just come in through the door. */
   arrive?(from: Place | ''): void;
-  /** The camera is on its way out. */
   /** The few things that keep moving in light mode. */
   live?: { parts: T.Object3D[]; move(time: number): void; /** Where they can be seen without anything standing in front of them. */ at(spot: string): boolean };
+  /** The camera is on its way out. */
   leave?(to: Place): void;
   /** True while clouds still cover it, so its names wait. */
   hidden?(): boolean;
   /** The spot where the camera comes in from another place, and goes out to it. It is the door unless this says otherwise. */
   way?(other: Place): S | 'door';
-  /** A doorway that you can walk through. The light from inside fills the screen on the way, so you never see one place turn into the other. */
-  gate?: Gate;
+  /** The doorways that you can walk through. The light from inside fills the screen on the way, so you never see one place turn into the other. */
+  gates?: Record<Inner, Gate>;
+  /** The spot where you can turn your head by dragging. */
+  turns?: string;
   /** True when shadows must be drawn again. */
   stale: boolean;
 }
-/** The back of a doorway: how deep it is, how high your eyes are as you go through, and how wide it is. */
-export interface Gate { z: number; y: number; w: number }
+/** The back of a doorway: its middle at the height of your eyes, which way it faces (0 is towards you, in radians), and how wide it is. */
+export interface Gate { at: number[]; turn: number; w: number }
 export interface Hooks {
   build: Record<Place, (env: Env, wake: () => void) => Promise<World>>;
   shown(place: Place): void;
@@ -62,7 +67,14 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
   const eye = new T.PerspectiveCamera(42, 1, 0.1, 40), mouse = { x: 0, y: 0, sx: 0, sy: 0, on: 0 };
   const chip = gl.getContext().getExtension('WEBGL_debug_renderer_info'), weak = !!chip && /swiftshader|llvmpipe|software|basic render/i.test(String(gl.getContext().getParameter(chip.UNMASKED_RENDERER_WEBGL))); // no graphics card is helping
   let over = false, still = calm || weak, night = 1, nightTo = 1, w = 1, h = 1;
-  const env: Env = { gl, eye, small, mouse, quiet: () => calm || still };
+  const env: Env = { gl, eye, small, mouse, quiet: () => calm || still, warm: (scene, things) => { if (!still) things.traverse(o => { if ((o as T.Light).isLight) o.layers.enable(31); else if ((o as T.Mesh).material) cold.push([scene, o]); }); } };
+  // Many devices only finish preparing a thing when it is first drawn. So each one is drawn once in a tiny corner that is painted over straight away, and going through a door never has to wait for it.
+  const cold: [T.Scene, T.Object3D][] = [], corner = new T.PerspectiveCamera(); corner.layers.set(31);
+  function heat() {
+    if (!cold.length) return; const start = performance.now(); gl.autoClear = false; gl.shadowMap.needsUpdate = false; gl.setViewport(0, 0, 8, 8);
+    while (cold.length && performance.now() - start < 4) { const [scene, o] = cold.shift()!, cut = o.frustumCulled; o.frustumCulled = false; o.layers.enable(31); gl.render(scene, corner); o.layers.disable(31); o.frustumCulled = cut; }
+    gl.setViewport(0, 0, w, h);
+  }
   // Every solid thing is first drawn as bare depth, which is cheap. Then the costly lighting runs only for what you can really see.
   const bare = new T.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
 
@@ -80,7 +92,7 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
       const kinds = new Map<string, T.Object3D>(); for (const o of parts) { const m = [(o as T.Mesh).material].flat() as T.MeshStandardMaterial[]; for (const x of m) kinds.set([x.type, !!x.map, !!x.bumpMap, x.side, x.flatShading, x.transparent, (o as T.InstancedMesh).isInstancedMesh, !!(o as T.InstancedMesh).instanceColor, o.receiveShadow, o.type].join(), o); }
       for (const o of kinds.values()) { if (over) return; gl.compile(o, all, it.scene); await pause(); }
       await gl.compileAsync(it.scene, all).catch(() => {});
-      if (over) return; it.stale = true; worlds[name] = it; wake();
+      if (over) return; it.stale = true; worlds[name] = it; env.warm(it.scene, it.scene); wake();
     })());
   }
 
@@ -94,46 +106,48 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
 
   // Camera, moved a little every frame towards where it should be, so changing your mind mid-flight is smooth.
   const p = new T.Vector3(), at = new T.Vector3(), to = new T.Vector3(), aim = { at: new T.Vector3(), to: new T.Vector3(), fov: 41, x: 0.5, y: 0.5 }, now = { fov: 48, x: 0.5, y: 0.5 };
-  let where: [string, string, number] = ['', '', 0], sink = 0;
+  let where: [string, string, number] = ['', '', 0], sink = 0, yaw = 0;
   function plan() {
-    const tall = w / h < 0.9, lent = want === here && world.borrow?.(tall), stand = (s: Spot) => (tall && s.tallAt) || s.at;
-    if (lent) { aim.at.fromArray(lent.at); aim.to.fromArray(lent.to); aim.fov = lent.fov; [aim.x, aim.y] = lent.wide; return; }
+    const tall = w / h < 0.9, stand = (s: Spot) => (tall && s.tallAt) || s.at;
     const S = world.spots as Record<string, Spot>, [a, b, j] = want === here ? where : [world.way?.(want) ?? 'door', '', 0] as const, k = still && (j < 0.2 || here === 'sky') ? 0 : j, // in light mode the camera does not lean towards what you point at
       A = S[a] ?? S.door, B = S[b] ?? A;
     const e = k * k * (3 - 2 * k), l = (x: number, y: number) => x + (y - x) * e, pa = stand(A), pb = stand(B), fa = tall ? A.tall : A.wide, fb = tall ? B.tall : B.wide;
     aim.at.set(l(pa[0], pb[0]), l(pa[1], pb[1]), l(pa[2], pb[2])); aim.to.set(l(A.to[0], B.to[0]), l(A.to[1], B.to[1]), l(A.to[2], B.to[2]));
     if (k > 0 && k < 1) aim.at.z += Math.sin(Math.PI * e) * 0.6;
     aim.fov = l(A.fov, B.fov); aim.x = l(fa[0], fb[0]); aim.y = l(fa[1], fb[1]);
+    if (yaw && want === here && a === world.turns) aim.to.sub(aim.at).applyAxisAngle(eye.up, yaw).add(aim.at);
     aim.at.y += sink * 0.35; aim.at.addScaledVector(aim.to.clone().sub(aim.at).normalize(), sink * 0.5);
   }
   // Walking through a doorway: up to it, in, and later back out and away. The speed is the same on both sides, so it is one move.
   interface Pose { at: T.Vector3; to: T.Vector3; fov: number; x: number; y: number }
-  interface Walk { k: 'up' | 'in' | 'back' | 'away'; u: number; long: number; from: Pose; push: number }
+  interface Walk { k: 'up' | 'in' | 'back' | 'away'; /** The building it is about. */ door: Inner; u: number; long: number; from: Pose; push: number }
   const PACE = 3; let walk: Walk | null = null, loose = 1, bright = 0, lift = 0;
   const soft = (x: number) => x * x * (3 - 2 * x), lens = (fov: number) => (w / h < 1 ? Math.min(74, T.MathUtils.radToDeg(2 * Math.atan(Math.tan(T.MathUtils.degToRad(fov / 2)) * Math.min(1.75, 1.02 / (w / h))))) : fov), slope = (fov: number) => Math.tan(T.MathUtils.degToRad(lens(fov) / 2));
   const mine = (): Pose => ({ at: at.clone(), to: to.clone(), fov: now.fov, x: now.x, y: now.y }), goal = (): Pose => ({ at: aim.at, to: aim.to, fov: aim.fov, x: aim.x, y: aim.y });
-  /** Just inside the front door of the lodge. */
-  const inside = (): Pose => { const d = worlds.lodge!.spots as Record<string, Spot>, s = d.door, tall = w / h < 0.9, f = tall ? s.tall : s.wide; return { at: new T.Vector3().fromArray((tall && s.tallAt) || s.at), to: new T.Vector3().fromArray(s.to), fov: s.fov, x: f[0], y: f[1] }; };
+  /** Just inside the front door of a building. */
+  const inside = (name: Inner): Pose => { const d = worlds[name]!.spots as Record<string, Spot>, s = d.door, tall = w / h < 0.9, f = tall ? s.tall : s.wide; return { at: new T.Vector3().fromArray((tall && s.tallAt) || s.at), to: new T.Vector3().fromArray(s.to), fov: s.fov, x: f[0], y: f[1] }; };
   /** So close to the back of the doorway that it fills the whole screen. */
-  const threshold = (g: Gate): Pose => ({ at: new T.Vector3(0, g.y, g.z + Math.min(1, 0.92 * g.w / (2 * slope(46) * (w / h)))), to: new T.Vector3(0, g.y, g.z - 4), fov: 46, x: 0.5, y: 0.5 });
-  function between(a: Pose, b: Pose, e: number, f: number) { at.lerpVectors(a.at, b.at, e); at.x = a.at.x + (b.at.x - a.at.x) * f; at.y = a.at.y + (b.at.y - a.at.y) * f; to.lerpVectors(a.to, b.to, f); now.fov = a.fov + (b.fov - a.fov) * f; now.x = a.x + (b.x - a.x) * f; now.y = a.y + (b.y - a.y) * f; }
-  function stroll(k: Walk['k'], from: Pose, b: Pose) { const far = from.at.distanceTo(b.at), out = k === 'up' || k === 'away', long = out ? 1.1 + far * 0.035 : Math.max(0.5, Math.min(1.7, 2 * far / PACE)); walk = { k, u: 0, long, from, push: Math.min(2.5, PACE * long / Math.max(0.1, far)) }; }
+  const facing = (g: Gate) => new T.Vector3(Math.sin(g.turn), 0, Math.cos(g.turn)), ahead = new T.Vector3(0, 0, 1);
+  const threshold = (g: Gate): Pose => { const mid = new T.Vector3().fromArray(g.at), n = facing(g); return { at: mid.clone().addScaledVector(n, Math.min(1, 0.92 * g.w / (2 * slope(46) * (w / h)))), to: mid.addScaledVector(n, -4), fov: 46, x: 0.5, y: 0.5 }; };
+  /** `n` is the way the door faces: `e` is how far along it you are, and `f` how far sideways, which goes faster, so you walk straight in. */
+  function between(a: Pose, b: Pose, e: number, f: number, n = ahead) { at.subVectors(b.at, a.at); const deep = at.dot(n); at.multiplyScalar(f).addScaledVector(n, deep * (e - f)).add(a.at); to.lerpVectors(a.to, b.to, f); now.fov = a.fov + (b.fov - a.fov) * f; now.x = a.x + (b.x - a.x) * f; now.y = a.y + (b.y - a.y) * f; }
+  function stroll(k: Walk['k'], door: Inner, from: Pose, b: Pose) { const far = from.at.distanceTo(b.at), out = k === 'up' || k === 'away', long = out ? 1.1 + far * 0.035 : Math.max(0.5, Math.min(1.7, 2 * far / PACE)); walk = { k, door, u: 0, long, from, push: Math.min(2.5, PACE * long / Math.max(0.1, far)) }; }
   function halt() { if (!walk) return; walk = null; loose = 1; gain = 0.3; }
   /** Fills the screen with light, or clears it. `bright` is when it is full. */
   const shine = (ms: number, long: number) => { if (!bright) { bright = ms + long + 60; hooks.glow(1, long); } }, clear = (long: number) => { lift = 0; if (bright) { bright = 0; hooks.glow(0, long); } };
-  const indoors = () => (here === 'street' && want === 'lodge') || (here === 'lodge' && want === 'street');
-  /** Decides on walks between the street and the lodge. Returns true while one of them is in charge. */
+  const indoors = () => here !== want && (inner(here) || here === 'street') && (inner(want) || want === 'street');
+  /** Decides on walks in and out of the buildings, and from one to the other. Returns true while one of them is in charge. */
   function doorway(dt: number, ms: number) {
     if (walk && (walk.k === 'up' || walk.k === 'back') && want === here) { halt(); clear(500); world.look?.(''); }
     if (walk && want === 'sky') { halt(); clear(500); }
-    if (here === 'street' && want === 'lodge' && world.gate && walk?.k !== 'up') { if (left) left = 0; else world.leave?.('lodge'); clear(400); stroll('up', mine(), threshold(world.gate)); }
-    if (here === 'lodge' && want === 'street' && walk?.k !== 'back') { clear(400); stroll('back', mine(), inside()); }
+    if (here === 'street' && inner(want) && world.gates && (walk?.k !== 'up' || walk.door !== want)) { left = 0; world.leave?.(want); clear(400); stroll('up', want, mine(), threshold(world.gates[want])); }
+    if (inner(here) && indoors() && walk?.k !== 'back') { left = 0; clear(400); stroll('back', here, mine(), inside(here)); }
     if (!walk) return false;
-    if (!lift) walk.u = Math.min(1, walk.u + dt / walk.long); const { k, u, from, push, long } = walk, rush = (v: number) => v * v * (3 - 2 * v) + push * (v * v * v - v * v);
-    if (k === 'up') { between(from, threshold(world.gate!), rush(u), soft(Math.min(1, u * 1.35))); loose = Math.max(0, 1 - u * 2); if (u > 0.5) shine(ms, (1 - u) * long * 1000); }
-    if (k === 'away') { plan(); between(from, goal(), 1 - rush(1 - u), 1 - soft(Math.min(1, (1 - u) * 1.35))); loose = Math.max(0, u * 2 - 1); }
+    if (!lift) walk.u = Math.min(1, walk.u + dt / walk.long); const { k, u, from, push, long, door } = walk, n = world.gates ? facing(world.gates[door]) : ahead, rush = (v: number) => v * v * (3 - 2 * v) + push * (v * v * v - v * v);
+    if (k === 'up') { between(from, threshold(world.gates![door]), rush(u), soft(Math.min(1, u * 1.35)), n); loose = Math.max(0, 1 - u * 2); if (u > 0.5) shine(ms, (1 - u) * long * 1000); }
+    if (k === 'away') { plan(); between(from, goal(), 1 - rush(1 - u), 1 - soft(Math.min(1, (1 - u) * 1.35)), n); loose = Math.max(0, u * 2 - 1); }
     if (k === 'in') { plan(); const e = 1 - (1 - u) ** 2; between(from, goal(), e, e); loose = u; }
-    if (k === 'back') { between(from, inside(), u * u, u * u); loose = Math.min(loose, 1 - u); if (u > 0.2) shine(ms, (1 - u) * long * 1000); }
+    if (k === 'back') { between(from, inside(door), u * u, u * u); loose = Math.min(loose, 1 - u); if (u > 0.2) shine(ms, (1 - u) * long * 1000); }
     point();
     if (u === 1 && (k === 'in' || k === 'away')) { halt(); gain = 1; }
     return true;
@@ -142,8 +156,8 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
   function cross(ms: number) {
     if (lift && !--lift) clear(walk?.k === 'in' ? 1300 : 900);
     if (!walk || walk.u < 1 || !bright || ms < bright || !worlds[want]) return;
-    if (walk.k === 'up') { enter('lodge'); const d = inside(); at.copy(d.at); to.copy(d.to); stroll('in', d, goal()); walk!.long += 0.9; lift = 3; }
-    else if (walk.k === 'back') { enter('street'); const d = threshold(world.gate!); at.copy(d.at); to.copy(d.to); now.fov = d.fov; now.x = d.x; now.y = d.y; stroll('away', d, goal()); lift = 3; }
+    if (inner(want)) { enter(want); const d = inside(want); at.copy(d.at); to.copy(d.to); stroll('in', want, d, goal()); walk!.long += 0.9; lift = 3; }
+    else if (walk.k === 'back') { const door = walk.door; enter('street'); const d = threshold(world.gates![door]); at.copy(d.at); to.copy(d.to); now.fov = d.fov; now.x = d.x; now.y = d.y; stroll('away', door, d, goal()); lift = 3; }
   }
   function shoot(dt: number) {
     gain = Math.min(1, gain + Math.max(0, dt) / 1.5); const k = calm || dt < 0 ? 1 : 1 - Math.exp(-dt * 2.6 * gain * gain), q = calm || dt < 0 ? 1 : 1 - Math.exp(-dt * 5);
@@ -165,20 +179,20 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
   }
   // The last picture of the old place is kept, and it melts into the new one while the camera carries on in the same direction.
   let old: T.FramebufferTexture | null = null, melt = 0;
-  const sheet = new T.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, uniforms: { map: { value: null }, a: { value: 1 }, zoom: { value: 0 } },
-    vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 v;uniform sampler2D map;uniform float a,zoom;void main(){gl_FragColor=vec4(texture2D(map,.5+(v-.5)*(1.+zoom)).rgb,a);}' });
+  const sheet = new T.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, uniforms: { map: { value: null }, a: { value: 1 }, zoom: { value: 0 }, mid: { value: new T.Vector2(0.5, 0.5) } },
+    vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 v;uniform sampler2D map;uniform float a,zoom;uniform vec2 mid;void main(){gl_FragColor=vec4(texture2D(map,mid+(v-mid)*(1.+zoom)).rgb,a);}' });
   const cover = new T.Scene(), quad = new T.Mesh(new T.PlaneGeometry(2, 2), sheet); quad.frustumCulled = false; cover.add(quad);
   const MELT = 0.95, snap = () => { const t = new T.FramebufferTexture(canvas.width, canvas.height); gl.copyFramebufferToTexture(t); return t; }, lay = (t: T.Texture, a: number, zoom = 0) => { sheet.uniforms.map.value = t; sheet.uniforms.a.value = a; sheet.uniforms.zoom.value = zoom; gl.autoClear = false; eye.layers.set(0); gl.render(cover, eye); };
   /** Leaving: move to the door, then let the picture melt into the next place. */
   function travel(ms: number) {
     if (want === here) { left = 0; return; }
     if (!left) { left = ms; gain = 0.45; world.leave?.(want); }
-    if (!worlds[want] || ms - left < (here === 'lodge' ? 650 : here === 'sky' ? 850 : 1000)) return; // while the next place is still being built, the camera keeps gliding
+    if (!worlds[want] || ms - left < (inner(here) ? 650 : here === 'sky' ? 850 : 1000)) return; // while the next place is still being built, the camera keeps gliding
     old?.dispose(); render(); old = snap(); melt = 1; left = 0; enter(want);
   }
   function blend(dt: number) {
     if (!old) return; melt -= dt / MELT; if (melt <= 0) { old.dispose(); old = null; return; }
-    const k = 1 - melt; lay(old, melt * melt * (3 - 2 * melt), (was === 'lodge' ? 0.16 : was === 'sky' ? 0 : -0.3) * k * (2 - k));
+    const k = 1 - melt; lay(old, melt * melt * (3 - 2 * melt), (was && inner(was) ? 0.16 : was === 'sky' ? 0 : -0.3) * k * (2 - k));
   }
 
   /** Light mode, for slow devices and for people who asked for less motion. The place is drawn once and kept as a picture. When something changes,
@@ -188,7 +202,7 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
   function keep(ms: number) {
     const soft = (k: number) => 1 - k * k * (3 - 2 * k), along = () => Math.min(1, (ms - since) / span);
     if (stale && fresh && want !== here && !worlds[want]) stale = false; // the picture stays as it is until the next place has been built
-    if (indoors() && fresh && !calm) { if (!bright) { shine(ms, 650); } if (ms < bright || !worlds[want]) { const k = Math.min(1, 1 - (bright - ms) / 710); lay(fresh, 1, here === 'street' ? -0.6 * k * k : 0); raf = requestAnimationFrame(tick); return; } stale = true; } else if (bright) clear(500);
+    if (indoors() && fresh && !calm) { if (!bright) { shine(ms, 650); } if (ms < bright || !worlds[want]) { const k = Math.min(1, 1 - (bright - ms) / 710); if (here === 'street' && inner(want) && world.gates) { p.fromArray(world.gates[want].at).project(eye); sheet.uniforms.mid.value.set(T.MathUtils.clamp(p.x / 2 + 0.5, 0, 1), T.MathUtils.clamp(p.y / 2 + 0.5, 0, 1)); } lay(fresh, 1, here === 'street' ? -0.6 * k * k : 0); sheet.uniforms.mid.value.set(0.5, 0.5); raf = requestAnimationFrame(tick); return; } stale = true; } else if (bright) clear(500);
     if (stale) {
       stale = false; if (fresh) { lay(fresh, 1); if (old && along() < 1) lay(old, soft(along())); old?.dispose(); old = snap(); fresh.dispose(); }
       const go = want !== here && worlds[want]; if (go) { if (!old) { render(); old = snap(); } enter(want); } span = go ? 700 : 300; since = ms;
@@ -229,7 +243,7 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
     if (doorway(Math.min(0.1, gap / 1000), ms)) trail(1 - Math.exp(-dt * 5)); else { travel(ms); plan(); shoot(dt); }
     if (bright && ms > bright && !lift && !worlds[want]) return; // only light to see, and the next place is still being built
     if (night !== nightTo) { night += Math.sign(nightTo - night) * Math.min(Math.abs(nightTo - night), dt / 0.9); relight(); if (night === nightTo) world.stale = true; }
-    world.step(dt, time, night); render(); blend(dt); label(); cross(ms); reached();
+    world.step(dt, time, night); if (!walk && !left && !old) heat(); render(); blend(dt); label(); cross(ms); reached();
     if (half) slow = count = total = good = 0; else pace(ms, gap);
   }
   /** Decides how many pixels to draw, from how fast the last pictures came. A moment of loading or moving between places does not count. */
@@ -262,9 +276,11 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
     /** Starts drawing. The first picture is ready before the canvas is shown. */
     open() { night = nightTo; enter(here); if (here === 'street') shoot(-1); /* the app opens on the whole street, already in view */ world.step(0.016, 1, night); shoot(1); render(); label(); reached(); set = true; wake(); },
     /** Up to two spots to be between, with 0 to 1 saying how far along. */
-    go(place: Place, a: string, b = a, along = 0) { if (place !== want) { want = place; void make(place).catch(() => { if (want === place) hooks.lost(); }); } const lean = (k: number) => (k < 0.2 ? 0 : k), same = here === place && place === 'sky' || here === place && a === where[0] && lean(along) === lean(where[2]) && (b === where[1] || !lean(along)); where = [a, b, along]; if (still && !same) wake(); },
+    go(place: Place, a: string, b = a, along = 0) { if (place !== want) { want = place; void make(place).catch(() => { if (want === place) hooks.lost(); }); } const lean = (k: number) => (k < 0.2 ? 0 : k), same = here === place && place === 'sky' || here === place && a === where[0] && lean(along) === lean(where[2]) && (b === where[1] || !lean(along)); if (a !== where[0]) yaw = 0; where = [a, b, along]; if (still && !same) wake(); },
     /** Builds a place early, while nothing else is going on. */
     prepare: (place: Place) => make(place).catch(() => {}),
+    /** Turns your head, where the place allows it. */
+    turn(by: number) { yaw = Math.max(-1.9, Math.min(1.9, by)); if (still) wake(); },
     drift(y: number) { sink = y; if (still) wake(); },
     dark(on: boolean) { nightTo = on ? 1 : 0; if (set) wake(); },
     tags(f: typeof tags) { tags = f; if (set) { label(); wake(); } },

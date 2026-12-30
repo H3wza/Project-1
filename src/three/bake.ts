@@ -43,13 +43,13 @@ function pack(charts: Chart[], size: number) {
 const FULL = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const FLAT = 'attribute vec2 uv1;varying vec3 p,n;void main(){vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;n=normalize(mat3(modelMatrix)*normal);gl_Position=vec4(uv1*2.-1.,0.,1.);}';
 const SEEN = 'float seen(highp sampler2D m,mat4 k,vec3 q,float soft){vec4 c=k*vec4(q,1.);vec3 s=c.xyz*.5+.5;if(s.x<0.||s.y<0.||s.x>1.||s.y>1.||s.z>1.)return 1.;float o=0.;for(int i=0;i<16;i++){float a=float(i)*2.4,r=sqrt((float(i)+.5)/16.)*soft;o+=step(s.z,texture2D(m,s.xy+vec2(cos(a),sin(a))*r).r);}return o/16.;}';
-const LAMPS = 6, SKIES = 4;
+const SKIES = 4;
 
 export interface Light { map: T.Texture | null; sunWay: T.Vector3; lamps: Lamp[] }
 /** Draws the light picture. Returns null when this device cannot do it, and then everything keeps its live light. */
 export async function bake(gl: T.WebGLRenderer, root: T.Object3D, meshes: T.Mesh[], charts: Chart[], sun: T.DirectionalLight, lamps: Lamp[], size: number, skies: number): Promise<T.Texture | null> {
   const g2 = gl.getContext(); if (!g2.getExtension('EXT_color_buffer_float') && !g2.getExtension('EXT_color_buffer_half_float')) return null;
-  pack(charts, size);
+  pack(charts, size); const LAMPS = Math.max(1, lamps.length);
   for (const m of meshes) { const g = m.geometry, uv = g.attributes.uv1 as T.BufferAttribute, which = g.attributes.chart, out = new Uint16Array(uv.count * 2); for (let i = 0; i < uv.count; i++) { const c = charts[which.getX(i)]; out[i * 2] = Math.round(65535 * (c.x + 0.5 + (c.w ? uv.getX(i) / c.w : 0) * (c.pw - 1)) / size); out[i * 2 + 1] = Math.round(65535 * (c.y + 0.5 + (c.h ? uv.getY(i) / c.h : 0) * (c.ph - 1)) / size); } g.setAttribute('uv1', new T.BufferAttribute(out, 2, true)); g.deleteAttribute('chart'); }
   await pause();
   const target = (type: T.TextureDataType, s = size) => new T.WebGLRenderTarget(s, s, { type, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false });
@@ -90,14 +90,14 @@ const LAMP_MOST = 9;
 
 /** What the light looks like right now. Every baked surface shares these, so a change of weather or time costs nothing. */
 export function glowing(map: T.Texture | null, sun: T.DirectionalLight, lamps: Lamp[]) {
-  const u = { lightAt: { value: map }, sunC: { value: new T.Color() }, skyC: { value: new T.Color() }, landC: { value: new T.Color() }, airC: { value: new T.Color() }, lampC: { value: new T.Color() }, sunWay: { value: sun.position.clone().sub(sun.target.position).normalize() },
+  const LAMPS = Math.max(1, lamps.length), u = { lightAt: { value: map }, sunC: { value: new T.Color() }, skyC: { value: new T.Color() }, landC: { value: new T.Color() }, airC: { value: new T.Color() }, lampC: { value: new T.Color() }, sunWay: { value: sun.position.clone().sub(sun.target.position).normalize() },
     lampAt: { value: Array.from({ length: LAMPS }, (_, i) => (lamps[i] ? new T.Vector4(...lamps[i].at.toArray(), lamps[i].power) : new T.Vector4())) }, lampFar: { value: Array.from({ length: LAMPS }, (_, i) => lamps[i]?.reach ?? 1) },
     /** The lamp of the building that is pointed at, and how much brighter it is. */ hot: { value: new T.Vector4(0, 0, 0, 0) }, hand: { value: new T.Vector4(0, 0, 0, 0) }, handC: { value: new T.Color('#ffb866') }, wet: { value: 0 } };
   const HEAD = `uniform vec3 sunC,skyC,landC,airC,lampC,handC;uniform vec4 hot,hand;varying vec3 vAt;varying vec3 vFace;`;
   /** The same surface without live light. Things that move, or that there are many of, work out their light at each corner instead of from the picture. */
   function plain(from: T.MeshStandardMaterial, baked: boolean, lantern: boolean, shines = false) {
     const bumps = shines ? from.bumpMap : null; // stones that glint in the lamp light when they are wet
-    const mat = new T.MeshBasicMaterial({ color: from.color, map: from.map, side: from.side }); mat.color = from.color;
+    const mat = new T.MeshBasicMaterial({ color: from.color, map: from.map, side: from.side, vertexColors: from.vertexColors }); mat.color = from.color;
     mat.onBeforeCompile = s => {
       Object.assign(s.uniforms, u, { bumps: { value: bumps } });
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt;varying vec3 vFace;${baked ? 'attribute vec2 uv1;varying vec2 vLight;' : `varying vec2 vLit;uniform vec3 sunWay;uniform vec4 lampAt[${LAMPS}];uniform float lampFar[${LAMPS}];`}`)
@@ -117,7 +117,7 @@ export function glowing(map: T.Texture | null, sun: T.DirectionalLight, lamps: L
           diffuseColor.rgb=diffuseColor.rgb*lightSum+(airC*.05+sunC*sunK*.006+lamps*.006)*openK;
           ${bumps ? `if(wet>.02){float h=texture2D(bumps,vMapUv).r;vec3 N=normalize(vec3((h-texture2D(bumps,vMapUv+vec2(.004,0.)).r)*2.4,1.,(texture2D(bumps,vMapUv+vec2(0.,.004)).r-h)*2.4)),V=normalize(cameraPosition-vAt);float g=0.;for(int i=0;i<${LAMPS};i++){vec3 d=lampAt[i].xyz-vAt;float f=length(d),c=clamp(1.-pow(f/lampFar[i],4.),0.,1.);g+=lampAt[i].w*pow(max(f,.01),-1.7)*c*pow(max(dot(N,normalize(d/f+V)),0.),90.);}diffuseColor.rgb+=lampC*g*wet*.5;}` : ''}`);
     };
-    mat.customProgramCacheKey = () => `plain${baked}${lantern}${!!bumps}`;
+    mat.customProgramCacheKey = () => `plain${LAMPS}${baked}${lantern}${!!bumps}`;
     return mat;
   }
   return { u, plain };

@@ -2,7 +2,7 @@
 // Liquid Object by David Haz (https://canvasui.dev, MIT with Commons Clause). One hidden drawing surface serves every picture on the page.
 import * as T from 'three';
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
-import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { speckle, wood } from './textures';
 
 const WALLS = ['#5b7568', '#a98263', '#8f6252', '#6d787b'];
@@ -45,7 +45,7 @@ function parse(pic: string) {
   return new SVGLoader().parse(new XMLSerializer().serializeToString(doc.documentElement));
 }
 
-function solid(pic: string): T.Group | null {
+function solid(pic: string, lite = false): T.Group | null {
   const data = parse(pic); if (!data?.paths.length) return null;
   const group = new T.Group(), size = new T.Box2(), n = data.paths.length, gap = Math.min(3, 46 / n); let z = 0, made = 0;
   for (const path of data.paths) {
@@ -55,11 +55,11 @@ function solid(pic: string): T.Group | null {
       size.makeEmpty(); pts.forEach(p => size.expandByPoint(p)); const thin = Math.min(size.max.x - size.min.x, size.max.y - size.min.y); if (!(thin > 0.4)) continue;
       const area = Math.abs(T.ShapeUtils.area(pts)), body = Math.min(thin, (area / Math.max(size.max.x - size.min.x, size.max.y - size.min.y)) * 1.1), colour = new T.Color().setStyle(String(st.fill)), hsl = colour.getHSL({ h: 0, s: 0, l: 0 });
       const round = Math.min(2.6, body * 0.13), deep = Math.max(3, Math.min(38, body * 0.5)), clear = see * Number(st.fillOpacity ?? 1), shadow = clear < 0.6;
-      let g: T.BufferGeometry = new T.ExtrudeGeometry(shape, { depth: shadow ? 0.6 : deep, bevelEnabled: !shadow && round > 0.25, bevelThickness: round, bevelSize: round, bevelOffset: -round, bevelSegments: 3, curveSegments: 9 });
+      let g: T.BufferGeometry = new T.ExtrudeGeometry(shape, { depth: shadow ? 0.6 : deep, bevelEnabled: !shadow && round > 0.25, bevelThickness: round, bevelSize: round, bevelOffset: -round, bevelSegments: lite ? 1 : 3, curveSegments: lite ? 5 : 9 });
       if (!shadow) g = toCreasedNormals(g, Math.PI / 6);
       g.translate(0, 0, -z - (shadow ? 0 : round)); g.rotateX(Math.PI); // the front face ends up at height z, the body behind it
       const lit = hsl.h > 0.09 && hsl.h < 0.17 && hsl.s > 0.8 && hsl.l > 0.6;
-      const m = new T.Mesh(g, shadow && lit ? new T.MeshBasicMaterial({ color: colour, transparent: true, opacity: clear, depthWrite: false }) : new T.MeshStandardMaterial({ color: colour, roughness: 0.62, bumpMap: stage!.grain, bumpScale: 0.6, transparent: clear < 0.99, opacity: clear, depthWrite: clear > 0.5, emissive: lit ? colour : '#000', emissiveIntensity: lit ? 0.75 : 0 }));
+      const m = new T.Mesh(g, shadow && lit ? new T.MeshBasicMaterial({ color: colour, transparent: true, opacity: clear, depthWrite: false }) : new T.MeshStandardMaterial({ color: colour, roughness: 0.62, bumpMap: stage?.grain ?? null, bumpScale: 0.6, transparent: clear < 0.99, opacity: clear, depthWrite: clear > 0.5, emissive: lit ? colour : '#000', emissiveIntensity: lit ? 0.75 : 0 }));
       m.castShadow = clear > 0.7; m.receiveShadow = true; m.renderOrder = clear < 0.99 ? made + 1 : 0; group.add(m); made++;
     }
     if (st.stroke && st.stroke !== 'none' && Number(st.strokeWidth) > 0) for (const sub of path.subPaths) {
@@ -92,4 +92,19 @@ export function paint(canvas: HTMLCanvasElement, idea: { id: string; pic?: strin
   hold.visible = true; scene.add(model); gl!.setViewport(0, 0, W, H); gl!.setScissor(0, 0, W, H); gl!.setScissorTest(true); gl!.render(scene, eye); scene.remove(model);
   const g = canvas.getContext('2d')!; g.drawImage(room, 0, room.height - H, W, H, 0, 0, W, H);
   return !gl!.getContext().isContextLost();
+}
+
+/** The same model as one or two simple shapes with their colours inside, to stand in the museum. It stands on 0, in the middle, and `size` is how big it is. */
+export function statue(pic: string): { solid: T.BufferGeometry | null; clear: T.BufferGeometry | null; size: T.Vector3 } | null {
+  let from: T.Group | null = null; try { from = solid(pic, true); } catch { /* it cannot be made solid */ }
+  if (!from) return null;
+  const sets: [T.BufferGeometry[], T.BufferGeometry[]] = [[], []];
+  for (const o of from.children as T.Mesh[]) {
+    const mat = o.material as T.MeshStandardMaterial, g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(), n = g.attributes.position.count, c = new Float32Array(n * 4), lit = (mat.emissive?.getHex() ?? 0) > 0 ? 1.5 : 1, k = mat.transparent ? mat.opacity : 1;
+    if (!g.attributes.normal) g.computeVertexNormals(); for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal') g.deleteAttribute(a);
+    for (let i = 0; i < n; i++) c.set([mat.color.r * lit, mat.color.g * lit, mat.color.b * lit, k], i * 4); g.setAttribute('color', new T.BufferAttribute(c, 4)); g.clearGroups(); sets[k < 0.99 ? 1 : 0].push(g); o.geometry.dispose(); mat.dispose();
+  }
+  const [a, b] = sets.map(s => (s.length ? mergeGeometries(s) : null)), box = new T.Box3(); for (const g of [a, b]) if (g) { g.computeBoundingBox(); box.union(g.boundingBox!); }
+  const mid = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3()); for (const g of [a, b]) g?.translate(-mid.x, -box.min.y, -mid.z); sets.flat().forEach(g => g.dispose());
+  return { solid: a, clear: b, size };
 }

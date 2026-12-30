@@ -79,3 +79,5 @@ export const Marks = ({ idea }: { idea: Idea }) => (
 const AiMark = () => (
   <Tip tap text="Claude, an AI, wrote this idea and draws its picture. Check anything that looks unsafe."><button type="button" className="made"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="var(--ai)" /><path d="M12 4.500l1.900 5.600 5.600 1.900-5.600 1.900L12 19.500l-1.900-5.600L4.500 12l5.600-1.900z" fill="var(--aion)" /></svg>Made by AI</button></Tip>
 );
+export const PrevIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true" {...line}><path d="m15 5-7 7 7 7" /></svg>;
+export const NextIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true" {...line}><path d="m9 5 7 7-7 7" /></svg>;

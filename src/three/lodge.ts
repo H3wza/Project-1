@@ -4,24 +4,18 @@ import type { Env, Spot, World } from './engine';
 import { buildLodge, HEARTH, W } from './furnish';
 import { pause } from './textures';
 
-export type LodgeSpot = 'start' | 'ideas' | 'plan' | 'mine';
+export type LodgeSpot = 'start' | 'ideas' | 'plan';
 const SPOTS: Record<LodgeSpot | 'door', Spot> = {
   door: { at: [0.95, 1.6, 4.9], to: [HEARTH, 1.3, -3.2], fov: 46, wide: [0.5, 0.5], tall: [0.5, 0.42] },
   start: { at: [0.75, 1.5, 2.75], to: [HEARTH, 1.2, -3.2], fov: 41, wide: [0.73, 0.52], tall: [0.5, 0.2] },
   ideas: { at: [1.75, 1.8, 1.35], to: [W - 0.4, 1.42, -0.75], fov: 42, wide: [0.5, 0.42], tall: [0.5, 0.36] },
   plan: { at: [2.5, 1.95, 0.75], to: [W - 0.6, 1.15, -0.55], fov: 40, wide: [0.5, 0.45], tall: [0.5, 0.4] },
-  mine: { at: [3.1, 1.75, 2.7], to: [-1.7, 1.35, -2.9], fov: 46, wide: [0.5, 0.44], tall: [0.3, 0.34] },
 };
-/** Where to look when each rank's gift arrives: x, y, z, and how wide the view is. */
-const GIFTS = [[0, 0, 0, 40], [-1.15, 2.25, -2.4, 34], [HEARTH - 0.15, 0.1, -1.35, 40], [-4.1, 0.95, -3.1, 32], [-0.6, 3.1, -2.75, 52], [HEARTH - 0.75, 0.15, -1.5, 26]];
 
 /** What the pages can ask of the lodge. */
 export interface Lodge {
   rank(n: number): void;
-  /** Shows the things unlocked after rank `from`: the camera turns to them and each one comes down into place. */
-  unlock(from: number, to: number, landed: () => void): void;
   frames(pictures: (HTMLCanvasElement | HTMLImageElement)[]): void;
-  cheer(): void;
 }
 
 const FIRE_V = 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
@@ -61,7 +55,7 @@ export async function createLodge({ eye, small, mouse, quiet: calmed }: Env, wak
   const N = small ? 26 : 52, spark = new Float32Array(N * 3).fill(-9), born = Array.from({ length: N }, () => ({ x: 0, z: 0, age: 9, life: 1, sway: 0 }));
   const sparks = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(spark, 3)), new T.PointsMaterial({ map: L.glow, color: '#ffab4a', size: 0.045, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); sparks.frustumCulled = false; scene.add(sparks);
 
-  let night = 1, blaze = 0.6, flare = 0, falls: { g: T.Object3D; t: number; y: number; high: number; landed(): void }[] = [], show = -1, showing = 0;
+  let night = 1, blaze = 0.6;
   const mix = (a: number, b: number) => a + (b - a) * night, day = new T.Color(), tone = (c: T.Color, a: string, b: string) => c.set(a).lerp(day.set(b), night);
   function light(n: number) {
     night = n;
@@ -73,15 +67,13 @@ export async function createLodge({ eye, small, mouse, quiet: calmed }: Env, wak
 
   const ray = new T.Vector3();
   function step(dt: number, time: number) {
-    const quiet = calmed(); if (quiet) flare = 0;
-    flare = Math.max(0, flare - dt / 2); showing = Math.max(0, showing - dt);
-    if (falls.length) { falls = falls.filter(f => { f.t += dt / 0.8; if (f.t < 0) return true; f.g.visible = true; const k = Math.min(1, f.t), hit = k < 0.7 ? (k / 0.7) ** 2 : 1 - 0.09 * Math.sin(((k - 0.7) / 0.3) * Math.PI); if (k >= 0.7 && f.high) { f.landed(); f.landed = () => {}; } f.g.position.y = f.y + f.high * (1 - hit); return k < 1; }); if (!small || !falls.length) shade(); }
-    const flick = quiet ? 1 : 0.9 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3 + 1) + 0.07 * Math.sin(time * 17.7), size = blaze + flare * 0.45;
+    const quiet = calmed();
+    const flick = quiet ? 1 : 0.9 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3 + 1) + 0.07 * Math.sin(time * 17.7), size = blaze;
     fire.intensity = mix(9, 19) * (0.55 + size * 0.6) * flick; fire.position.x = HEARTH + (quiet ? 0 : Math.sin(time * 6.7) * 0.025);
     flames.forEach((f, i) => { f.material.uniforms.t.value = quiet ? 3 + i : time + i * 9; f.material.uniforms.power.value = Math.min(1.25, 0.55 + size * 0.6); f.scale.set(0.95 + size * 0.3 - i * 0.16, 0.42 + size * 0.62 - i * 0.12, 1); f.quaternion.copy(eye.quaternion); f.rotation.x = 0; f.rotation.z = 0; });
     bed.material.opacity = 0.62 * flick; wash.material.opacity = mix(0.13, 0.26) * flick * (0.7 + size * 0.5);
     if (!quiet) {
-      for (let i = 0; i < N; i++) { const s = born[i]; s.age += dt; if (s.age > s.life) { if (Math.random() < dt * (1.5 + flare * 60)) { s.age = 0; s.life = 1.2 + Math.random() * 1.8; s.x = (Math.random() - 0.5) * 0.7; s.z = Math.random() * 0.3; s.sway = Math.random() * 6; } else { spark[i * 3 + 1] = -9; continue; } } const g = s.age / s.life; spark[i * 3] = HEARTH + s.x + Math.sin(s.sway + s.age * 3) * 0.09; spark[i * 3 + 1] = 0.35 + s.age * (0.55 + flare * 0.5); spark[i * 3 + 2] = -3.25 + s.z + g * (0.35 + flare); }
+      for (let i = 0; i < N; i++) { const s = born[i]; s.age += dt; if (s.age > s.life) { if (Math.random() < dt * 1.5) { s.age = 0; s.life = 1.2 + Math.random() * 1.8; s.x = (Math.random() - 0.5) * 0.7; s.z = Math.random() * 0.3; s.sway = Math.random() * 6; } else { spark[i * 3 + 1] = -9; continue; } } const g = s.age / s.life; spark[i * 3] = HEARTH + s.x + Math.sin(s.sway + s.age * 3) * 0.09; spark[i * 3 + 1] = 0.35 + s.age * 0.55; spark[i * 3 + 2] = -3.25 + s.z + g * 0.35; }
       sparks.geometry.attributes.position.needsUpdate = true;
       const p = L.snow.geometry.attributes.position as T.BufferAttribute; for (let i = 0; i < p.count; i++) { let y = p.getY(i) - dt * (0.22 + (i % 7) * 0.03); if (y < 0) y = 3.6; p.setY(i, y); p.setX(i, p.getX(i) + Math.sin(time * 0.7 + i) * dt * 0.05); } p.needsUpdate = true;
       L.breath.scale.y = 0.58 + Math.sin(time * 1.6) * 0.012; L.gifts[1].rotation.z = Math.sin(time * 0.8) * 0.02;
@@ -97,9 +89,9 @@ export async function createLodge({ eye, small, mouse, quiet: calmed }: Env, wak
   const mini = new T.Scene(), pane = (c: string, k: number, a: number, b: number, x: number, y: number, z: number) => { const p = new T.Mesh(new T.PlaneGeometry(a, b), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), side: T.DoubleSide })); p.position.set(x, y, z); p.lookAt(0, 0, 0); mini.add(p); };
   mini.add(new T.Mesh(new T.BoxGeometry(10, 4, 8), new T.MeshBasicMaterial({ color: '#4a2a16', side: T.BackSide }))); pane('#ff8a35', 9, 1.6, 1.2, 1, -1.2, -3.6); pane('#cfe0ea', 3, 1.7, 1.5, -2.8, 0, -3.6); pane('#ffd9a0', 5, 0.8, 0.8, 3.6, 0.7, -0.6);
 
-  const hung: T.Texture[] = [], home = new Map(L.gifts.map(g => [g, g.position.y]));
+  const hung: T.Texture[] = [];
   const api: Lodge = {
-    rank(n) { falls = []; showing = 0; L.gifts.forEach(g => { g.position.y = home.get(g)!; }); blaze = 0.5 + n * 0.16; L.gifts.forEach((g, i) => { g.visible = i <= n; }); shade(); wake(); },
+    rank(n) { blaze = 0.5 + n * 0.16; L.gifts.forEach((g, i) => { g.visible = i <= n; }); shade(); wake(); },
     frames(pictures) {
       hung.splice(0).forEach(t => t.dispose());
       const spare = L.hangers.slice(1);
@@ -107,20 +99,11 @@ export async function createLodge({ eye, small, mouse, quiet: calmed }: Env, wak
       fill(0, pictures[0]); L.hangers[0].group.visible = !!pictures[0]; L.sign.visible = !pictures[0];
       spare.forEach((f, i) => { fill(i + 1, pictures[i]); f.group.visible = i < Math.max(3, pictures.length); }); shade(); wake();
     },
-    unlock(from, n, landed) {
-      const fresh = L.gifts.slice(from + 1, n + 1);
-      if (calmed() || !fresh.length) { api.rank(n); landed(); return; }
-      blaze = 0.5 + n * 0.16; show = n; showing = 3.6;
-      falls = fresh.map((g, i) => ({ g, t: -0.8 - i * 0.6, y: 0, high: 1.7, landed: i === fresh.length - 1 ? landed : () => {} }));
-      falls.forEach(f => { f.y = home.get(f.g)!; f.high = f.g === L.gifts[5] ? 0.35 : f.g === L.gifts[4] ? 0.8 : 1.7; }); wake();
-    },
-    cheer() { flare = calmed() ? 0 : 1.2; wake(); },
   };
   const world: World<LodgeSpot> & { lodge: Lodge } = {
     live: { parts: flames, move: time => flames.forEach((f, i) => { f.material.uniforms.t.value = time + i * 9; }), at: spot => spot === 'start' || spot === 'door' || spot === 'intro' },
     scene, spots: SPOTS, far: 40, around: mini, stale: true, lodge: api, light, step: (dt, time) => step(dt, time),
-    busy: () => falls.length > 0 || flare > 0 || showing > 0, rests: spot => spot === 'ideas' || spot === 'plan',
-    borrow(tall) { if (showing <= 0) return null; const [x, y, z, fov] = GIFTS[show]; return { at: [2.5, 1.7, 2.3], to: [x, y, z], fov, wide: tall ? [0.5, 0.24] : [0.66, 0.46] }; },
+    busy: () => false, rests: spot => spot === 'ideas' || spot === 'plan',
   };
   return world;
 }

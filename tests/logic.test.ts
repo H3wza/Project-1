@@ -5,6 +5,7 @@ import { KINDS } from '../shared/words';
 import type { Answers } from '../shared/types';
 import { pickExamples } from '../src/lib/examples';
 import { cleanIdea, objectsIn } from '../src/lib/parse';
+import { hardest, onShow, ROOM, started, WALK } from '../src/lib/museum';
 import { pointsFor, rankOf, RANKS } from '../src/lib/points';
 import { safetyOf } from '../src/lib/safety';
 import examples from '../src/lib/examples.json';
@@ -99,4 +100,19 @@ describe('safety', () => {
     for (const i of examples) { expect(i.steps.filter(s => 'warn' in s)).toHaveLength(1); expect(safetyOf(i as never)).toBe(i.safety); }
     expect(cleanIdea({ ...raw, steps: [{ do: 'Cut.', warn: 'Sharp.' }, { do: 'Glue.' }, 'Paint.'] }, q, 'x')!.steps[0]).toEqual({ when: 'Step 1', do: 'Cut.', warn: 'Sharp.' });
   });
+});
+
+describe('the museum', () => {
+  const made = (id: number, hard = 1, points = 20) => ({ id: String(id), ticks: [], made: { at: id, hard, points } }) as never;
+  it('shows the newest projects and keeps each one in its place', () => {
+    const all = Array.from({ length: 12 }, (_, i) => made(12 - i)); // newest first
+    expect(onShow(all).map(p => p.id)).toEqual(['4', '5', '6', '7', '8', '9', '10', '11', '12']);
+    expect(onShow(all.slice(-2)).map(p => p.id)).toEqual(['1', '2']);
+    expect(WALK.filter(x => x !== 'work').sort()).toEqual(Array.from({ length: ROOM }, (_, i) => i));
+  });
+  it('gives the gold stand to the hardest, once there are two', () => {
+    expect(hardest([made(1, 3)])).toBe('');
+    expect(hardest([made(3, 2, 75), made(2, 3, 40), made(1, 3, 240)])).toBe('1');
+  });
+  it('puts only started projects on the workbench', () => { expect(started([{ id: 'a', ticks: [] }, { id: 'b', ticks: [0] }] as never).map(p => p.id)).toEqual(['b']); });
 });

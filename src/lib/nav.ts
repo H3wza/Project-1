@@ -33,6 +33,8 @@ export function go(to: string, picture?: HTMLElement | null) {
 const fade = (el: Element | null, to: 'in' | 'out', ms = 300) => el?.animate(to === 'in' ? [{ opacity: 0, translate: '0 10px' }, { opacity: 1, translate: '0 0' }] : { opacity: 0 }, { duration: to === 'in' ? ms : 110, easing: to === 'in' ? 'cubic-bezier(.2,.8,.2,1)' : 'ease-in', fill: to === 'in' ? 'backwards' : 'forwards' });
 /** Waits until this place is on the screen, but never for more than 8 seconds. */
 const reached = (name: string) => new Promise<void>(ok => { const done = () => { off(); clearTimeout(late); ok(); }, off = place.follow(() => { if (place.get() === name) done(); }), late = setTimeout(done, 8000); if (place.get() === name) done(); });
+/** The place that belongs to a page. A project that was opened in the museum stays there. */
+export const spot = (r: Route) => (r.view === 'intro' ? 'sky' : r.view === 'street' ? 'street' : r.view === 'mine' || (r.view === 'plan' && r.from === 'mine') ? 'museum' : 'lodge');
 let turn = 0;
 
 addEventListener('hashchange', async () => {
@@ -49,8 +51,8 @@ addEventListener('hashchange', async () => {
   document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true });
   if (!move) return;
   // Going in or out of a building takes a moment, and the page waits until the camera has got there.
-  const spot = (v: View) => (v === 'intro' || v === 'street' ? v : 'lodge'), door = spot(was.view) !== 'intro' && spot(next.view) !== 'intro', travels = document.body.dataset.stage !== 'wait' && spot(was.view) !== spot(next.view);
-  const page = document.querySelector('main'); if (travels) { const hold = page?.animate([{ opacity: 0 }, { opacity: 0 }], 60000), at = spot(next.view) === 'intro' ? 'sky' : spot(next.view); await reached(at); if (mine === turn && place.get() !== at) glow(0, 600); await cleared(); hold?.cancel(); if (mine !== turn) return; }
+  const door = spot(was) !== 'sky' && spot(next) !== 'sky', travels = document.body.dataset.stage !== 'wait' && spot(was) !== spot(next);
+  const page = document.querySelector('main'); if (travels) { const hold = page?.animate([{ opacity: 0 }, { opacity: 0 }], 60000), at = spot(next); await reached(at); if (mine === turn && place.get() !== at) glow(0, 600); await cleared(); hold?.cancel(); if (mine !== turn) return; }
   fade(page, 'in', travels && door ? 750 : 300); // after the light in the doorway has cleared, the page comes in slowly
   const pic = from && document.querySelector<HTMLElement>('.pic.big'), to = pic && pic.getBoundingClientRect();
   if (to && to.width) pic.animate([{ transformOrigin: '0 0', transform: `translate(${from.left - to.left}px,${from.top - to.top}px) scale(${from.width / to.width},${from.height / to.height})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.2,.8,.2,1)' });

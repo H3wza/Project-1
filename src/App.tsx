@@ -37,7 +37,7 @@ export function App() {
         </header>
         <Page key={view + id} />
         <footer className="foot"><p>Some interface pieces are from <a href="https://skiper-ui.com" target="_blank" rel="noreferrer">Skiper UI</a>, <a href="https://reactbits.dev" target="_blank" rel="noreferrer">React Bits</a> and <a href="https://canvasui.dev" target="_blank" rel="noreferrer">Canvas UI</a>.</p></footer>
-        {view !== 'start' && view !== 'intro' && view !== 'street' && <PageFade />}
+        {view !== 'start' && view !== 'intro' && view !== 'street' && view !== 'mine' && <PageFade />}
         <HandGlow /><Sparks />
       </TipProvider>
     </MotionConfig>

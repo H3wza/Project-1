@@ -155,3 +155,32 @@ export function halo() {
   g.fillStyle = s; g.fillRect(0, 0, 128, 128);
   return finish(c, false);
 }
+
+/** Fits words on one or two lines, and shortens them if they still do not fit. */
+function lines(g: CanvasRenderingContext2D, text: string, wide: number, most: number) {
+  const out: string[] = []; let row = ''; for (const w of text.split(/\s+/)) { const next = row ? `${row} ${w}` : w; if (row && g.measureText(next).width > wide) { out.push(row); row = w; } else row = next; } if (row) out.push(row);
+  const kept = out.slice(0, most); if (out.length > most) kept[most - 1] += '…'; return kept.map(l => { while (l.length > 2 && g.measureText(l).width > wide) l = l.replace(/.…?$/, '…'); return l; });
+}
+/** The small label on a stand: the name of the project, and the day it was finished. */
+export function card(title: string, below: string) {
+  const [c, g] = sheet(512, below ? 256 : 128); g.fillStyle = '#f6ead2'; g.fillRect(0, 0, 512, 256); g.strokeStyle = '#b98f55'; g.lineWidth = 6; g.strokeRect(8, 8, 496, c.height - 16);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#2e1c12'; g.font = `700 ${below ? 50 : 46}px "Familjen Grotesk", sans-serif`; const rows = lines(g, title, 460, below ? 2 : 1), top = below ? (rows.length > 1 ? 68 : 96) : 66; rows.forEach((l, i) => g.fillText(l, 256, top + i * 56));
+  if (below) { g.font = '500 36px Figtree, sans-serif'; g.fillStyle = '#6d5341'; g.fillText(below, 256, rows.length > 1 ? 196 : 166); } return finish(c, true);
+}
+/** The board over the back wall: level, points, and how far it is to the next level. */
+export function board(title: string, below: string, share: number) {
+  const [c, g] = sheet(1024, 320); g.fillStyle = '#3b2415'; g.fillRect(0, 0, 1024, 320); g.strokeStyle = '#d9b069'; g.lineWidth = 5; g.strokeRect(14, 14, 996, 292);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffe3b3'; let size = 92; do g.font = `700 ${size}px "Familjen Grotesk", sans-serif`; while (g.measureText(title).width > 920 && --size > 40); g.fillText(title, 512, 100); g.font = '600 54px Figtree, sans-serif'; g.fillStyle = '#e2c9a6'; g.fillText(below, 512, 186);
+  g.fillStyle = '#1f1008'; g.fillRect(212, 238, 600, 24); g.fillStyle = '#f0a03c'; g.fillRect(212, 238, 600 * Math.max(0, Math.min(1, share)), 24); return finish(c, true);
+}
+/** A long red rug with a border. */
+export function runner() {
+  const [c, g] = sheet(256, 768); g.fillStyle = '#7f2c22'; g.fillRect(0, 0, 256, 768); g.strokeStyle = '#e0bd86'; g.lineWidth = 8; g.strokeRect(18, 18, 220, 732); g.lineWidth = 3; g.strokeRect(34, 34, 188, 700);
+  g.fillStyle = '#c98f4e'; for (let y = 90; y < 720; y += 98) { g.save(); g.translate(128, y); g.rotate(Math.PI / 4); g.fillRect(-26, -26, 52, 52); g.fillStyle = '#2f5a4b'; g.fillRect(-14, -14, 28, 28); g.restore(); g.fillStyle = '#c98f4e'; }
+  const r = dice(4); for (let i = 0; i < 2600; i++) { g.globalAlpha = 0.06; g.fillStyle = r() > 0.5 ? '#fff' : '#000'; g.fillRect(r() * 256, r() * 768, 2, 5); } g.globalAlpha = 1; return finish(c, true);
+}
+/** Letters cut into pale stone. */
+export function carved(text: string) {
+  const [c, g] = sheet(1024, 136); g.fillStyle = '#d9cfba'; g.fillRect(0, 0, 1024, 136); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 104px "Familjen Grotesk", sans-serif'; (g as unknown as { letterSpacing: string }).letterSpacing = '22px';
+  g.fillStyle = '#f4ecdb'; g.fillText(text, 525, 77); g.fillStyle = '#4b3a2a'; g.fillText(text, 522, 73); return finish(c, true);
+}

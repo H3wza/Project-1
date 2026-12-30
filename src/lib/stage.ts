@@ -1,6 +1,7 @@
 // The link between the pages and the 3D places. The 3D code is large, so it loads after the page is usable.
 import type { Engine, Place } from '../three/engine';
 import type { Lodge, LodgeSpot } from '../three/lodge';
+import type { Museum, MuseumSpot } from '../three/museum';
 import type { SkySpot } from '../three/sky';
 import type { StreetSpot } from '../three/street';
 import { calm } from './nav';
@@ -14,9 +15,12 @@ export const attempt = createStore(0);
 /** The place on screen. It changes a moment after the page does, because the camera flies there. */
 export const place = createStore<Place | ''>('');
 
-let spare = 1, engine: Engine | null = null, lodge: Lodge | null = null, dark = true, drift = 0, near = '', begun = false;
+let spare = 1, engine: Engine | null = null, lodge: Lodge | null = null, museum: Museum | null = null, dark = true, drift = 0, near = '', begun = false;
 let where: [Place, string, string, number] = ['sky', 'high', 'high', 0];
 const queued: ((l: Lodge) => void)[] = [];
+const waiting: ((m: Museum) => void)[] = [];
+/** Asks something of the museum now, or as soon as it has been built. */
+export const tellMuseum = (f: (m: Museum) => void) => { if (museum) f(museum); else if (stage.get() !== 'flat') waiting.push(f); };
 /** Asks something of the lodge now, or as soon as it has been built. */
 export const tell = (f: (l: Lodge) => void) => { if (lodge) f(lodge); else if (stage.get() !== 'flat') queued.push(f); };
 
@@ -37,6 +41,9 @@ function drawn(to: Place) { // the drawn places, for devices without 3D
 }
 const go = (...to: typeof where) => { const same = where[0] === to[0]; where = to; engine?.go(...to); if (stage.get() === 'flat' && !same) drawn(to[0]); };
 export const aim = (a: LodgeSpot, b: LodgeSpot = a, k = 0) => go('lodge', a, b, k);
+export const aimMuseum = (a: MuseumSpot) => go('museum', a, a, 0);
+/** Turns your head in the museum, by this many radians. */
+export const turn = (by: number) => engine?.turn(by);
 export const aimSky = (a: SkySpot, b: SkySpot, k: number) => go('sky', a, b, k);
 /** How far to turn towards a building: 0 is the whole street, and 1 is right in front of it. */
 export const aimStreet = (a: StreetSpot, k = 1) => go('street', 'street', a, k);
@@ -61,7 +68,7 @@ export function watchTags(f: Tags) {
 
 export async function raise(canvas: HTMLCanvasElement) {
   if (begun) return; begun = true; let over = false; const start = performance.now();
-  const flat = () => { if (over) return; over = true; engine?.end(); engine = lodge = null; queued.length = 0; stage.set('flat'); place.set(where[0]); glow(0, 400); };
+  const flat = () => { if (over) return; over = true; engine?.end(); engine = lodge = museum = null; queued.length = waiting.length = 0; stage.set('flat'); place.set(where[0]); glow(0, 400); };
   // A phone can take the graphics memory back. The drawn scene shows at once, and a moment later the 3D is tried again: once, or again if it had been fine for a minute.
   const lost = () => {
     if (over) return; if (performance.now() - start > 60_000) spare = 1; flat(); if (spare-- < 1) return;
@@ -76,6 +83,7 @@ export async function raise(canvas: HTMLCanvasElement) {
       build: {
         sky: async env => { const [{ createSky }, { season }] = await Promise.all([import('../three/sky'), import('./season')]); return createSky(env, season); },
         lodge: async (env, wake) => { const it = await (await import('../three/lodge')).createLodge(env, wake); if (over) return it; lodge = it.lodge; queued.splice(0).forEach(f => f(it.lodge)); return it; },
+        museum: async (env, wake) => { const it = await (await import('../three/museum')).createMuseum(env, wake); if (over) return it; museum = it.museum; waiting.splice(0).forEach(f => f(it.museum)); return it; },
         street: async env => { const [{ createStreet }, { season, rainNow }] = await Promise.all([import('../three/street'), import('./season')]); return createStreet(env, season, rainNow, on => raining.set(on)); },
       },
       shown: name => { if (!over) place.set(name); }, lost, glow,
@@ -85,8 +93,9 @@ export async function raise(canvas: HTMLCanvasElement) {
     // While the intro is being read, the street is built. The first project picture is made ready after that.
     const idle = (f: () => void) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 800 }) : setTimeout(f, 600)); // a busy phone is never idle, so it does not wait for long
     setTimeout(() => idle(() => void (async () => { if (where[0] === 'sky') await made.prepare('street'); await (await models())?.warm(); })()), 900);
-    // The lodge is built behind the scenes once the street is showing, so its door does not have to wait.
-    const off = place.follow(() => { if (place.get() !== 'street') return; off(); setTimeout(() => idle(() => void made.prepare('lodge')), 1500); });
+    // The lodge and the museum are built behind the scenes once the street is showing, so their doors do not have to wait.
+    let off = () => {}; const early = () => { if (place.get() !== 'street') return; off(); setTimeout(() => idle(() => void made.prepare('lodge').then(() => { idle(() => void made.prepare('museum')); })), 1500); };
+    off = place.follow(early); early(); // the app can also open right on the street
   } catch { flat(); }
 }
 

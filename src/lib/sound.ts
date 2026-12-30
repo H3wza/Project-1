@@ -5,12 +5,12 @@ import { place as where, raining } from './stage';
 import { createStore, disk } from './store';
 
 export const sound = createStore<boolean>(disk.get('sound', true));
-type Name = 'tap' | 'tick' | 'idea' | 'roar' | 'count' | 'land' | 'dive';
+type Name = 'tap' | 'tick' | 'idea' | 'roar' | 'count' | 'land' | 'dive' | 'purr';
 
 let ctx: AudioContext | null = null, all: GainNode, hearth: GainNode, wet: GainNode, wind: GainNode, air: BiquadFilterNode, hush: AudioBuffer, rest = 0;
 
 /** How close the fire is on each page. Out on the street you barely hear it, and up in the sky not at all. */
-const NEAR = { intro: [0, 400], street: [0.07, 700], start: [0.5, 7000], mine: [0.5, 7000], ideas: [0.24, 1900], plan: [0.17, 1500] } as const;
+const NEAR = { intro: [0, 400], street: [0.07, 700], start: [0.5, 7000], mine: [0.03, 700], ideas: [0.24, 1900], plan: [0.17, 1500] } as const;
 
 function build() {
   ctx = new AudioContext({ latencyHint: 'interactive' });
@@ -27,7 +27,7 @@ function build() {
   place(0.01);
 }
 function place(ease = 0.6) {
-  if (!ctx) return; const [loud, clear] = NEAR[route.get().view], t = ctx.currentTime;
+  if (!ctx) return; const r = route.get(), [loud, clear] = NEAR[r.view === 'plan' && r.from === 'mine' ? 'mine' : r.view], t = ctx.currentTime;
   hearth.gain.setTargetAtTime(loud, t, ease); air.frequency.setTargetAtTime(clear, t, ease);
   wind.gain.setTargetAtTime(route.get().view === 'intro' ? 0.11 : 0, t, Math.max(ease, 0.9)); // a soft breeze among the clouds
   wet.gain.setTargetAtTime(raining.get() && where.get() === 'street' ? 0.1 : 0, t, Math.max(ease, 0.9)); // soft rain, only outside
@@ -65,6 +65,7 @@ export function play(name: Name) {
   if (name === 'idea') { note(300, 150, 0.13, 0.11); brush(900, 0.05, 0.004, 0.06); }
   if (name === 'count') note(500 + Math.random() * 60, 320, 0.035, 0.03);
   if (name === 'dive') brush(620, 0.2, 0.9, 1.5);
+  if (name === 'purr') for (let i = 0; i < 14; i++) brush(170, 0.5, 0.02, 0.05, i * 0.075);
   if (name === 'roar') brush(850, 0.5, 0.45, 2);
   if (name === 'land') { note(150, 62, 0.4, 0.2); brush(700, 0.16, 0.003, 0.09); note(392, 390, 0.045, 1.3, 0.1); note(587.3, 585, 0.035, 1.6, 0.22); }
 }
