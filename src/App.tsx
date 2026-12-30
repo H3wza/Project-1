@@ -2,6 +2,7 @@ import { MotionConfig } from 'motion/react';
 import { useEffect } from 'react';
 import { NAME } from '../shared/brand';
 import { Credits } from './components/Credits';
+import { Ask } from './components/Ask';
 import { HandGlow } from './components/HandGlow';
 import { SoundToggle } from './components/SoundToggle';
 import { Sparks } from './components/Sparks';
@@ -37,7 +38,7 @@ export function App() {
         </header>
         <Page key={view + id} />
         {view === 'intro' && <footer className="foot"><Credits /></footer>}
-        <HandGlow /><Sparks />
+        <Ask /><HandGlow /><Sparks />
       </TipProvider>
     </MotionConfig>
   );
