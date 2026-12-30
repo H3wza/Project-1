@@ -11,6 +11,7 @@ import { Guide, type Stop } from '../components/Guide';
 import { IdeaCard } from '../components/IdeaCard';
 import { NextIcon, PrevIcon } from '../components/icons';
 import { Leaves } from '../components/Leaves';
+import { LookHint } from '../components/LookHint';
 import { Picture } from '../components/Picture';
 import { niceDay } from '../lib/days';
 import { aside, facing, hardest, onShow, started, WALK, way, type Way } from '../lib/museum';
@@ -22,7 +23,7 @@ import { giftsBetween, HARD, RANKS, rankOf } from '../lib/points';
 import { madeOf, shelf, totalOf, waitingOf, type Project } from '../lib/shelf';
 import { cardsIn, useSize, useTurn } from '../lib/size';
 import { play } from '../lib/sound';
-import { cleared, look, pick, place, stage, tell, tellMuseum, turn } from '../lib/stage';
+import { centre, cleared, look, pick, place, release, stage, tell, tellMuseum, turn } from '../lib/stage';
 
 const WAYS: [Way, string][] = [['room', 'Room'], ['frames', 'Frames'], ['carousel', 'Carousel']];
 const quick = { duration: 0.3, ease: [0.2, 0.8, 0.2, 1] } as const;
@@ -96,29 +97,33 @@ export function Mine() {
     if (view !== 'room') return;
     const f = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).matches?.('input,select,textarea')) return;
-      if (e.key === 'Escape') facing.set(''); else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); walk.current(e.key === 'ArrowRight' ? 1 : -1); }
+      if (e.key === 'Escape') { facing.set(''); centre(); } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); walk.current(e.key === 'ArrowRight' ? 1 : -1); }
     };
     addEventListener('keydown', f); return () => removeEventListener('keydown', f);
   }, [view]);
 
-  // Dragging turns your head in the middle of the room. In front of a project, a swipe goes to the next one.
-  const hand = useRef({ x: 0, by: 0, was: 0, down: false, moved: false }), bare = (e: React.SyntheticEvent) => view === 'room' && e.target === e.currentTarget;
-  useEffect(() => { hand.current.was = 0; }, [at]);
+  // Dragging looks around, wherever you stand. Pressing a project walks to it.
+  const hand = useRef({ id: -1, x: 0, y: 0, moved: false }), [held, setHeld] = useState(false), live = view === 'room' && mode === 'on';
+  const bare = (e: React.SyntheticEvent) => view === 'room' && (e.target as Element).matches('.mine,.hall'), drop = () => { hand.current.id = -1; setHeld(false); release(); };
   const press = {
-    onPointerDown(e: React.PointerEvent) { if (!bare(e) || e.button) return; hand.current = { ...hand.current, x: e.clientX, by: 0, down: true, moved: false }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* the finger has already gone */ } },
+    onPointerDown(e: React.PointerEvent) { if (!e.isPrimary || !bare(e) || e.button) return; hand.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* the finger has already gone */ } },
     onPointerMove(e: React.PointerEvent) {
       const h = hand.current;
-      if (h.down) { h.by = e.clientX - h.x; if (Math.abs(h.by) > 7) h.moved = true; if (h.moved && !at) turn(h.was + h.by * (e.pointerType === 'mouse' ? 0.0035 : 0.0055)); return; }
+      if (h.id === e.pointerId) {
+        const x = e.clientX - h.x, y = e.clientY - h.y; if (!h.moved && Math.hypot(x, y) < 7) return;
+        if (h.moved) turn(x, y); else { h.moved = true; setHeld(true); setOver(''); } h.x = e.clientX; h.y = e.clientY; return;
+      }
       if (e.pointerType === 'mouse') setOver(bare(e) ? pick(e.clientX, e.clientY) ?? '' : '');
     },
-    onPointerUp(e: React.PointerEvent) { const h = hand.current; if (!h.down) return; h.down = false; if (!h.moved) return; if (!at) h.was = Math.max(-1.9, Math.min(1.9, h.was + h.by * (e.pointerType === 'mouse' ? 0.0035 : 0.0055))); else if (Math.abs(h.by) > 50) step(h.by < 0 ? 1 : -1); },
-    onPointerCancel() { hand.current.down = false; if (!at) turn(hand.current.was); },
+    onPointerUp(e: React.PointerEvent) { if (hand.current.id === e.pointerId) drop(); },
+    onPointerCancel(e: React.PointerEvent) { if (hand.current.id === e.pointerId) drop(); },
     onPointerLeave() { setOver(''); },
     onClick(e: React.MouseEvent) {
       if (!bare(e) || hand.current.moved) return; const id = pick(e.clientX, e.clientY); if (!id) return;
       if (id === 'cat') { tellMuseum(m => m.pet()); play('purr'); } else if (id === at && one) go('plan-' + id); else if (stops.some(s => s.id === id)) facing.set(id);
     },
   };
+  useEffect(() => { if (view !== 'room') { hand.current.id = -1; setHeld(false); centre(); } }, [view]);
   const show = (to: Way) => { setFirst(false); facing.set(''); setOver(''); aside.set(''); way.set(to); };
   const open = (to: 'saved' | 'care') => { setFirst(false); facing.set(''); setOver(''); aside.set(extra === to ? '' : to); };
   useEffect(() => () => { if (route.get().view !== 'plan') aside.set(''); }, []);
@@ -127,14 +132,15 @@ export function Mine() {
   const level = <section className="rank"><Level points={points} />{made.length > 1 && <dl className="records"><div><dt>Finished</dt><dd>{made.length} projects</dd></div><div><dt>Hardest</dt><dd>{made.find(p => p.id === best)!.title}</dd></div><div><dt>First one</dt><dd>{made.at(-1)!.title}</dd></div></dl>}</section>;
   const safe = <><Backup /><div className="fine credits"><Credits /></div></>;
   return (
-    <main className="page mine">
-      <section className={`hall by-${view} ${view === 'room' && at ? 'near' : ''}`} style={{ cursor: view !== 'room' ? undefined : over ? 'pointer' : at ? 'default' : 'grab' }} {...press}>
+    <main className="page mine" data-view={view} style={{ cursor: view !== 'room' ? undefined : held ? 'grabbing' : over ? 'pointer' : live ? 'grab' : 'default' }} {...press}>
+      <section className={`hall by-${view} ${view === 'room' && at ? 'near' : ''}`}>
         <div className="hall-top">
           <button type="button" className="back" onClick={() => (view === 'room' && at ? facing.set('') : !first && extra ? aside.set('') : go('street'))}><PrevIcon /><span>{view === 'room' && at ? 'Whole room' : !first && extra ? 'Museum' : 'Street'}</span></button>
           <div className="hall-name"><h1 tabIndex={-1}>My projects</h1><p>Level {now + 1}, {points} point{points === 1 ? '' : 's'}</p></div>
           <div className="ways" role="group" aria-label="Ways to look">{WAYS.map(([id, name]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => show(id)}>{view === id && <motion.span layoutId="way" className="ember" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}<span>{name}</span></button>)}</div>
         </div>
         {view === 'room' ? <>
+          {live && <LookHint projects={stops.length > 0} />}
           <motion.div key={at || 'all'} className="card" role="status" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ ...quick, delay: at ? 0.35 : 0 }}>
             {one ? <div className="about">
               {one.id === best && <p className="best">Your hardest project</p>}
@@ -148,7 +154,7 @@ export function Mine() {
               : made.length ? null
               : <div className="about small"><h2>Your museum is ready</h2><p>Finish a project and it goes on the first stand.</p><div className="more"><button type="button" className="main" onClick={() => asking.set(true)}>Get ideas</button></div></div>}
           </motion.div>
-          {stops.length > 0 && <Guide stops={stops} at={at} over={over} onGo={id => facing.set(id)} />}
+          {stops.length > 0 && <Guide stops={stops} at={at} over={over} onGo={id => { facing.set(id); centre(); }} />}
         </> : <motion.div key={view} className="hall-view" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={quick}>{view === 'frames' ? <Frames items={made} /> : view === 'carousel' ? <Carousel items={made} /> : view === 'saved' ? <Saved items={todo} /> : <div className="sheet care">{roomy ? <div className="two"><div>{level}</div><div>{safe}</div></div> : <Leaves>{level}{safe}</Leaves>}</div>}</motion.div>}
         <div className="downs"><button type="button" className="down" aria-pressed={view === 'saved'} onClick={() => open('saved')}>Saved for later{todo.length ? ` (${todo.length})` : ''}</button><button type="button" className="down" aria-pressed={view === 'care'} onClick={() => open('care')}>Level and safe copy</button></div>
       </section>

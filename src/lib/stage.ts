@@ -68,8 +68,12 @@ const go = (...to: typeof where) => { const same = where[0] === to[0]; where = t
 export const aim = (a: LodgeSpot, b: LodgeSpot = a, k = 0) => go('lodge', a, b, k);
 export const aimRoom = (id: RoomId, a: RoomSpot) => go(id, a, a, 0);
 export const aimMuseum = (a: MuseumSpot) => go('museum', a, a, 0);
-/** Turns your head in the museum, by this many radians. */
-export const turn = (by: number) => engine?.turn(by);
+/** Turns your head in the museum, by dragging this many pixels. */
+export const turn = (x: number, y: number) => engine?.turn(x, y);
+/** The hand has let go. */
+export const release = () => engine?.release();
+/** Looks straight ahead again. */
+export const centre = () => engine?.centre();
 export const aimSky = (a: SkySpot, b: SkySpot, k: number) => go('sky', a, b, k);
 /** How far to turn towards a building: 0 is the whole street, and 1 is right in front of it. */
 export const aimStreet = (a: StreetSpot, k = 1) => go('street', 'street', a, k);
