@@ -18,7 +18,7 @@ export function Intro() {
   const calm = useReducedMotion(), one = useRef<HTMLElement>(null), two = useRef<HTMLElement>(null);
   const a = useScroll({ target: one, offset: ['start end', 'end start'] }).scrollYProgress, b = useScroll({ target: two, offset: ['start end', 'end end'] }).scrollYProgress;
   const y = useTransform(a, [0.1, 0.9], ['62%', '-58%']), hint = useTransform(useScroll().scrollY, [0, 160], [1, 0]), skip = useTransform(b, [0.55, 0.75], [1, 0]), press = useTransform(skip, v => (v < 0.1 ? 'none' : 'auto'));
-  useEffect(() => { // reloading starts the walk from the beginning
+  useEffect(() => { // a second visit starts from the beginning
     history.scrollRestoration = 'manual'; return () => { history.scrollRestoration = 'auto'; };
   }, []);
   return (

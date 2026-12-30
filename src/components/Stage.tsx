@@ -6,7 +6,7 @@ import { usePhotos } from '../lib/photos';
 import { rankOf } from '../lib/points';
 import { madeOf, shelf, totalOf } from '../lib/shelf';
 import { looking, pointing } from '../lib/places';
-import { aim, aimSky, aimStreet, look as openDoor, models, place, raise, setDark, setDrift, stage, tell } from '../lib/stage';
+import { aim, aimSky, aimStreet, look as openDoor, models, place, raise, setDark, setDrift, setLight, stage, tell } from '../lib/stage';
 import { look } from '../lib/theme';
 import { SKY, TOWN } from '../lib/town';
 import { Room } from './Room';
@@ -53,9 +53,10 @@ export function Stage() {
     return () => { live = false; };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return (
+  return (<>
     <div ref={frame} className={`stage ${view === 'intro' || view === 'street' ? 'open-air' : ''}`} aria-hidden="true">
       {mode === 'flat' ? <>{seen && <Room box={view === 'mine' ? '500 0 700 700' : '0 0 1200 700'} />}<div className={`town ${shown === 'street' ? 'on' : ''}`} dangerouslySetInnerHTML={town} /><div className={`heights ${view === 'intro' ? 'on' : ''}`} dangerouslySetInnerHTML={sky} /></> : <canvas ref={canvas} className={mode} />}
     </div>
+    <div ref={setLight} className="firelight" aria-hidden="true" /></>
   );
 }

@@ -17,7 +17,23 @@ let where: [Place, string, string, number] = ['sky', 'high', 'high', 0];
 const queued: ((l: Lodge) => void)[] = [];
 /** Asks something of the lodge now, or as soon as it has been built. */
 export const tell = (f: (l: Lodge) => void) => { if (lodge) f(lodge); else if (stage.get() !== 'flat') queued.push(f); };
-const go = (...to: typeof where) => { where = to; engine?.go(...to); if (stage.get() === 'flat') place.set(to[0]); };
+
+/** The warm light that fills the screen while you go through the lodge door. It is one plain layer over the page, so it stays smooth while the next place gets ready. */
+let clearAt = 0, light: HTMLElement | null = null;
+export const setLight = (el: HTMLElement | null) => { light = el; };
+export function glow(to: 0 | 1, ms: number) {
+  clearAt = to ? Infinity : performance.now() + ms * 0.9; if (!light) return;
+  light.style.transition = `opacity ${Math.round(ms)}ms ${to ? 'cubic-bezier(.5,0,.8,.6)' : 'cubic-bezier(.4,0,.4,1)'}`; light.style.opacity = String(to);
+}
+/** Waits until that light has cleared. */
+export const cleared = async () => { while (performance.now() < clearAt) await new Promise(ok => setTimeout(ok, Math.min(100, clearAt - performance.now()))); };
+let passing = 0;
+function drawn(to: Place) { // the drawn places, for devices without 3D
+  const was = place.get(); clearTimeout(passing); if (was === to) { if (clearAt === Infinity) glow(0, 400); return; }
+  if (calm.matches || !was || was === 'sky' || to === 'sky') { if (clearAt === Infinity) glow(0, 400); place.set(to); return; }
+  glow(1, 600); passing = window.setTimeout(() => { place.set(to); glow(0, 1200); }, 640);
+}
+const go = (...to: typeof where) => { const same = where[0] === to[0]; where = to; engine?.go(...to); if (stage.get() === 'flat' && !same) drawn(to[0]); };
 export const aim = (a: LodgeSpot, b: LodgeSpot = a, k = 0) => go('lodge', a, b, k);
 export const aimSky = (a: SkySpot, b: SkySpot, k: number) => go('sky', a, b, k);
 /** How far to turn towards a building: 0 is the whole street, and 1 is right in front of it. */
@@ -42,7 +58,7 @@ export function watchTags(f: Tags) {
 }
 
 export async function raise(canvas: HTMLCanvasElement) {
-  const flat = () => { engine?.end(); engine = lodge = null; queued.length = 0; stage.set('flat'); place.set(where[0]); };
+  const flat = () => { engine?.end(); engine = lodge = null; queued.length = 0; stage.set('flat'); place.set(where[0]); glow(0, 400); };
   if (begun) return; begun = true;
   try {
     // Downloads start at once, but the page itself is drawn before any building begins. A slow font is not waited for.
@@ -54,7 +70,7 @@ export async function raise(canvas: HTMLCanvasElement) {
         lodge: async (env, wake) => { const it = await (await import('../three/lodge')).createLodge(env, wake); lodge = it.lodge; queued.splice(0).forEach(f => f(it.lodge)); return it; },
         street: async env => { const [{ createStreet }, { season, rainNow }] = await Promise.all([import('../three/street'), import('./season')]); return createStreet(env, season, rainNow, on => raining.set(on)); },
       },
-      shown: name => place.set(name), lost: flat,
+      shown: name => place.set(name), lost: flat, glow,
     });
     engine = made; made.dark(dark); made.drift(drift); made.tags(tags); made.look(near); made.go(...where); made.open(); stage.set('on');
     // While the intro is being read, the street is built. The first project picture is made ready after that.

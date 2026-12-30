@@ -125,6 +125,7 @@ label.second{display:inline-flex;align-items:center;margin:0;cursor:pointer}:foc
 html{overflow-x:clip}.ideas>.more{margin-top:24px}
 /* the 3D room and everything that floats in front of it */
 .stage{position:fixed;inset:0;height:100lvh;z-index:0;overflow:hidden;background:radial-gradient(60% 50% at 70% 60%,#5a2d12,#120b07 75%)}.stage.open-air,body:has(#root:empty){background:linear-gradient(light-dark(#6fa9d3,#0b1426),light-dark(#e3eef3,#2f4568))}.stage canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity 1.1s}.stage canvas.on{opacity:1}.stage .room{height:100%}
+.firelight{position:fixed;inset:0;height:100lvh;z-index:28;pointer-events:none;opacity:0;background:radial-gradient(90% 80% at 50% 52%,light-dark(#ffeec2,#ffdf9c),light-dark(#ffcf7a,#f6b559) 50%,light-dark(#f4ab4e,#c97a30))}
 #root>main{position:relative;z-index:2}.foot{position:relative;z-index:2}
 .page::before{content:'';position:absolute;z-index:-1;top:-90px;left:50%;width:100vw;translate:-50% 0;height:340px;background:linear-gradient(#120b07b3 30%,transparent);pointer-events:none}.plan .sheet>*+*{margin-top:24px}
 .deep{perspective:900px;width:fit-content;color:#ffefd3;font-size:clamp(46px,7vw,84px);letter-spacing:-.02em;line-height:1}.deep-in{position:relative;display:block;transform-style:preserve-3d;white-space:nowrap}.deep-in span{position:absolute;inset:0}.deep-in .deep-face{position:relative;display:block;background:linear-gradient(#fff6e2,#ffd9a0);background-clip:text;-webkit-text-fill-color:transparent}.deep-in span:first-child{text-shadow:0 .16em .3em #000b}
@@ -176,4 +177,4 @@ dialog{width:min(540px,100% - 24px);max-height:calc(100dvh - 24px);padding:0;bor
 @media(hover:hover) and (min-width:641px){.add button{min-height:34px}}
 .making{display:flex;align-items:center;flex-wrap:wrap;gap:0 8px;margin-bottom:2px;color:var(--soft)}.making b{color:var(--ink)}.making .link{min-height:44px;padding:0 6px;margin:0}
 .top.aloft{background:none;color:light-dark(#173a5c,#f9ecd6);text-shadow:0 0 10px light-dark(#fff,#040a16)}.intro .door h1{font-size:clamp(54px,11vw,150px);letter-spacing:-.045em;color:light-dark(#173a5c,#fff3da);text-shadow:0 .02em 0 light-dark(#0b2038,#b98a4e),0 .04em 0 light-dark(#0b2038,#70491f),0 .12em .3em light-dark(#fffc,#040a16cc)}
-@media(max-width:350px){.tabs .ico svg{display:none}}
+@media(max-width:350px){.tabs .ico{display:none}}

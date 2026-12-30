@@ -102,11 +102,11 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
   if (snowy) { const heap: Copy[] = []; for (let i = 0; i < 46; i++) { const s = i % 2 ? 1 : -1, z = 14 - r() * 23; heap.push({ p: [s * (3.05 + r() * 0.25), 0.12, z], s: [0.3 + r() * 0.3, 0.1 + r() * 0.13, 0.5 + r() * 0.6] }); } many(new T.SphereGeometry(1, 10, 7), m.snow, heap); }
 
   // Through the lodge's open door you see a real picture of its room, taken just before you go in.
-  const beyond = new T.ShaderMaterial({ uniforms: { map: { value: null }, mid: { value: new T.Vector2() }, size: { value: new T.Vector2(1, 1) }, k: { value: 1 }, lit: { value: 0 } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform sampler2D map;uniform vec2 mid,size;uniform float k,lit;varying vec2 v;void main(){vec3 c=mix(vec3(.16,.06,.02),vec3(.95,.5,.2),exp(-dot((v-vec2(.5,.3))*vec2(2.2,2.),(v-vec2(.5,.3))*vec2(2.2,2.))*1.6));if(lit>0.)c=mix(c,texture2D(map,clamp(.5+(gl_FragCoord.xy/size-mid)*k,0.,1.)).rgb,lit);gl_FragColor=vec4(c,1.);}' });
+  // Behind the lodge door there is only firelight. It grows until it fills the screen, and then it clears inside.
+  const beyond = new T.ShaderMaterial({ vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 v;void main(){vec2 d=(v-vec2(.5,.45))*vec2(1.5,1.2);gl_FragColor=vec4(mix(vec3(.86,.47,.17),vec3(1.,.86,.55),exp(-dot(d,d)*4.)),1.);}' });
   // ---- the lodge: an old timber-framed house at the end of the road
   const T0 = 0.62, lodge = group(0, 0.1, -12.4), LW = 6.3;
-  mesh(wall(LW, 3, 0.3, [[0, 0, 1.3, 2.25]]), m.render, 0, 0, 0, lodge); brick(LW, 3, 4.6, m.render, 0, 1.5, -3.7, lodge); for (const s of [-1, 1]) { brick(2.4, 3, 1.2, m.render, s * 1.94, 1.5, -0.9, lodge); brick(2.45, 0.55, 0.14, m.stone, s * 1.93, 0.27, 0.05, lodge); } hall(1.4, 2.7, 1.15, 0, -0.1, lodge); plane(1.4, 2.7, beyond, 0, 1.35, -1.235, lodge); // firelight, until the picture of the room is there
-  brick(LW + 0.5, 2.1, 6.2, m.render, 0, 4.05, -2.85, lodge); brick(LW + 0.6, 0.24, 0.24, m.oak, 0, 3.05, 0.27, lodge);
+  mesh(wall(LW, 3, 0.3, [[0, 0, 1.3, 2.25]]), m.render, 0, 0, 0, lodge); brick(LW, 3, 4.6, m.render, 0, 1.5, -3.7, lodge); for (const s of [-1, 1]) { brick(2.4, 3, 1.2, m.render, s * 1.94, 1.5, -0.9, lodge); brick(2.45, 0.55, 0.14, m.stone, s * 1.93, 0.27, 0.05, lodge); } hall(1.4, 2.7, 1.15, 0, -0.1, lodge); plane(1.4, 2.7, beyond, 0, 1.35, -1.235, lodge); brick(LW + 0.5, 2.1, 6.2, m.render, 0, 4.05, -2.85, lodge); brick(LW + 0.6, 0.24, 0.24, m.oak, 0, 3.05, 0.27, lodge);
   roof(LW + 0.5, 6.2, 3.3, 5.1, m.render, lodge, true, 0.4); (lodge.children.at(-1) as T.Group).position.z += 0.25;
   const beam = (x1: number, y1: number, x2: number, y2: number, z: number, w = 0.17) => { const l = Math.hypot(x2 - x1, y2 - y1), b = brick(w, l, 0.07, m.oak, (x1 + x2) / 2, (y1 + y2) / 2, z, lodge); b.rotation.z = Math.atan2(y2 - y1, x2 - x1) - Math.PI / 2; };
   for (const x of [-3.05, -0.78, 0.78, 3.05]) beam(x, x * x > 1 ? 0.5 : 0, x, 3, 0.03); beam(-3.05, 0.6, -0.78, 0.6, 0.03); beam(3.05, 0.6, 0.78, 0.6, 0.03);
@@ -244,7 +244,7 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
   let shaded = 0; const busy = () => ids.some(id => open[id] !== (pointed === id ? 1 : 0));
   function step(dt: number, time: number, n: number) {
     const still = quiet(); if (n !== night || first) { night = n; first = false; paintAll(); }
-    let stir = false; const lit = beyond.uniforms.lit; if (lit.value) lit.value = Math.min(1, lit.value + dt * 4);
+    let stir = false;
     for (const id of ids) { const to = pointed === id ? 1 : 0; if (open[id] === to) continue; const v = open[id] + (to - open[id]) * (still ? 1 : 1 - Math.exp(-dt * 4.2)); open[id] = Math.abs(to - v) < 0.004 ? to : v; for (const d of doors[id]) d.o.rotation[d.axis] = d.shut + (d.turn - d.shut) * open[id]; stir = true; }
     if (stir) { glowUp(); if (!small && (time - shaded > 0.12 || time < shaded || !busy())) { shaded = time; world.stale = true; } } // shadows are costly, so a moving door redraws them only a few times a second
     if (still) { parting = 0; curtain.set(0, eye); for (const s of smoke) puffAt(s, s.userData.k, 0); (rain.material as T.ShaderMaterial).uniforms.k.value = damp; return; }
@@ -268,7 +268,7 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
     light(n) { if (n !== night || first) { night = n; first = false; paintAll(); } return 1.02 + n * 0.12; },
     look(id) { clearTimeout(shutting); pointed = id; },
     // From the sky you come down through the clouds. From the lodge you come out of its door, which closes behind you.
-    gate: { z: -13.635, y: 1.6, w: 1.4, show(t, now) { beyond.uniforms.map.value = t; beyond.uniforms.lit.value = t ? now || open.lodge < 0.1 ? 1 : 0.01 : 0; }, place(x, y, k, w, h) { beyond.uniforms.mid.value.set(x, y); beyond.uniforms.k.value = k; beyond.uniforms.size.value.set(w, h); } },
+    gate: { z: -13.635, y: 1.6, w: 1.4 },
     hidden: () => parting > 0.4 && !rising,
     way: other => (other === 'sky' ? 'above' : 'door'),
     arrive(from) { clearTimeout(shutting); rising = false; parting = from === 'sky' ? 0.92 : 0; if (from === 'lodge' && !pointed && !quiet()) { pointed = 'lodge'; open.lodge = 0.999; shutting = window.setTimeout(() => { if (pointed === 'lodge') pointed = ''; }, 1500); } },
