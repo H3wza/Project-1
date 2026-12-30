@@ -28,7 +28,7 @@ export function App() {
       <TipProvider>
         <Stage />
         <header className="top">
-          <button type="button" className="brand" onClick={() => go('street')} aria-label={`${NAME}, the street`}>
+          <button type="button" className="brand" onClick={() => go('')} aria-label={`${NAME}, back to the intro`}>
             <svg viewBox="-60 -156 120 160" aria-hidden="true"><path d="M0 0C-46 0-58-34-44-66-36-84-30-92-30-112-14-100-8-84-8-72 0-92 2-118-6-146 26-128 50-88 48-46 47-18 30 0 0 0z" fill="#f08a2c" /><path d="M3 0C-18 0-26-18-18-36-12-48-8-54-8-66 6-58 8-46 8-38 14-50 16-60 14-74 30-58 34-38 32-22 30-8 20 0 3 0z" fill="#ffd27a" /></svg>
             <span>{NAME}</span>
           </button>

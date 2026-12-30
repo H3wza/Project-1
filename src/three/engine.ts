@@ -132,6 +132,7 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
   let fresh: T.FramebufferTexture | null = null, since = 0, span = 300;
   function keep(ms: number) {
     const soft = (k: number) => 1 - k * k * (3 - 2 * k), along = () => Math.min(1, (ms - since) / span);
+    if (stale && fresh && want !== here && !worlds[want]) stale = false; // the picture stays as it is until the next place has been built
     if (stale) {
       stale = false; if (fresh) { lay(fresh, 1); if (old && along() < 1) lay(old, soft(along())); old?.dispose(); old = snap(); fresh.dispose(); }
       const go = want !== here && worlds[want]; if (go) { if (!old) { render(); old = snap(); } enter(want); } span = go ? 700 : 300; since = ms;
