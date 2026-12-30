@@ -6,10 +6,13 @@ import type { Season } from '../lib/season';
 import { bake, glowing, unwrap, type Chart, type Lamp } from './bake';
 import type { Env, Inner, Spot, World } from './engine';
 import { fuse, kit, std, type Copy } from './kit';
-import { carved, dice, fascia, halo, pane, pause, rows, speckle, trodden, wood } from './textures';
+import { carved, dice, fascia, halo, neon, pane, pause, rows, speckle, trodden, wares, wood } from './textures';
 import { clouding, falling, heavens } from './weather';
 
 export type Stop = 'lodge' | 'museum' | 'gift' | 'decor' | 'useful' | 'elec';
+type Shop = Exclude<Stop, 'lodge' | 'museum'>;
+/** The building on the street that leads to each place. */
+const DOORS: Record<Inner, Stop> = { lodge: 'lodge', museum: 'museum', spark: 'elec' };
 export type StreetSpot = 'street' | 'side' | 'above' | Stop;
 const SPOTS: Record<StreetSpot | 'door', Spot> = {
   door: { at: [0, 1.9, -5.4], to: [0, 1.8, -13], fov: 44, wide: [0.5, 0.5], tall: [0.5, 0.45] },
@@ -107,6 +110,8 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
 
   // Behind the lodge door there is only firelight. It grows until it fills the screen, and then it clears inside.
   const beyond = new T.ShaderMaterial({ vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 v;void main(){vec2 d=(v-vec2(.5,.45))*vec2(1.5,1.2);gl_FragColor=vec4(mix(vec3(.86,.47,.17),vec3(1.,.86,.55),exp(-dot(d,d)*4.)),1.);}' });
+  // The Spark Shop glows in a warm blue instead.
+  const electric = new T.ShaderMaterial({ vertexShader: beyond.vertexShader, fragmentShader: 'varying vec2 v;void main(){vec2 d=(v-vec2(.5,.45))*vec2(1.5,1.2);gl_FragColor=vec4(mix(vec3(.10,.42,.66),vec3(.62,.89,1.),exp(-dot(d,d)*4.)),1.);}' });
   // ---- the lodge: an old timber-framed house at the end of the road
   const T0 = 0.62, lodge = group(0, 0.1, -12.4), LW = 6.3;
   mesh(wall(LW, 3, 0.3, [[0, 0, 1.3, 2.25]]), m.render, 0, 0, 0, lodge); brick(LW, 3, 4.6, m.render, 0, 1.5, -3.7, lodge); for (const s of [-1, 1]) { brick(2.4, 3, 1.2, m.render, s * 1.94, 1.5, -0.9, lodge); brick(2.45, 0.55, 0.14, m.stone, s * 1.93, 0.27, 0.05, lodge); } hall(1.4, 2.7, 1.15, 0, -0.1, lodge); plane(1.4, 2.7, beyond, 0, 1.35, -1.235, lodge); brick(LW + 0.5, 2.1, 6.2, m.render, 0, 4.05, -2.85, lodge); brick(LW + 0.6, 0.24, 0.24, m.oak, 0, 3.05, 0.27, lodge);
@@ -121,21 +126,28 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
 
   // ---- both sides of the street. Each side is one straight terrace, turned towards you.
   const side = (s: 1 | -1) => group(s * 3.6, 0.12, -12.3, -s * T0), L = side(-1), R = side(1), SW = 3.45;
-  /** A placeholder: an ordinary shop with a painted front, a name board, and a flat above it. `f` is the side its door is on. */
-  function shop(id: Exclude<Stop, Inner>, text: string, to: T.Object3D, x: number, f: 1 | -1, paint: string, mat: T.Material, floors: number) {
+  /** A shop: an ordinary shop with a painted front, a name board, and a flat above it. `f` is the side its door is on. */
+  function shop(id: Shop, text: string, to: T.Object3D, x: number, f: 1 | -1, paint: string, mat: T.Material, floors: number) {
+    const spark = id === 'elec';
     const g = group(x, 0, 0, 0, to), front = std({ color: paint, roughness: 0.5 }), W1 = SW - 0.03, dx = f * 1.08, wx = -f * 0.5, up = 3.2 + floors * 2.55;
-    mesh(wall(W1, 3.1, 0.25, [[dx, 0, 0.95, 2.2]]), front, 0, 0, 0, g); hall(1, 2.5, 1, dx, -0.15, g); brick(W1, 3.1, 4, mat, 0, 1.55, -3.3, g); brick(W1 - 1.18, 3.1, 1.1, mat, -f * 0.59, 1.55, -0.8, g); brick(0.12, 3.1, 1.1, mat, f * (W1 / 2 - 0.06), 1.55, -0.8, g);
+    mesh(wall(W1, 3.1, 0.25, [[dx, 0, 0.95, 2.2]]), front, 0, 0, 0, g); hall(1, 2.5, 1, dx, -0.15, g); if (spark) plane(1, 2.5, electric, dx, 1.25, -1.13, g); brick(W1, 3.1, 4, mat, 0, 1.55, -3.3, g); brick(W1 - 1.18, 3.1, 1.1, mat, -f * 0.59, 1.55, -0.8, g); brick(0.12, 3.1, 1.1, mat, f * (W1 / 2 - 0.06), 1.55, -0.8, g);
     door(id, 0.92, 2.16, dx, 0.02, -0.1, front, g, f, 1.6, 0.55); plane(0.88, 0.34, m[id], dx, 2.42, 0.02, g); brick(1.02, 0.07, 0.1, m.white, dx, 2.22, 0.03, g);
     plane(1.95, 1.6, m[id], wx, 1.45, 0.02, g); for (const y of [0.62, 2.28]) brick(2.1, 0.1, 0.16, front, wx, y, 0.06, g); for (const k of [-1, 1]) brick(0.1, 1.7, 0.14, front, wx + k * 1, 1.45, 0.05, g); for (const k of [-0.33, 0.33]) brick(0.045, 1.6, 0.07, front, wx + k, 1.45, 0.04, g); brick(1.95, 0.045, 0.07, front, wx, 1.95, 0.04, g); brick(2.2, 0.12, 0.3, m.sill, wx, 0.52, 0.12, g); cap(2.1, 0.07, 0.24, wx, 0.61, 0.13, g);
     for (const k of [-1, 1]) brick(0.16, 3, 0.12, front, k * (W1 / 2 - 0.09), 1.5, 0.05, g);
-    const name = mesh(new T.PlaneGeometry(W1 - 0.4, (W1 - 0.4) * 0.16), std({ map: fascia(text, paint), roughness: 0.6 }), 0, 2.86, 0.13, g); name.castShadow = false; brick(W1 - 0.2, 0.62, 0.12, front, 0, 2.86, 0.06, g); brick(W1 + 0.02, 0.12, 0.3, m.white, 0, 3.22, 0.1, g); cap(W1, 0.09, 0.27, 0, 3.32, 0.11, g);
+    const name = mesh(new T.PlaneGeometry(W1 - 0.4, (W1 - 0.4) * 0.16), std(spark ? { color: '#10181e', roughness: 0.5 } : { map: fascia(text, paint), roughness: 0.6 }), 0, 2.86, 0.13, g); name.castShadow = false; brick(W1 - 0.2, 0.62, 0.12, front, 0, 2.86, 0.06, g); brick(W1 + 0.02, 0.12, 0.3, m.white, 0, 3.22, 0.1, g); cap(W1, 0.09, 0.27, 0, 3.32, 0.11, g);
     brick(W1, up - 3.1, 5.4, mat, 0, 3.1 + (up - 3.1) / 2, -2.75, g); const above = group(0, 0, -0.05, 0, g); for (let i = 0; i < floors; i++) for (const k of [-1, 1]) sash(0.88, 1.45, k * 0.82, 4.55 + i * 2.5, above, i ? m.homes[(floors + (k > 0 ? 1 : 0)) % 4] : m[id], 1);
     roof(W1, 5.4, 2.1, up, mat, g); chimney(-f * (SW / 2 - 0.1), up + 1.8, -2.7, g, mat, 2 + (floors % 2)); if (green) blooms(g, wx, 0.66, 0.16, 1.9, 16);
-    pool(3.4, 2.8, 0, 1.4, '#ffab55', 0.5, g); halos(2.6, '#ffb35c', wx, 1.5, 0.3, g, 0.2); return g;
+    pool(3.4, 2.8, 0, 1.4, '#ffab55', 0.5, g); halos(2.6, '#ffb35c', wx, 1.5, 0.3, g, 0.2); if (spark) electrics(g, wx, up); return g;
+  }
+  /** What makes The Spark Shop different: a neon sign that flickers slowly, gadgets in the window, and an antenna on the roof. */
+  const tubes = new T.MeshBasicMaterial({ map: neon('The Spark Shop'), transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }), display = new T.MeshBasicMaterial({ map: wares(), transparent: true, depthWrite: false }), shimmer: T.SpriteMaterial[] = []; let buzz = 1;
+  function electrics(g: T.Group, wx: number, up: number) {
+    plane(3.1, 0.605, tubes, 0, 2.855, 0.15, g); plane(1.95, 1.6, display, wx, 1.45, 0.028, g); const s = light(3.4, '#3fb0ff', 0, 2.86, 0.5, g, 0.3); s.scale.y = 1.5; shimmer.push(s.material);
+    const top = up + 1.9, z = -2.75; tube(0.022, 0.035, 1.9, m.iron, 0.55, top + 0.7, z, g, 8); for (const [y, w] of [[1.25, 0.95], [1.0, 0.72], [0.75, 0.5]]) { const b = tube(0.013, 0.013, w, m.iron, 0.55, top + y, z, g, 6); b.rotation.z = Math.PI / 2; } mesh(new T.SphereGeometry(0.05, 12, 8), m.lamp, 0.55, top + 1.69, z, g).castShadow = false;
   }
   const petals: Copy[] = [], bloomColours = (season === 'spring' ? ['#f2cf4a', '#f7efdc', '#e88fa0', '#f2cf4a'] : ['#d8453c', '#f4ead7', '#e9a13b', '#c9507a']).map(c => new T.Color(c)), bush: Copy[] = [];
   function blooms(to: T.Object3D, x: number, y: number, z: number, w: number, n: number) { to.updateWorldMatrix(true, false); for (let i = 0; i < n; i++) { const p = to.localToWorld(new T.Vector3(x + (r() - 0.5) * w, y + r() * 0.12, z + (r() - 0.5) * 0.16)), s = 0.05 + r() * 0.04; petals.push({ p: p.toArray(), s: [s, s, s], c: bloomColours[i % 4] }); bush.push({ p: [p.x, p.y - 0.09, p.z], s: [0.1, 0.09, 0.1] }); } }
-  const shops: Record<Exclude<Stop, Inner>, T.Group> = { gift: shop('gift', 'A gift', L, -SW / 2, 1, '#6e2230', m.red, 1), decor: shop('decor', 'Decorative', L, -SW * 1.5, 1, '#27495c', m.buff, 2), useful: shop('useful', 'Useful', R, SW / 2, -1, '#274d40', m.red, 1), elec: shop('elec', 'Electronic', R, SW * 1.5, -1, '#30343a', m.buff, 2) };
+  const shops: Record<Shop, T.Group> = { gift: shop('gift', 'A gift', L, -SW / 2, 1, '#6e2230', m.red, 1), decor: shop('decor', 'Decorative', L, -SW * 1.5, 1, '#27495c', m.buff, 2), useful: shop('useful', 'Useful', R, SW / 2, -1, '#274d40', m.red, 1), elec: shop('elec', 'The Spark Shop', R, SW * 1.5, -1, '#26373f', m.buff, 2) };
   await pause();
 
   // ordinary houses, each with its own front door
@@ -222,7 +234,7 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
   const area = (o: T.Object3D, w: number, low: number, high: number) => { const b = new T.Box3(); for (const x of [-w / 2, w / 2]) for (const z of [0.3, -1.4]) b.expandByPoint(front(o, x, low, z)).expandByPoint(front(o, x, high, z)); return b; };
   const parts: Record<Stop | 'sign', { box: T.Box3; tag: T.Vector3 }> = {
     lodge: { box: area(lodge, 6, 0, 7.5), tag: front(lodge, 0, 3.1, 0.4) }, museum: { box: area(museum, MW, 0, 6), tag: front(museum, 0, 5.1, 0.6) }, sign: { box: new T.Box3(new T.Vector3(4.5, 0, -1.4), new T.Vector3(6.6, 3.1, -0.5)), tag: front(sign, 0.5, 2.8, 0) },
-    ...Object.fromEntries(Object.entries(shops).map(([id, g]) => [id, { box: area(g, SW, 0, 6), tag: front(g, 0, 3.75, 0.5) }])) as Record<Exclude<Stop, Inner>, { box: T.Box3; tag: T.Vector3 }>,
+    ...Object.fromEntries(Object.entries(shops).map(([id, g]) => [id, { box: area(g, SW, 0, 6), tag: front(g, 0, 3.75, 0.5) }])) as Record<Shop, { box: T.Box3; tag: T.Vector3 }>,
   };
   const moving = [...Object.values(doors).flat().map(d => d.o), cat, robin]; const charts: Chart[] = [], views = [SPOTS.street.at, SPOTS.street.tallAt!, SPOTS.above.at, SPOTS.door.at, SPOTS.gift.at, SPOTS.decor.at, SPOTS.useful.at, SPOTS.elec.at, SPOTS.side.at, SPOTS.side.tallAt!, SPOTS.museum.at, [0, 1.6, -12.7]].map(p => new T.Vector3(...p as [number, number, number]));
   fuse(root, moving, (part, place, split) => unwrap(part, place, split, charts, views), zone); moving.forEach(o => fuse(o, o === cat ? [tail] : [])); fuse(tail);
@@ -246,7 +258,7 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
   const lantern = new T.PointLight('#ffb866', 0, 6, 1.5); if (!small) scene.add(lantern); // follows the mouse
   // Nearly everything here stands still, so its light is worked out once. Only what is wet or made of glass still needs live light.
   root.updateMatrixWorld(true);
-  const held: Lamp[] = [...stops.map(id => ({ at: lamps[id].position, power: full[id], reach: lamps[id].distance })), { at: near.position, power: 14, reach: 11 }], solid: T.Mesh[] = [], loose: T.Mesh[] = [];
+  const held: Lamp[] = [...stops.map(id => ({ at: lamps[id].position, power: full[id], reach: lamps[id].distance })), { at: near.position, power: 14, reach: 11 }, { at: front(shops.elec, 0, 2.7, 1), power: 4.5, reach: 6, cool: true }], solid: T.Mesh[] = [], loose: T.Mesh[] = [];
   root.traverse(o => { const x = o as T.Mesh, mat = x.material as T.MeshStandardMaterial; if (!x.isMesh || !mat.isMeshStandardMaterial || mat.transparent) return; (x.geometry.attributes.uv1 ? solid : loose).push(x); });
   const kept = await bake(gl, root, solid, charts, sun, held, small ? 1536 : 2048, small ? 24 : 40).catch(() => null), painted = glowing(kept, sun, held);
   if (kept) { const swap = new Map<string, T.Material>(); for (const [list, flat] of [[solid, true], [loose, false]] as const) for (const x of list) { const from = x.material as T.MeshStandardMaterial, key = from.uuid + flat; if (!swap.has(key)) swap.set(key, painted.plain(from, flat, !small, !snowy && (from === m.road || from === m.path))); if (from.flatShading) x.geometry.computeVertexNormals(); x.material = swap.get(key)!; } sun.castShadow = false; }
@@ -274,8 +286,10 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
   /** Windows, lamps and pools of light. A building that is pointed at gets brighter. */
   function glowUp() {
     const up = (id: Stop) => 1 + open[id] * 0.55, dim = 0.12 + 0.88 * night; for (const id of ids) lamps[id].intensity = full[id] * dim * (1 + open[id] * 0.9); near.intensity = 14 * night; painted.u.lampC.value.set('#ffaa5c').multiplyScalar(dim); const hot = stops.reduce((a, b) => (open[b] > open[a] ? b : a)), p = lamps[hot].position; painted.u.hot.value.set(p.x, p.y, p.z, open[hot] * 0.9);
-    m.homes.forEach((x, i) => warmth(x, homes[i])); for (const id of ids) warmth(m[id], up(id)); warmth(m.dim, 0.5); m.hall.color.set('#ffb768').multiplyScalar(0.55 + 0.35 * night); for (const [g, k] of pools) g.opacity = k * dim;
+    m.homes.forEach((x, i) => warmth(x, homes[i])); for (const id of ids) warmth(m[id], up(id)); warmth(m.dim, 0.5); m.hall.color.set('#ffb768').multiplyScalar(0.55 + 0.35 * night); for (const [g, k] of pools) g.opacity = k * dim; hum(buzz);
   }
+  /** The neon sign: how bright it is right now, from 0 to 1. */
+  function hum(k: number) { buzz = k; const dim = 0.6 + 0.4 * night; tubes.color.setScalar((0.35 + 0.65 * k) * dim); for (const s of shimmer) s.opacity = 0.3 * k * (0.1 + 0.9 * night); display.color.setScalar(0.5 + 0.55 * night + open.elec * 0.25); painted.u.coolC.value.set('#4fb8f5').multiplyScalar(k * (0.05 + 0.95 * night)); }
   const ray = new T.Vector3(), ground = new T.Plane(new T.Vector3(0, 1, 0), -0.6), hit = new T.Vector3(), line = new T.Ray();
   /** Snow, petals, leaves and rain. */
   function move(time: number) {
@@ -296,6 +310,8 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
     if (damp !== downpour) { damp += Math.sign(downpour - damp) * Math.min(Math.abs(downpour - damp), dt / (downpour ? 7 : 16)); dayAir += dt; if (dayAir > 0.1 || damp === downpour) { dayAir = 0; paintAll(); } }
     move(time); dome.turn(time); const real = Math.min(0.25, Math.max(0, time - beat)); beat = time; parting = rising ? Math.min(1, parting + real / 0.95) : Math.max(0, parting - real / 1.9); curtain.set(parting, eye);
     for (const s of smoke) { s.userData.k = (s.userData.k + dt / 9) % 1; puffAt(s, s.userData.k, time); }
+    // the sign breathes slowly, and every few seconds it dips for a moment
+    { const dip = Math.sin(time * 0.37) * Math.sin(time * 0.91 + 1) > 0.72 ? 0.22 * (0.5 + 0.5 * Math.sin(time * 9)) : 0; hum(0.93 + 0.07 * Math.sin(time * 1.1) - dip); }
     // someone turns a light on or off
     flip -= dt; if (flip < 0) { flip = 5 + Math.random() * 9; const i = Math.floor(Math.random() * 4); homesTo[i] = homesTo[i] > 0.5 ? 0.12 : 1; } homes.forEach((v, i) => { if (Math.abs(v - homesTo[i]) > 0.01) { homes[i] = v + (homesTo[i] - v) * Math.min(1, dt * 5); stir = true; } }); if (stir) glowUp();
     tail.rotation.y = Math.sin(time * 1.3) * 0.22; cat.scale.y = 1 + Math.sin(time * 1.9) * 0.012; shake = pointed === 'elec' ? Math.min(1, shake + dt * 3) : Math.max(0, shake - dt * 3); cat.rotation.y = -0.35 + shake * 0.9 + Math.sin(time * 0.23) * 0.12;
@@ -311,11 +327,11 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
     light(n) { if (n !== night || first) { night = n; first = false; paintAll(); } return 1.02 + n * 0.12; },
     look(id) { clearTimeout(shutting); pointed = id; },
     // From the sky you come down through the clouds. From a building you come out of its door, which closes behind you.
-    gates: { lodge: { at: [0, 1.6, -13.635], turn: 0, w: 1.4 }, museum: { at: front(museum, 0, 1.75, -1.3).toArray(), turn: SIDE, w: 1.7, side: true } },
+    gates: { lodge: { at: [0, 1.6, -13.635], turn: 0, w: 1.4 }, museum: { at: front(museum, 0, 1.75, -1.3).toArray(), turn: SIDE, w: 1.7, side: true }, spark: { at: front(shops.elec, -1.08, 1.3, -1.13).toArray(), turn: -T0, w: 1 } },
     hidden: () => parting > 0.4 && !rising,
     way: other => (other === 'sky' ? 'above' : 'door'),
-    arrive(from) { clearTimeout(shutting); rising = false; parting = from === 'sky' ? 0.92 : 0; if ((from === 'lodge' || from === 'museum') && !pointed && !quiet()) { pointed = from; open[from] = 0.999; shutting = window.setTimeout(() => { if (pointed === from) pointed = ''; }, 1500); } },
-    leave(to) { clearTimeout(shutting); if (to === 'lodge' || to === 'museum') pointed = to; rising = to === 'sky'; },
+    arrive(from) { clearTimeout(shutting); rising = false; parting = from === 'sky' ? 0.92 : 0; const id = from && from !== 'sky' && from !== 'street' ? DOORS[from] : ''; if (id && !pointed && !quiet()) { pointed = id; open[id] = 0.999; shutting = window.setTimeout(() => { if (pointed === id) pointed = ''; }, 1500); } },
+    leave(to) { clearTimeout(shutting); if (to !== 'sky' && to !== 'street') pointed = DOORS[to]; rising = to === 'sky'; },
   };
   return world;
 }

@@ -2,10 +2,10 @@
 import * as T from 'three';
 import { pause } from './textures';
 
-export type Place = 'sky' | 'street' | 'lodge' | 'museum';
+export type Place = 'sky' | 'street' | 'lodge' | 'museum' | 'spark';
 /** The places you go into through a door on the street. */
-export type Inner = 'lodge' | 'museum';
-const inner = (p: Place): p is Inner => p === 'lodge' || p === 'museum';
+export type Inner = 'lodge' | 'museum' | 'spark';
+const inner = (p: Place): p is Inner => p === 'lodge' || p === 'museum' || p === 'spark';
 /** Where the camera stands, what it looks at, and where on the screen that thing should appear: [x, y] on wide screens, then on tall ones. */
 export interface Spot { at: number[]; to: number[]; fov: number; wide: number[]; tall: number[]; /** Where it stands on tall screens, if that differs. */ tallAt?: number[] }
 export interface Env {
@@ -57,8 +57,8 @@ export interface Hooks {
   build: Record<Place, (env: Env, wake: () => void) => Promise<World>>;
   shown(place: Place): void;
   lost(): void;
-  /** Fills the screen with warm light (1) or clears it again (0), in this many milliseconds. */
-  glow(to: 0 | 1, ms: number): void;
+  /** Fills the screen with light (1) or clears it again (0), in this many milliseconds. Each building has its own colour of light. */
+  glow(to: 0 | 1, ms: number, of?: Place): void;
 }
 export type Engine = Awaited<ReturnType<typeof createEngine>>;
 
@@ -161,7 +161,7 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
   function stroll(k: Walk['k'], door: Inner, from: Pose, b: Pose) { const far = from.at.distanceTo(b.at), out = k === 'up' || k === 'away', long = out ? 1.1 + far * 0.035 : Math.max(0.5, Math.min(1.7, 2 * far / PACE)); walk = { k, door, u: 0, long, from, push: Math.min(2.5, PACE * long / Math.max(0.1, far)) }; }
   function halt() { if (!walk) return; walk = null; loose = 1; gain = 0.3; }
   /** Fills the screen with light, or clears it. `bright` is when it is full. */
-  const shine = (ms: number, long: number) => { if (!bright) { bright = ms + long + 60; hooks.glow(1, long); } }, clear = (long: number) => { lift = 0; if (bright) { bright = 0; hooks.glow(0, long); } };
+  const shine = (ms: number, long: number) => { if (!bright) { bright = ms + long + 60; hooks.glow(1, long, inner(want) ? want : here); } }, clear = (long: number) => { lift = 0; if (bright) { bright = 0; hooks.glow(0, long); } };
   const indoors = () => here !== want && (inner(here) || here === 'street') && (inner(want) || want === 'street');
   /** Decides on walks in and out of the buildings, and from one to the other. Returns true while one of them is in charge. */
   function doorway(dt: number, ms: number) {

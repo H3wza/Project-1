@@ -1,9 +1,10 @@
 // The current answers and ideas, and the work of getting new ones. It carries on while the person moves between pages.
-import { TIMES, WANTS } from '../../shared/words';
+import { SOLDER, TIMES, WANTS } from '../../shared/words';
 import type { AiError, Answers, Idea, Nudge } from '../../shared/types';
 import { AskError, findClaude, inClaude } from './ai';
 import { cleanArt } from './art';
 import { cleanIdea, objectsIn } from './parse';
+import { den, denOf } from './places';
 import { shelf } from './shelf';
 import { play } from './sound';
 import { createStore, disk } from './store';
@@ -11,7 +12,7 @@ import { createStore, disk } from './store';
 const text = (v: unknown) => (typeof v === 'string' ? v.slice(0, 300) : '');
 function savedAnswers(): Answers {
   const a = disk.get<Partial<Answers>>('answers', {});
-  return { want: a.want && a.want in WANTS ? a.want : 'any', time: a.time && a.time in TIMES ? a.time : 2, stuff: text(a.stuff), about: text(a.about) };
+  return { want: a.want && a.want in WANTS ? a.want : 'any', time: a.time && a.time in TIMES ? a.time : 2, stuff: text(a.stuff), about: text(a.about), solder: a.solder && a.solder in SOLDER ? a.solder : 1 };
 }
 
 interface Session {
@@ -31,11 +32,12 @@ export const session = createStore<Session>({
   answers: savedAnswers(), ideas: disk.get<Idea[]>('ideas', []), live: null,
   waiting: 0, since: 0, writing: false, note: '', canRetry: false, drawing: [],
 });
+den.set(denOf(session.get().answers.want));
 const { get, patch } = { get: session.get, patch: session.patch.bind(session) };
 
 export function setAnswers(part: Partial<Answers>) {
   const answers = { ...get().answers, ...part };
-  patch({ answers }); disk.set('answers', answers);
+  patch({ answers }); disk.set('answers', answers); den.set(denOf(answers.want));
 }
 function setIdeas(ideas: Idea[]) { patch({ ideas }); disk.set('ideas', ideas.slice(-12)); }
 

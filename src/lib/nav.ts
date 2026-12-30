@@ -1,5 +1,6 @@
 // Moving between pages. The address holds the page (#ideas, #plan-abc). No page name means the intro.
 import { flushSync } from 'react-dom';
+import { den } from './places';
 import { cleared, glow, place } from './stage';
 import { createStore, disk } from './store';
 
@@ -34,7 +35,7 @@ const fade = (el: Element | null, to: 'in' | 'out', ms = 300) => el?.animate(to 
 /** Waits until this place is on the screen, but never for more than 8 seconds. */
 const reached = (name: string) => new Promise<void>(ok => { const done = () => { off(); clearTimeout(late); ok(); }, off = place.follow(() => { if (place.get() === name) done(); }), late = setTimeout(done, 8000); if (place.get() === name) done(); });
 /** The place that belongs to a page. A project that was opened in the museum stays there. */
-export const spot = (r: Route) => (r.view === 'intro' ? 'sky' : r.view === 'street' ? 'street' : r.view === 'mine' || (r.view === 'plan' && r.from === 'mine') ? 'museum' : 'lodge');
+export const spot = (r: Route) => (r.view === 'intro' ? 'sky' : r.view === 'street' ? 'street' : r.view === 'mine' || (r.view === 'plan' && r.from === 'mine') ? 'museum' : den.get());
 let turn = 0;
 /** Keeps the page hidden until its place is on the screen, and then lets it come in slowly, after the light in the doorway has cleared. False when a newer press has taken over. */
 async function arrive(mine: number, at: string, door: boolean) {

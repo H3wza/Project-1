@@ -8,6 +8,7 @@ import { cleanIdea, objectsIn } from '../src/lib/parse';
 import { hardest, onShow, ROOM, started, WALK } from '../src/lib/museum';
 import { pointsFor, rankOf, RANKS } from '../src/lib/points';
 import { safetyOf } from '../src/lib/safety';
+import { electronic, partsOf, robotLine } from '../src/lib/robot';
 import examples from '../src/lib/examples.json';
 
 const q: Answers = { want: 'any', time: 2, stuff: '', about: '' };
@@ -115,4 +116,23 @@ describe('the museum', () => {
     expect(hardest([made(3, 2, 75), made(2, 3, 40), made(1, 3, 240)])).toBe('1');
   });
   it('puts only started projects on the workbench', () => { expect(started([{ id: 'a', ticks: [] }, { id: 'b', ticks: [0] }] as never).map(p => p.id)).toEqual(['b']); });
+});
+
+describe('The Spark Shop', () => {
+  const thing = { title: 'Shelf', pitch: 'It holds jars.', gather: ['1 plank'], buy: [] as string[], tools: ['Saw'] };
+  it('knows which finished projects are electronics', () => {
+    for (const e of examples as unknown as (typeof thing & { id: string; want: string })[]) if (e.want === 'elec') expect(electronic(e), e.id).toBe(true);
+    expect(electronic(thing)).toBe(false);
+    expect(electronic({ ...thing, pitch: 'A path that led you home.' })).toBe(false);
+    expect(electronic({ ...thing, buy: ['2 LEDs'] })).toBe(true);
+    expect(partsOf(Array(9).fill({ ...thing, buy: ['1 small motor'] }))).toBe(5);
+    expect(robotLine(5)).toContain('awake');
+  });
+  it('never suggests soldering to someone who has not done it', () => {
+    const elec = { ...q, want: 'elec' } as Answers;
+    for (let i = 0; i < 20; i++) expect(pickExamples({ ...elec, solder: 1 }, [], '').some(x => x.tools.some(t => /solder/i.test(t)))).toBe(false);
+    const ask = (solder?: number) => promptFor(checkTask({ task: 'ideas', answers: { ...elec, solder } })!);
+    expect(ask()).toContain('NEVER used a soldering iron'); expect(ask(9)).toContain('NEVER'); expect(ask(3)).not.toContain('NEVER used'); expect(ask(3)).toContain('eye protection');
+    expect(promptFor(checkTask({ task: 'ideas', answers: { ...q, solder: 1 } })!)).not.toContain('NEVER used');
+  });
 });

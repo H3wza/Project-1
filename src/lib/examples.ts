@@ -13,6 +13,7 @@ export function pickExamples(q: Answers, seen: string[], nudge: Nudge): Idea[] {
   };
   return ALL.filter(i => !seen.includes(i.id))
     .filter(i => q.want === 'any' || (q.want === 'gift' ? i.gift : i.want === q.want))
+    .filter(i => q.want !== 'elec' || (q.solder ?? 1) > 1 || !i.tools.some(t => /solder/i.test(t)))
     .filter(i => (nudge === 'easier' ? i.level === 1 : nudge === 'cheaper' ? i.cost === 0 : true))
     .map(i => [score(i), i] as const).sort((a, b) => b[0] - a[0]).slice(0, 3).map(x => x[1]);
 }

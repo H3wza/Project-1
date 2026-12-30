@@ -17,6 +17,7 @@ export const KINDS: Record<Kind, { label: string; hint: string }> = {
   paper: { label: 'Paper and desk', hint: 'covers cards, notebooks and desk things' },
 };
 export const TIMES: Record<Size, string> = { 1: 'An afternoon', 2: 'A weekend', 3: 'A few weeks' };
+export const SOLDER: Record<Size, string> = { 1: 'No', 2: 'A little', 3: 'Yes' };
 export const LEVELS: Record<Size, string> = { 1: 'Easy', 2: 'Medium', 3: 'Advanced' };
 export const COSTS = ['Free', 'Low cost', 'Medium cost', 'Higher cost'] as const;
 export const COMMON = ['Cardboard', 'Glass jars', 'Old clothes', 'Wood scraps', 'Plastic bottles'];

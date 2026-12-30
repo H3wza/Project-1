@@ -3,7 +3,7 @@ export type Kind = 'useful' | 'storage' | 'decor' | 'art' | 'light' | 'gadget' |
 export type Size = 1 | 2 | 3;
 export type Nudge = '' | 'easier' | 'cheaper';
 
-export interface Answers { want: Want; time: Size; stuff: string; about: string }
+export interface Answers { want: Want; time: Size; stuff: string; about: string; /** Have they used a soldering iron? Only asked for electronics. */ solder?: Size }
 
 /** One step. `warn` repeats a danger right where it happens. */
 export interface Step { when: string; do: string; warn?: string }

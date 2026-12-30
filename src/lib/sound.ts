@@ -1,13 +1,14 @@
 // Quiet sounds, all made in code: the fire, soft wooden clicks, and the moment a project is finished.
 import { fireLoop } from './noise';
 import { route } from './nav';
-import { place as where, raining } from './stage';
+import { den } from './places';
+import { heard, place as where, raining } from './stage';
 import { createStore, disk } from './store';
 
 export const sound = createStore<boolean>(disk.get('sound', true));
 type Name = 'tap' | 'tick' | 'idea' | 'roar' | 'count' | 'land' | 'dive' | 'purr';
 
-let ctx: AudioContext | null = null, all: GainNode, hearth: GainNode, wet: GainNode, wind: GainNode, air: BiquadFilterNode, hush: AudioBuffer, rest = 0;
+let ctx: AudioContext | null = null, all: GainNode, hearth: GainNode, wet: GainNode, wind: GainNode, shop: GainNode, air: BiquadFilterNode, hush: AudioBuffer, rest = 0;
 
 /** How close the fire is on each page. Out on the street you barely hear it, and up in the sky not at all. */
 const NEAR = { intro: [0, 400], street: [0.07, 700], start: [0.5, 7000], mine: [0.03, 700], ideas: [0.24, 1900], plan: [0.17, 1500] } as const;
@@ -24,13 +25,36 @@ function build() {
   hush = ctx.createBuffer(1, rate * 2, rate); const h = hush.getChannelData(0); for (let i = 0; i < h.length; i++) h[i] = Math.random() * 2 - 1;
   wet = ctx.createGain(); wet.gain.value = 0; const drops = ctx.createBufferSource(), soft = ctx.createBiquadFilter(), low = ctx.createBiquadFilter(); drops.buffer = hush; drops.loop = true; soft.type = 'lowpass'; soft.frequency.value = 2600; low.type = 'highpass'; low.frequency.value = 500; drops.connect(soft).connect(low).connect(wet).connect(all); drops.start();
   wind = ctx.createGain(); wind.gain.value = 0; const gust = ctx.createBufferSource(), dull = ctx.createBiquadFilter(); gust.buffer = hush; gust.loop = true; dull.type = 'lowpass'; dull.frequency.value = 320; gust.connect(dull).connect(wind).connect(all); gust.start();
+  // The Spark Shop has a very quiet electric hum instead of a fire.
+  shop = ctx.createGain(); shop.gain.value = 0; const dim = ctx.createBiquadFilter(); dim.type = 'lowpass'; dim.frequency.value = 260; dim.connect(shop).connect(all);
+  for (const [hz, size] of [[60, 0.5], [120.4, 0.32], [180.9, 0.1]]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = hz; g.gain.value = size; o.connect(g).connect(dim); o.start(); }
   place(0.01);
 }
 function place(ease = 0.6) {
-  if (!ctx) return; const r = route.get(), [loud, clear] = NEAR[r.view === 'plan' && r.from === 'mine' ? 'mine' : r.view], t = ctx.currentTime;
-  hearth.gain.setTargetAtTime(loud, t, ease); air.frequency.setTargetAtTime(clear, t, ease);
+  if (!ctx) return; const r = route.get(), [loud, clear] = NEAR[r.view === 'plan' && r.from === 'mine' ? 'mine' : r.view], t = ctx.currentTime, spark = where.get() === 'spark' || (where.get() !== 'street' && den.get() === 'spark' && r.view !== 'intro' && r.view !== 'street' && r.view !== 'mine');
+  hearth.gain.setTargetAtTime(spark ? 0 : loud, t, ease); shop.gain.setTargetAtTime(where.get() === 'spark' ? (r.view === 'start' ? 0.05 : 0.025) : 0, t, Math.max(ease, 0.8)); chatter(); air.frequency.setTargetAtTime(clear, t, ease);
   wind.gain.setTargetAtTime(route.get().view === 'intro' ? 0.11 : 0, t, Math.max(ease, 0.9)); // a soft breeze among the clouds
   wet.gain.setTargetAtTime(raining.get() && where.get() === 'street' ? 0.1 : 0, t, Math.max(ease, 0.9)); // soft rain, only outside
+}
+/** Now and then something in the shop gives a small beep. */
+let soon = 0; const chatter = () => { clearTimeout(soon); if (where.get() === 'spark') soon = window.setTimeout(() => { if (sound.get() && ctx && !document.hidden) blip(1, 0.012); chatter(); }, 9000 + Math.random() * 12000); };
+/** A few short, soft notes, like a small machine that is thinking. */
+function blip(n: number, size: number, up = 0) { const base = 880 * 2 ** (Math.floor(Math.random() * 5) / 12); for (let i = 0; i < n; i++) { const hz = base * 2 ** ((up ? i * up : Math.floor(Math.random() * 7)) / 12); note(hz, hz * 1.01, size, 0.11, i * 0.1); } }
+/** A small electric motor: it speeds up, runs, and slows down again. */
+function whir(len: number, hz: number, size: number) {
+  const t = ctx!.currentTime, o = ctx!.createOscillator(), p = ctx!.createOscillator(), f = ctx!.createBiquadFilter(), g = ctx!.createGain(), end = t + len; o.type = 'sawtooth'; p.type = 'triangle'; f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.value = hz * 3.2;
+  for (const [x, k] of [[o, 1], [p, 2.02]] as const) { x.frequency.setValueAtTime(hz * k * 0.55, t); x.frequency.linearRampToValueAtTime(hz * k, t + Math.min(0.4, len * 0.3)); x.frequency.setValueAtTime(hz * k, end - Math.min(0.4, len * 0.35)); x.frequency.linearRampToValueAtTime(hz * k * 0.6, end); x.connect(f); x.start(t); x.stop(end + 0.05); }
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(size, t + Math.min(0.15, len * 0.3)); g.gain.setValueAtTime(size, end - Math.min(0.3, len * 0.4)); g.gain.linearRampToValueAtTime(0, end); f.connect(g).connect(all);
+}
+function robots() {
+  const now = heard.get(); if (!now || !sound.get() || !ctx || ctx.state !== 'running' || document.hidden || where.get() !== 'spark') return; const [what, time = 1] = now;
+  if (what === 'roll') whir(Math.min(8, time), 210, 0.045);
+  if (what === 'turn') whir(0.4, 170, 0.03);
+  if (what === 'beep') blip(2, 0.028);
+  if (what === 'happy') { blip(4, 0.04, 4); whir(0.55, 300, 0.04); }
+  if (what === 'build') { whir(0.75, 130, 0.06); note(210, 90, 0.16, 0.12, 0.72); brush(2200, 0.05, 0.002, 0.05, 0.74); }
+  if (what === 'awake') blip(6, 0.045, 3);
+  if (what === 'lamp') { note(1400, 700, 0.05, 0.03); brush(2600, 0.05, 0.001, 0.02); }
 }
 /** Sound may only begin after a press, so this runs on every press until it has. */
 function wake() {
@@ -79,5 +103,5 @@ export function startSound() {
   }, true);
   document.addEventListener('visibilitychange', () => { if (document.hidden) sleep(0.05); else if (ctx) wake(); });
   addEventListener('pagehide', () => sleep(0.01));
-  route.follow(() => place()); where.follow(() => place()); raining.follow(() => place());
+  route.follow(() => place()); where.follow(() => place()); raining.follow(() => place()); den.follow(() => place()); heard.follow(robots);
 }

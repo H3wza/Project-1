@@ -139,6 +139,25 @@ export function fascia(text: string, colour: string) {
   return finish(c, true);
 }
 
+/** The neon sign of The Spark Shop: thin glowing letters on nothing, so it can be laid over the dark board. */
+export function neon(text: string) {
+  const [c, g] = sheet(1024, 200); g.clearRect(0, 0, 1024, 200); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.font = '600 100px "Familjen Grotesk", sans-serif';
+  g.shadowColor = '#38b6ff'; g.strokeStyle = '#4cbcff'; for (const [blur, w, a] of [[46, 9, 0.5], [22, 8, 0.75], [8, 7, 1]]) { g.shadowBlur = blur; g.lineWidth = w; g.globalAlpha = a; g.strokeText(text, 512, 104); }
+  g.shadowBlur = 0; g.globalAlpha = 1; g.lineWidth = 3; g.strokeStyle = '#e4f7ff'; g.strokeText(text, 512, 104); return finish(c, true);
+}
+
+/** What stands in the window of The Spark Shop: a small robot, a wave on a screen, two old bulbs and a coil. */
+export function wares() {
+  const [c, g] = sheet(512, 420); g.clearRect(0, 0, 512, 420); const box = (x: number, y: number, w: number, h: number, r: number, f: string) => { g.fillStyle = f; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); }, dot = (x: number, y: number, r: number, f: string) => { g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  const glowAt = (x: number, y: number, r: number, f: string) => { const s = g.createRadialGradient(x, y, 0, x, y, r); s.addColorStop(0, f); s.addColorStop(1, f.slice(0, 7) + '00'); g.fillStyle = s; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  box(0, 0, 512, 420, 0, '#17323ccc'); glowAt(256, 210, 330, '#2f8fb888'); box(0, 372, 512, 48, 0, '#5b3a24');
+  g.save(); g.translate(-134, 0);
+  glowAt(256, 200, 130, '#7fd8ffaa'); box(212, 232, 88, 140, 40, '#efe9dd'); box(192, 130, 128, 90, 40, '#efe9dd'); box(208, 150, 96, 50, 24, '#10171b'); dot(236, 175, 9, '#a9ecff'); dot(276, 175, 9, '#a9ecff'); dot(256, 290, 13, '#8fe6ff'); box(253, 96, 6, 36, 3, '#c99a4b'); dot(256, 94, 9, '#ffb84f'); box(176, 250, 24, 74, 12, '#d9d2c4'); box(312, 250, 24, 74, 12, '#d9d2c4');
+  g.restore(); g.save(); g.translate(192, 0);
+  box(28, 262, 122, 110, 14, '#e9dfca'); box(42, 278, 94, 64, 8, '#0d2a2e'); g.strokeStyle = '#8bffd0'; g.lineWidth = 5; g.beginPath(); for (let i = 0; i <= 40; i++) g.lineTo(48 + i * 2.05, 310 + Math.sin(i * 0.45) * 17); g.stroke(); g.restore();
+  for (const x of [398, 462]) { glowAt(x, 288, 62, '#ffc46bcc'); dot(x, 288, 25, '#ffe0a0'); box(x - 13, 312, 26, 60, 5, '#7a4a2a'); } return finish(c, true);
+}
+
 /** A carved wooden sign. */
 export function sign(text: string) {
   const [c, g] = sheet(1024, 320), w = wood(77, '#7a4a26', '#3a1d0c').map.image as HTMLCanvasElement;
