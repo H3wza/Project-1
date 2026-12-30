@@ -15,11 +15,12 @@ import { Ideas } from './pages/Ideas';
 import { Intro } from './pages/Intro';
 import { Mine } from './pages/Mine';
 import { Plan } from './pages/Plan';
+import { Saved } from './pages/Saved';
 import { Start } from './pages/Start';
 import { Street } from './pages/Street';
 
-const PAGES = { intro: Intro, street: Street, start: Start, ideas: Ideas, mine: Mine, plan: Plan };
-const TITLES = { intro: '', street: 'The street', start: '', ideas: 'Your ideas', mine: 'My projects', plan: 'How to make it' };
+const PAGES = { intro: Intro, street: Street, start: Start, ideas: Ideas, saved: Saved, mine: Mine, plan: Plan };
+const TITLES = { intro: '', street: 'The street', start: '', ideas: 'Your ideas', saved: 'Saved ideas', mine: 'My projects', plan: 'How to make it' };
 
 export function App() {
   const { view, id } = route.use(), Page = PAGES[view];
