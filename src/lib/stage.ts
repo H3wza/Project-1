@@ -19,6 +19,8 @@ export const stage = createStore<'wait' | 'on' | 'flat'>('wait');
 export const attempt = createStore(0);
 /** The place on screen. It changes a moment after the page does, because the camera flies there. */
 export const place = createStore<Place | ''>('');
+/** The place whose colours you see. It changes a little earlier, while the light of the door still fills the screen. */
+export const around = createStore<Place | ''>(''); place.follow(() => around.set(place.get()));
 
 let spare = 1, engine: Engine | null = null, lodge: Lodge | null = null, museum: Museum | null = null, spark: Spark | null = null, dark = true, drift = 0, near = '', begun = false;
 let where: [Place, string, string, number] = ['sky', 'high', 'high', 0];
@@ -57,7 +59,7 @@ let passing = 0;
 function drawn(to: Place) { // the drawn places, for devices without 3D
   const was = place.get(); clearTimeout(passing); if (was === to) { aside.set(false); if (clearAt === Infinity) glow(0, 400); return; }
   if (calm.matches || !was || was === 'sky' || to === 'sky') { if (clearAt === Infinity) glow(0, 400); place.set(to); return; }
-  const enter = () => { glow(1, 600, to === 'street' ? was : to); passing = window.setTimeout(() => { place.set(to); glow(0, 1200); }, 640); };
+  const enter = () => { glow(1, 600, to === 'street' ? was : to); passing = window.setTimeout(() => { place.set(to); glow(0, 1200); }, 740); };
   if (to === 'museum' && was === 'street' && !aside.get()) { aside.set(true); passing = window.setTimeout(enter, 900); } else enter(); // the drawing slides round to the museum first
 }
 const go = (...to: typeof where) => { const same = where[0] === to[0]; where = to; engine?.go(...to); if (stage.get() === 'flat' && !same) drawn(to[0]); };
@@ -118,6 +120,7 @@ export async function raise(canvas: HTMLCanvasElement) {
         wood: another('wood'), art: another('art'), ribbon: another('ribbon'),
         street: async env => { const [{ createStreet }, { season, rainNow }] = await Promise.all([import('../three/street'), import('./season')]); return createStreet(env, season, rainNow, on => raining.set(on)); },
       },
+      entered: name => { if (!over) around.set(name); },
       shown: name => { if (!over) { place.set(name); if (lately.delete(name)) rebuilt.set(rebuilt.get() + 1); } }, cleared: name => { forget(name); lately.add(name); }, lost, glow,
     });
     if (over) { made.end(); return; }
