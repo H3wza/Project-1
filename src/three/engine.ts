@@ -58,6 +58,8 @@ export interface Gate { at: number[]; turn: number; w: number; /** You have to t
 export interface Hooks {
   build: Record<Place, (env: Env, wake: () => void) => Promise<World>>;
   shown(place: Place): void;
+  /** The camera has just moved to this place, and the light of the door is still full. */
+  entered(place: Place): void;
   /** A room was cleared from memory. It is built again the next time someone goes there. */
   cleared(place: Place): void;
   lost(): void;
@@ -218,7 +220,7 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
   function enter(name: Place) {
     const from = name === here ? '' : here; world = worlds[name]!; here = name; was = from; const d = (world.spots as Record<string, Spot>)[(from && world.way?.(from)) || 'door'], tall = w / h < 0.9, f = tall ? d.tall : d.wide;
     at.fromArray((tall && d.tallAt) || d.at); to.fromArray(d.to); now.fov = d.fov; [now.x, now.y] = f; eye.far = world.far;
-    spin = 0; face = from && inner(from) ? (world.gates?.[from].side ? 1 : 0) : faceTo(); world.stale = true; relight(); plan(); begun = 0; slow = count = 0; gain = 0.3; world.arrive?.(from); due = true;
+    spin = 0; face = from && inner(from) ? (world.gates?.[from].side ? 1 : 0) : faceTo(); world.stale = true; relight(); plan(); begun = 0; slow = count = 0; gain = 0.3; world.arrive?.(from); due = true; hooks.entered(name);
   }
   // The last picture of the old place is kept, and it melts into the new one while the camera carries on in the same direction.
   let old: T.FramebufferTexture | null = null, melt = 0;
