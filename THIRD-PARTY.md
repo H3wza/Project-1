@@ -1,8 +1,9 @@
 # Work by others in this project
 
-- React Bits by David Haz, https://reactbits.dev: `src/components/Tilt.tsx`, `DepthTitle.tsx` and `Sparks.tsx` are adapted from TiltedCard, DepthText and ClickSpark. `BlurText.tsx` is adapted from BlurText, and the growing icons in `Ask.tsx` from Dock.
+- React Bits by David Haz, https://reactbits.dev: `src/components/Tilt.tsx`, `DepthTitle.tsx` and `Sparks.tsx` are adapted from TiltedCard, DepthText and ClickSpark. `BlurText.tsx` is adapted from BlurText, and the growing icons in `Ask.tsx` from Dock. The light on the edge of the glass panel follows the idea of BorderGlow.
 - Canvas UI by David Haz, https://canvasui.dev: the drawing-to-solid method in `src/three/model.ts` follows Liquid Object.
-- Skiper UI (free version), https://skiper-ui.com: skiper26, 28, 58 (`TextRoll.tsx`), 61, 87, 101 and 106, each marked in its file.
+- Skiper UI (free version), https://skiper-ui.com: skiper28, 58 (`TextRoll.tsx`), 61, 87, 101 and 106, each marked in its file.
+- `ThemeMenu.tsx` is our own code, after the idea of Skiper UI's skiper46 (Nextjs gooey menu). That one is part of Skiper UI Pro, and none of its code is here.
 - The museum's `Frames.tsx` and `Carousel.tsx` are our own code, after the ideas of Skiper UI's skiper52 (Expand on hover) and skiper49 (Inverted perspective carousel).
 
 React Bits and Canvas UI share this licence. It allows use inside an app or website, including paid ones, but not selling or sharing the pieces on their own.

@@ -8,7 +8,7 @@ import { SoundToggle } from './components/SoundToggle';
 import { Sparks } from './components/Sparks';
 import { Stage } from './components/Stage';
 import { Tabs } from './components/Tabs';
-import { ThemeToggle } from './components/ThemeToggle';
+import { ThemeMenu } from './components/ThemeMenu';
 import { TipProvider } from './components/Tip';
 import { go, route } from './lib/nav';
 import { Ideas } from './pages/Ideas';
@@ -35,7 +35,7 @@ export function App() {
             <span>{NAME}</span>
           </button>
           {view !== 'intro' && <Tabs />}
-          <div className="corner"><SoundToggle /><ThemeToggle /></div>
+          <div className="corner"><SoundToggle /><ThemeMenu /></div>
         </header>
         <Page key={view + id} />
         {view === 'intro' && <footer className="foot"><Credits /></footer>}

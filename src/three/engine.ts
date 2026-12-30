@@ -272,12 +272,12 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
   let px = full, next = full, good = 0, wait = 3000, tried = -1e9, again = 20000, tries = 2, total = 0, raf = 0, last = 0, slow = 0, count = 0, stale = true, begun = 0, set = false, due = false; if (weak) { px = next = least; tries = 0; }
   function size() { old?.dispose(); fresh?.dispose(); old = fresh = null; w = Math.max(1, innerWidth); h = Math.max(1, canvas.clientHeight || innerHeight); gl.setPixelRatio(px); gl.setSize(w, h, false); if (set) plan(); stale = true; }
   // The app can be open twice, such as in a chat and in a side panel. A copy that nobody can see stops, and one that nobody is using draws half as often.
-  let apart = false, used = 0; const unseen = () => document.hidden || apart, idle = (ms: number) => !document.hasFocus() && ms - used > 5000;
+  let apart = false, used = 0, resting = false; const unseen = () => document.hidden || apart, idle = (ms: number) => !document.hasFocus() && ms - used > 5000;
   const watch = new IntersectionObserver(all => { const now = !all.at(-1)!.isIntersecting; if (now !== apart) { apart = now; if (!now) seen(); } });
   function wake() { stale = true; if (set && !raf && !over && !unseen()) raf = requestAnimationFrame(tick); }
   const reached = () => { if (due && !bright && !world.hidden?.() && !(walk?.k === 'away' && walk.u < 0.5) && Math.abs(face - faceTo()) < 0.3) { due = false; use(here); tidy(); hooks.shown(here); } };
   function tick(ms: number) {
-    raf = 0; if (over || unseen()) return;
+    raf = 0; if (over || unseen() || (resting && small && want === here && !walk && !left && !old)) return;
     const time = ms / 1000;
     if (still) { halt(); if (!stale && ms - last < (small || idle(ms) ? 24 : 12)) { raf = requestAnimationFrame(tick); return; } last = ms; keep(ms); return; }
     raf = requestAnimationFrame(tick);
@@ -327,6 +327,8 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
     /** Turns your head, where the place allows it. */
     turn(by: number) { yaw = Math.max(-1.9, Math.min(1.9, by)); if (still) wake(); },
     drift(y: number) { sink = y; if (still) wake(); },
+    /** While a glass panel lies over a phone's screen the picture stands still, so that the glass has to be made only once. */
+    rest(on: boolean) { if (on === resting) return; resting = on; if (!on) { last = performance.now(); slow = count = total = good = 0; wake(); } },
     dark(on: boolean) { nightTo = on ? 1 : 0; if (set) wake(); },
     tags(f: typeof tags) { tags = f; if (set) { label(); wake(); } },
     look(id: string) { for (const it of Object.values(worlds)) it.look?.(id); if (set) wake(); },
