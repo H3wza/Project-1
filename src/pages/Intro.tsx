@@ -25,7 +25,7 @@ export function Intro() {
     <main className="intro">
       <motion.button type="button" className="skip" style={{ opacity: skip, pointerEvents: press }} onClick={land}>Skip</motion.button>
       <motion.p className="hint-down" style={{ opacity: hint }}>Scroll down<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6" /></svg></motion.p>
-      <div className="door"><h1 tabIndex={-1}>{NAME}</h1></div>
+      <div className="door"><h1 tabIndex={-1}>{NAME}</h1><p>Ideas you can make from what you already have.</p></div>
       {/* Text lying back in space. Adapted from Skiper UI, skiper28 "3D perspective text" (free version, https://skiper-ui.com). */}
       <section ref={one} className="walk floor-text" aria-label="How it works"><div><motion.ol style={calm ? undefined : { y, rotateX: 46 }}>{STEPS.map(s => <li key={s}>{s}</li>)}</motion.ol></div></section>
       {/* Our own sideways reveal: each word slides in from the right as you scroll. */}

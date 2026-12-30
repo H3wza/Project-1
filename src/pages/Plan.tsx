@@ -8,6 +8,7 @@ import { niceDay } from '../lib/days';
 import { go, route } from '../lib/nav';
 import { deletePhoto } from '../lib/photos';
 import { draw, session } from '../lib/session';
+import { safetyOf } from '../lib/safety';
 import { shelf } from '../lib/shelf';
 
 function Kit({ kit }: { kit: (readonly [string, string[]])[] }) {
@@ -22,11 +23,11 @@ export function Plan() {
   if (!idea) return (
     <main className="page"><div className="sheet"><h1 tabIndex={-1}>This project is not here</h1><p className="lead">It may have been removed, or saved in another browser.</p><button type="button" className="main" onClick={() => go('start')}>Get new ideas</button></div></main>
   );
-  const ticks = kept?.ticks ?? [], made = kept?.made;
+  const safety = safetyOf(idea), ticks = kept?.ticks ?? [], made = kept?.made;
   const tick = (n: number) => shelf.save(idea, { ticks: ticks.includes(n) ? ticks.filter(x => x !== n) : [...ticks, n] });
   const kit = ([['Find at home or outside', idea.gather], ['Buy', idea.buy], ['Tools you need', idea.tools]] as const).filter(([, a]) => a.length);
   async function copy() {
-    const text = [idea!.title, idea!.pitch, '', ...kit.map(([t, a]) => `${t}: ${a.join('; ')}`), '', ...idea!.steps.map(s => `${s.when}: ${s.do}`), '', idea!.safety && `Stay safe: ${idea!.safety}`, idea!.stuck && `If you get stuck: ${idea!.stuck}`].join('\n').trim();
+    const text = [idea!.title, idea!.pitch, '', ...kit.map(([t, a]) => `${t}: ${a.join('; ')}`), '', safety && `Stay safe: ${safety}\n`, ...idea!.steps.map(s => `${s.when}: ${s.do}${s.warn ? ` Careful: ${s.warn}` : ''}`), '', idea!.stuck && `If you get stuck: ${idea!.stuck}`].join('\n').trim();
     try { await navigator.clipboard.writeText(text); setCopied('Copied'); } catch { setCopied('Copying is blocked here'); }
     setTimeout(() => setCopied('Copy the steps'), 2500);
   }
@@ -53,13 +54,13 @@ export function Plan() {
           <Kit kit={kit} />
         </aside>
         <div className="how">
+          {safety && <section className="safe"><h2>Stay safe</h2><p>{safety}</p></section>}
           <h2>Steps</h2>
           <ol className="steps">
             {idea.steps.map((s, n) => (
-              <li key={n}><label><input type="checkbox" checked={ticks.includes(n)} onChange={() => tick(n)} /><Tick on={ticks.includes(n)} /><b>{s.when}</b><span>{s.do}</span></label></li>
+              <li key={n}><label><input type="checkbox" checked={ticks.includes(n)} onChange={() => tick(n)} /><Tick on={ticks.includes(n)} /><b>{s.when}</b><span>{s.do}{s.warn && <em className="warn"><b>Careful:</b> {s.warn}</em>}</span></label></li>
             ))}
           </ol>
-          {idea.safety && <section className="safe"><h2>Stay safe</h2><p>{idea.safety}</p></section>}
           {idea.stuck && <section><h2>If you get stuck</h2><p>{idea.stuck}</p></section>}
           {made && undoing && <p role="status">This takes back {made.points} points{made.photo ? ' and removes your photo' : ''}.</p>}
           <div className="more">

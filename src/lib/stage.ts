@@ -9,10 +9,12 @@ import { townPick, townTags } from './town';
 
 /** wait: still loading. on: the live place is showing. flat: this device cannot do 3D, so a drawn one shows instead. */
 export const stage = createStore<'wait' | 'on' | 'flat'>('wait');
+/** Goes up by one each time the 3D is tried again, so the page can hand over a new canvas. */
+export const attempt = createStore(0);
 /** The place on screen. It changes a moment after the page does, because the camera flies there. */
 export const place = createStore<Place | ''>('');
 
-let engine: Engine | null = null, lodge: Lodge | null = null, dark = true, drift = 0, near = '', begun = false;
+let spare = 1, engine: Engine | null = null, lodge: Lodge | null = null, dark = true, drift = 0, near = '', begun = false;
 let where: [Place, string, string, number] = ['sky', 'high', 'high', 0];
 const queued: ((l: Lodge) => void)[] = [];
 /** Asks something of the lodge now, or as soon as it has been built. */
@@ -58,8 +60,14 @@ export function watchTags(f: Tags) {
 }
 
 export async function raise(canvas: HTMLCanvasElement) {
-  const flat = () => { engine?.end(); engine = lodge = null; queued.length = 0; stage.set('flat'); place.set(where[0]); glow(0, 400); };
-  if (begun) return; begun = true;
+  if (begun) return; begun = true; let over = false; const start = performance.now();
+  const flat = () => { if (over) return; over = true; engine?.end(); engine = lodge = null; queued.length = 0; stage.set('flat'); place.set(where[0]); glow(0, 400); };
+  // A phone can take the graphics memory back. The drawn scene shows at once, and a moment later the 3D is tried again: once, or again if it had been fine for a minute.
+  const lost = () => {
+    if (over) return; if (performance.now() - start > 60_000) spare = 1; flat(); if (spare-- < 1) return;
+    const again = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', again); setTimeout(() => { begun = false; attempt.set(attempt.get() + 1); }, 1500); };
+    document.addEventListener('visibilitychange', again); again();
+  };
   try {
     // Downloads start at once, but the page itself is drawn before any building begins. A slow font is not waited for.
     const wait = (ms: number) => new Promise(ok => setTimeout(ok, ms));
@@ -67,11 +75,12 @@ export async function raise(canvas: HTMLCanvasElement) {
     const made = await createEngine(canvas, where[0], calm.matches, {
       build: {
         sky: async env => { const [{ createSky }, { season }] = await Promise.all([import('../three/sky'), import('./season')]); return createSky(env, season); },
-        lodge: async (env, wake) => { const it = await (await import('../three/lodge')).createLodge(env, wake); lodge = it.lodge; queued.splice(0).forEach(f => f(it.lodge)); return it; },
+        lodge: async (env, wake) => { const it = await (await import('../three/lodge')).createLodge(env, wake); if (over) return it; lodge = it.lodge; queued.splice(0).forEach(f => f(it.lodge)); return it; },
         street: async env => { const [{ createStreet }, { season, rainNow }] = await Promise.all([import('../three/street'), import('./season')]); return createStreet(env, season, rainNow, on => raining.set(on)); },
       },
-      shown: name => place.set(name), lost: flat, glow,
+      shown: name => { if (!over) place.set(name); }, lost, glow,
     });
+    if (over) { made.end(); return; }
     engine = made; made.dark(dark); made.drift(drift); made.tags(tags); made.look(near); made.go(...where); made.open(); stage.set('on');
     // While the intro is being read, the street is built. The first project picture is made ready after that.
     const idle = (f: () => void) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 800 }) : setTimeout(f, 600)); // a busy phone is never idle, so it does not wait for long

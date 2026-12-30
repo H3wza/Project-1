@@ -1,5 +1,6 @@
 import { animate, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
+import { Backup } from '../components/Backup';
 import { IdeaCard } from '../components/IdeaCard';
 import { DepthTitle } from '../components/DepthTitle';
 import { Showcase } from '../components/Showcase';
@@ -22,7 +23,7 @@ function Count({ from, to }: { from: number; to: number }) {
 }
 
 export function Mine() {
-  const { items, kept } = shelf.use(), made = madeOf(items), todo = waitingOf(items), points = totalOf(items), calm = useReducedMotion();
+  const { items } = shelf.use(), made = madeOf(items), todo = waitingOf(items), going = todo.find(p => p.ticks.length), points = totalOf(items), calm = useReducedMotion();
   const [fresh] = useState(() => made.find(p => p.id === party.get()));
   const now = rankOf(points), before = points - (fresh?.made?.points ?? 0), was = rankOf(before), won = !!fresh && was < now;
   // A finished project plays out in order: the fire flares, the points count up, then the new things come down into the room.
@@ -36,12 +37,13 @@ export function Mine() {
     if (!won || calm) { tell(r => r.rank(now)); return; }
     let live = true, landed = false;
     const land = () => { if (live && !landed) { landed = true; play('land'); setArrived(true); } };
-    const go = setTimeout(() => tell(r => r.unlock(was, now, land)), 2100), late = setTimeout(land, 6500); // in case there is no 3D room to answer
-    return () => { live = false; clearTimeout(go); clearTimeout(late); tell(r => r.rank(now)); };
+    const start = setTimeout(() => tell(r => r.unlock(was, now, land)), 2100), late = setTimeout(land, 6500); // in case there is no 3D room to answer
+    return () => { live = false; clearTimeout(start); clearTimeout(late); tell(r => r.rank(now)); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <main className="page mine">
       <DepthTitle>My projects</DepthTitle>
+      {going && !fresh && <section className="sheet going"><div><h2>{going.title}</h2><p className="facts">{going.ticks.length} of {going.steps.length} steps done</p></div><button type="button" className="main" onClick={() => go('plan-' + going.id)}>Continue</button></section>}
       <section className="hearth">
         <div className="rank">
           {fresh?.made && <motion.div className="cheer" role="status" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.5 }}>
@@ -63,7 +65,7 @@ export function Mine() {
         {todo.length ? <div className="cards">{todo.map((p, n) => <IdeaCard key={p.id} idea={p} place={n} />)}</div>
           : <p className="empty">Press Save on any idea to keep it here. <button type="button" className="link" onClick={() => go('start')}>Get ideas</button></p>}
       </section>
-      <p className="fine float">{kept ? 'Your projects are saved in this browser, on this device only.' : 'This browser is blocking storage, so your projects will be lost when you close the page.'}</p>
+      <Backup />
     </main>
   );
 }

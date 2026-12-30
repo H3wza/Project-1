@@ -6,6 +6,8 @@ import type { Answers } from '../shared/types';
 import { pickExamples } from '../src/lib/examples';
 import { cleanIdea, objectsIn } from '../src/lib/parse';
 import { pointsFor, rankOf, RANKS } from '../src/lib/points';
+import { safetyOf } from '../src/lib/safety';
+import examples from '../src/lib/examples.json';
 
 const q: Answers = { want: 'any', time: 2, stuff: '', about: '' };
 const raw = { title: 'Tin lantern', type: 'light', what: 'It glows.', level: 9, gather: ['1 tin'], steps: [{ when: 'Hour 1', do: 'Cut.' }, { do: 'Glue.' }, 'Paint.'] };
@@ -84,4 +86,17 @@ it('the season follows the date', async () => {
   expect([6, 7, 8].map(m => at(m))).toEqual(['summer', 'summer', 'summer']);
   expect([9, 10, 11].map(m => at(m))).toEqual(['autumn', 'autumn', 'autumn']);
   expect([at(11, 30), at(12, 1), at(2, 28), at(3, 1)]).toEqual(['autumn', 'winter', 'winter', 'spring']);
+});
+
+describe('safety', () => {
+  const base = { gather: [], buy: ['1 LED'], steps: [{ when: 'Hour 1', do: 'Glue.' }], safety: 'Mind the glue.' };
+  it('names the danger of small round batteries, and only then', () => {
+    expect(safetyOf(base)).toBe('Mind the glue.');
+    for (const buy of ['A 3 V coin battery', 'CR2032 battery', '2 button cells']) expect(safetyOf({ ...base, buy: [buy] })).toMatch(/Mind the glue\. Small round batteries/);
+    expect(promptFor({ task: 'ideas', answers: q, seen: [], nudge: '' })).toMatch(/closes with a screw/);
+  });
+  it('is right in every written example', () => {
+    for (const i of examples) { expect(i.steps.filter(s => 'warn' in s)).toHaveLength(1); expect(safetyOf(i as never)).toBe(i.safety); }
+    expect(cleanIdea({ ...raw, steps: [{ do: 'Cut.', warn: 'Sharp.' }, { do: 'Glue.' }, 'Paint.'] }, q, 'x')!.steps[0]).toEqual({ when: 'Step 1', do: 'Cut.', warn: 'Sharp.' });
+  });
 });

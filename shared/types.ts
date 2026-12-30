@@ -5,6 +5,9 @@ export type Nudge = '' | 'easier' | 'cheaper';
 
 export interface Answers { want: Want; time: Size; stuff: string; about: string }
 
+/** One step. `warn` repeats a danger right where it happens. */
+export interface Step { when: string; do: string; warn?: string }
+
 export interface Idea {
   id: string; ai: boolean; title: string; why: string;
   /** One short line that says what the thing is. */
@@ -13,7 +16,7 @@ export interface Idea {
   kind?: Kind;
   level: Size; time: Size; cost: 0 | 1 | 2 | 3;
   gather: string[]; buy: string[]; tools: string[];
-  steps: { when: string; do: string }[];
+  steps: Step[];
   stuck: string; safety: string;
   /** Plain SVG shapes drawn by Claude, already cleaned. */
   pic?: string;

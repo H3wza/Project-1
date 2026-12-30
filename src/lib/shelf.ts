@@ -8,7 +8,11 @@ export interface Project extends Idea { ticks: number[]; at: number; made?: Made
 
 const read = () => disk.get<Project[]>('projects', []).filter(p => p?.id && p.title && Array.isArray(p.steps));
 const store = createStore<{ items: Project[]; kept: boolean }>({ items: read(), kept: true });
-const write = (items: Project[]) => store.set({ items, kept: disk.set('projects', items) });
+const write = (items: Project[]) => { const kept = disk.set('projects', items); store.set({ items, kept }); return kept; };
+
+/** Asks the browser once per visit not to clear this app's data by itself. It may say no, which is why there is also a copy to save. */
+let asked = false;
+const hold = () => { if (asked) return; asked = true; try { void navigator.storage?.persist?.().catch(() => {}); } catch { /* not offered here */ } };
 
 // Another tab changed something, so follow it.
 addEventListener('storage', e => { if (e.key === 'hearthmade.projects') store.patch({ items: read() }); });
@@ -17,11 +21,18 @@ const dropped = new Map<string, Project>(); // so pressing Saved by mistake, the
 
 export const shelf = {
   use: store.use,
+  all: () => store.get().items,
+  /** Adds projects from a saved copy. One with the same id is replaced. Returns false, and changes nothing, if the browser cannot keep them. */
+  add(more: Project[]): boolean {
+    const now = store.get().items, ids = new Set(more.map(p => p.id)), items = [...more, ...now.filter(p => !ids.has(p.id))];
+    hold(); if (!disk.set('projects', items)) { disk.set('projects', now); return false; }
+    store.set({ items, kept: true }); return true;
+  },
   get: (id: string) => store.get().items.find(p => p.id === id),
   save(idea: Idea, change: Partial<Project> = {}): Project {
     const { items } = store.get(), old = items.find(p => p.id === idea.id);
     const next: Project = { ticks: [], at: Date.now(), ...idea, ...(old ?? dropped.get(idea.id)), ...change };
-    write(old ? items.map(p => (p.id === idea.id ? next : p)) : [next, ...items]);
+    write(old ? items.map(p => (p.id === idea.id ? next : p)) : [next, ...items]); if (!old || change.made) hold();
     return next;
   },
   remove(id: string) {

@@ -25,6 +25,8 @@ export async function savePhoto(photo: Blob): Promise<string> {
   await run('readwrite', s => s.put(photo, id));
   return id;
 }
+/** The photo itself, or nothing if it is not there. */
+export const readPhoto = (id: string) => run<Blob | undefined>('readonly', s => s.get(id)).catch(() => undefined);
 export async function deletePhoto(id: string) {
   const url = urls.get(id); urls.delete(id);
   void url?.then(u => u && URL.revokeObjectURL(u));

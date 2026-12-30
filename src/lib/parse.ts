@@ -23,7 +23,7 @@ export function cleanIdea(raw: unknown, q: Answers, id: string): Idea | null {
   const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d);
   const items = (a: unknown) => (Array.isArray(a) ? a : []).map(x => s(x, 160)).filter(Boolean).slice(0, 8);
   const steps = (Array.isArray(r.steps) ? r.steps : [])
-    .map((x, n) => ({ when: s(x?.when, 40) || `Step ${n + 1}`, do: s(x?.do ?? x) })).filter(x => x.do).slice(0, 8);
+    .map((x, n) => { const warn = s(x?.warn, 200); return { when: s(x?.when, 40) || `Step ${n + 1}`, do: s(x?.do ?? x), ...(warn && { warn }) }; }).filter(x => x.do).slice(0, 8);
   const idea: Idea = {
     id, ai: true, title: s(r.title, 120), pitch: s(r.what) || s(r.pitch), kind: Object.hasOwn(KINDS, String(r.type)) ? (r.type as Kind) : 'useful', why: s(r.why),
     level: num(r.level, 1, 3, 1) as Idea['level'], time: num(r.time, 1, 3, q.time) as Idea['time'], cost: num(r.cost, 0, 3, 1) as Idea['cost'],
