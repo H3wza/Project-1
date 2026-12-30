@@ -1,24 +1,22 @@
 import { useState } from 'react';
 import { DoneDialog } from '../components/DoneDialog';
 import { Facts } from '../components/IdeaCard';
-import { BookmarkIcon, CheckIcon, CopyIcon, IconButton, Marks, Tick } from '../components/icons';
+import { BookmarkIcon, CheckIcon, CopyIcon, IconButton, Marks, PrevIcon, Tick } from '../components/icons';
+import { Leaves } from '../components/Leaves';
 import { Picture } from '../components/Picture';
-import { useScrollFade } from '../lib/fade';
 import { niceDay } from '../lib/days';
 import { go, route } from '../lib/nav';
 import { deletePhoto } from '../lib/photos';
 import { draw, session } from '../lib/session';
 import { safetyOf } from '../lib/safety';
 import { shelf } from '../lib/shelf';
+import { useSize } from '../lib/size';
 
-function Kit({ kit }: { kit: (readonly [string, string[]])[] }) {
-  const box = useScrollFade<HTMLDivElement>();
-  return <div className="kit"><div ref={box} className="scroll-fade">{kit.map(([t, a]) => <div key={t}><h2>{t}</h2><ul>{a.map(x => <li key={x}>{x}</li>)}</ul></div>)}</div></div>;
-}
+type Part = 'about' | 'need' | 'steps' | 'stuck';
 
 export function Plan() {
   const { id, from } = route.use(), { ideas, live, drawing } = session.use(), kept = shelf.use().items.find(p => p.id === id);
-  const [asking, setAsking] = useState(false), [undoing, setUndoing] = useState(false), [copied, setCopied] = useState('Copy the steps');
+  const [asking, setAsking] = useState(false), [undoing, setUndoing] = useState(false), [copied, setCopied] = useState('Copy the steps'), { w, h } = useSize(), low = h < 480, wide = w >= 900 || (low && w >= 640), [picked, setPicked] = useState<Part>(() => (kept?.ticks.length ? 'steps' : 'about'));
   const idea = kept ?? ideas.find(i => i.id === id);
   if (!idea) return (
     <main className="page"><div className="sheet"><h1 tabIndex={-1}>This project is not here</h1><p className="lead">It may have been removed, or saved in another browser.</p><button type="button" className="main" onClick={() => go('start')}>Get new ideas</button></div></main>
@@ -35,42 +33,50 @@ export function Plan() {
     if (made?.photo) void deletePhoto(made.photo);
     shelf.save(idea!, { made: undefined }); setUndoing(false);
   }
-  return (
-    <main className="page plan">
-      <button type="button" className="second" onClick={() => go(from)}>Back to {from === 'mine' ? 'my projects' : 'your ideas'}</button>
-      <div className="sheet">
-      <header>
+  // With room for two columns, the picture and the story stay on the left. On a phone they are the first of the parts.
+  const parts = ([!wide && ['about', 'About'], ['need', wide ? 'What you need' : 'Need'], ['steps', ticks.length ? `Steps ${ticks.length}/${idea.steps.length}` : 'Steps'], idea.stuck && ['stuck', 'Stuck?']] as const).filter(x => !!x) as [Part, string][];
+  const part = parts.some(([p]) => p === picked) ? picked : parts[0][0];
+  const title = <h1 tabIndex={-1}>{idea.title}</h1>, brief = (long: string, short: string) => (w >= 1160 && !low ? long : short);
+  const about = (
+    <aside>
+      <Picture idea={idea} big />
+      {live && !idea.pic && !made?.photo && !drawing.includes(id) && idea.ai && <button type="button" className="link" onClick={() => void draw(idea)}>Draw a picture of this</button>}
+      <Leaves className="story">
+        {made && <p className="won"><b>You made this.</b> {made.points} points, finished {niceDay(made.on)}</p>}
         <Marks idea={idea} />
-        <h1 tabIndex={-1}>{idea.title}</h1>
+        {wide && title}
         <p className="lead">{idea.pitch}</p>
         {idea.why && <p>{idea.why}</p>}
         <Facts idea={idea} />
-      </header>
-      {made && <div className="won"><p className="big">You made this</p><p>{made.points} points, finished {niceDay(made.on)}</p></div>}
-      <div className="plan-cols">
-        <aside>
-          <Picture idea={idea} big />
-          {live && !idea.pic && !made?.photo && !drawing.includes(id) && idea.ai && <button type="button" className="link" onClick={() => void draw(idea)}>Draw a picture of this</button>}
-          <Kit kit={kit} />
-        </aside>
+      </Leaves>
+    </aside>
+  );
+  return (
+    <main className={`page plan ${wide ? 'wide' : ''}`}>
+      <div className="plan-top"><button type="button" className="back" aria-label={`Back to ${from === 'mine' ? 'my projects' : 'your ideas'}`} onClick={() => go(from)}><PrevIcon /><span>Back to {from === 'mine' ? 'my projects' : 'your ideas'}</span></button>{!wide && title}</div>
+      <div className="sheet">
+        {wide && about}
         <div className="how">
-          {safety && <section className="safe"><h2>Stay safe</h2><p>{safety}</p></section>}
-          <h2>Steps</h2>
-          <ol className="steps">
-            {idea.steps.map((s, n) => (
-              <li key={n}><label><input type="checkbox" checked={ticks.includes(n)} onChange={() => tick(n)} /><Tick on={ticks.includes(n)} /><b>{s.when}</b><span>{s.do}{s.warn && <em className="warn"><b>Careful:</b> {s.warn}</em>}</span></label></li>
-            ))}
-          </ol>
-          {idea.stuck && <section><h2>If you get stuck</h2><p>{idea.stuck}</p></section>}
+          <div className="parts" role="group" aria-label="Parts of the plan">{parts.map(([p, name]) => <button key={p} type="button" aria-pressed={p === part} onClick={() => setPicked(p)}>{name}</button>)}</div>
+          {part === 'about' && about}
+          {part === 'need' && <Leaves key="need" className="kit">{kit.map(([t, a]) => <section key={t}><h2>{t}</h2><ul>{a.map(x => <li key={x}>{x}</li>)}</ul></section>)}</Leaves>}
+          {part === 'steps' && <Leaves key="steps" what="steps">
+            {safety && <section className="safe"><h2>Stay safe</h2><p>{safety}</p></section>}
+            <ol className="steps">
+              {idea.steps.map((s, n) => (
+                <li key={n}><label><input type="checkbox" checked={ticks.includes(n)} onChange={() => tick(n)} /><Tick on={ticks.includes(n)} /><b>{s.when}</b><span>{s.do}{s.warn && <em className="warn"><b>Careful:</b> {s.warn}</em>}</span></label></li>
+              ))}
+            </ol>
+            {idea.ai && <p className="fine">AI can get things wrong, so check anything that seems unsafe before you start.</p>}
+          </Leaves>}
+          {part === 'stuck' && <Leaves key="stuck"><section><h2>If you get stuck</h2><p>{idea.stuck}</p></section></Leaves>}
           {made && undoing && <p role="status">This takes back {made.points} points{made.photo ? ' and removes your photo' : ''}.</p>}
           <div className="more">
-            {made ? undoing ? <><button type="button" className="second" onClick={undo}>Yes, take them back</button><button type="button" className="second" onClick={() => setUndoing(false)}>Keep it</button></> : <><button type="button" className="second" onClick={() => setAsking(true)}>Edit my answers</button><button type="button" className="second" onClick={() => setUndoing(true)}>I haven’t finished this</button></>
-              : <><IconButton icon={<CheckIcon />} className="main" onClick={() => setAsking(true)}>Mark as done</IconButton><IconButton icon={<BookmarkIcon on={!!kept} />} className="second" aria-pressed={!!kept} onClick={() => (kept ? shelf.remove(id) : shelf.save(idea))}>{kept ? 'Saved' : 'Save for later'}</IconButton></>}
-            <IconButton icon={<CopyIcon done={copied === 'Copied'} />} className="second" onClick={() => void copy()}>{copied}</IconButton>
+            {made ? undoing ? <><button type="button" className="second" onClick={undo}>Yes, take them back</button><button type="button" className="second" onClick={() => setUndoing(false)}>Keep it</button></> : <><button type="button" className="second" onClick={() => setAsking(true)}>{brief('Edit my answers', 'Edit')}</button><button type="button" className="second" onClick={() => setUndoing(true)}>{brief('I haven’t finished this', 'Not finished')}</button></>
+              : <><IconButton icon={<CheckIcon />} className="main" onClick={() => setAsking(true)}>{low ? 'Done' : 'Mark as done'}</IconButton><IconButton icon={<BookmarkIcon on={!!kept} />} className="second" aria-pressed={!!kept} aria-label={kept ? 'Saved' : 'Save for later'} onClick={() => (kept ? shelf.remove(id) : shelf.save(idea))}>{kept ? 'Saved' : brief('Save for later', 'Save')}</IconButton></>}
+            {!undoing && <IconButton icon={<CopyIcon done={copied === 'Copied'} />} className="second" aria-label={copied} onClick={() => void copy()}>{brief(copied, copied === 'Copy the steps' ? 'Copy' : copied === 'Copied' ? copied : 'Blocked')}</IconButton>}
           </div>
-          {idea.ai && <p className="fine">AI can get things wrong, so check anything that seems unsafe before you start.</p>}
         </div>
-      </div>
       </div>
       {asking && <DoneDialog idea={idea} onClose={first => { setAsking(false); if (first) go('mine'); }} />}
     </main>

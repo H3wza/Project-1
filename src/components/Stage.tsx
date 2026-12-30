@@ -37,8 +37,8 @@ export function Stage() {
   useEffect(() => { // where the camera goes, from the page and how far down it you are
     const put = () => {
       if (view === 'street') { setDrift(0); if (beside) aimSide(peek ? 'street' : over || 'side', peek ? 0.07 : over ? 0.19 : 0); else aimStreet(stop || (peek ? 'side' : over || 'street'), stop ? 1 : peek ? 0.07 : over ? 0.14 : 0); return; }
-      if (inside) { const i = show.findIndex(p => p.id === near); aimMuseum(view === 'plan' ? 'plan' : near === 'work' ? 'work' : i < 0 ? 'hall' : `p${i}`); setDrift(Math.min(1, scrollY / 1100)); return; }
-      if (view !== 'intro') { if (room === 'lodge') aim(view as 'start'); else aimRoom(room, view as 'start'); setDrift(Math.min(1, scrollY / 1100)); return; }
+      if (inside) { const i = show.findIndex(p => p.id === near); aimMuseum(view === 'plan' ? 'plan' : near === 'work' ? 'work' : i < 0 ? 'hall' : `p${i}`); setDrift(0); return; }
+      if (view !== 'intro') { if (room === 'lodge') aim(view as 'start'); else aimRoom(room, view as 'start'); setDrift(0); return; }
       const [one, two] = document.querySelectorAll('.walk'), far = (el: Element | undefined) => (el ? Math.max(0, Math.min(1, (innerHeight * 0.92 - el.getBoundingClientRect().top) / (innerHeight * 0.85))) : 0), a = one ? Math.max(0, Math.min(1, (innerHeight * 0.46 - one.getBoundingClientRect().top) / (innerHeight * 0.6))) : 0, b = far(two);
       setDrift(0); if (b > 0) aimSky('among', 'deep', b); else aimSky('high', 'among', a);
       frame.current?.style.setProperty('--far', String(a + b));

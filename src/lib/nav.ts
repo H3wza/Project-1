@@ -20,11 +20,10 @@ export const route = createStore<Route>(read('ideas'));
 export const calm = matchMedia('(prefers-reduced-motion:reduce)');
 
 let leaving: HTMLElement | null = null;
-const scrolls: Partial<Record<View, number>> = {};
 
 /** Pass the picture that was pressed, and it grows into the plan page's picture. */
 export function go(to: string, picture?: HTMLElement | null) {
-  if (location.hash.slice(1) === to) { scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); return; }
+  if (location.hash.slice(1) === to) { if (!to) scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); return; } // only the intro scrolls
   leaving = picture ?? null;
   location.hash = to;
 }
@@ -47,13 +46,12 @@ addEventListener('hashchange', async () => {
   const mine = ++turn, el = leaving; leaving = null;
   const start = route.get(), first = read('ideas');
   if (first.view === start.view && first.id === start.id) { document.querySelector('main')?.getAnimations().forEach(a => a.cancel()); if (!calm.matches && document.body.dataset.stage !== 'wait' && place.get() !== spot(start)) await arrive(mine, spot(start), true); return; } // came straight back
-  const y = scrollY, from = el?.getBoundingClientRect(), move = !calm.matches && !document.hidden;
+  const from = el?.getBoundingClientRect(), move = !calm.matches && !document.hidden;
   if (move) { await fade(document.querySelector('main'), 'out')?.finished.catch(() => {}); if (mine !== turn) return; } // a newer press takes over
   const was = route.get(), next = read(was.view === 'mine' ? 'mine' : was.view === 'ideas' ? 'ideas' : was.from);
-  scrolls[was.view] = y; if (was.view === 'intro') disk.set('met', true); // Skip counts too
+  if (was.view === 'intro') disk.set('met', true); // Skip counts too
   flushSync(() => route.set(next));
-  const back = was.view === 'plan' && next.view === was.from;
-  scrollTo({ top: back ? scrolls[next.view] ?? 0 : 0, behavior: 'instant' });
+  scrollTo({ top: 0, behavior: 'instant' });
   document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true });
   if (!move) return;
   // Going in or out of a building takes a moment, and the page waits until the camera has got there.

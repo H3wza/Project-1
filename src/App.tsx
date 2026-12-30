@@ -1,8 +1,8 @@
 import { MotionConfig } from 'motion/react';
 import { useEffect } from 'react';
 import { NAME } from '../shared/brand';
+import { Credits } from './components/Credits';
 import { HandGlow } from './components/HandGlow';
-import { PageFade } from './components/PageFade';
 import { SoundToggle } from './components/SoundToggle';
 import { Sparks } from './components/Sparks';
 import { Stage } from './components/Stage';
@@ -36,8 +36,7 @@ export function App() {
           <div className="corner"><SoundToggle /><ThemeToggle /></div>
         </header>
         <Page key={view + id} />
-        <footer className="foot"><p>Some interface pieces are from <a href="https://skiper-ui.com" target="_blank" rel="noreferrer">Skiper UI</a>, <a href="https://reactbits.dev" target="_blank" rel="noreferrer">React Bits</a> and <a href="https://canvasui.dev" target="_blank" rel="noreferrer">Canvas UI</a>.</p></footer>
-        {view !== 'start' && view !== 'intro' && view !== 'street' && view !== 'mine' && <PageFade />}
+        {view === 'intro' && <footer className="foot"><Credits /></footer>}
         <HandGlow /><Sparks />
       </TipProvider>
     </MotionConfig>
