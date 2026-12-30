@@ -18,6 +18,9 @@ export const KINDS: Record<Kind, { label: string; hint: string }> = {
 };
 export const TIMES: Record<Size, string> = { 1: 'An afternoon', 2: 'A weekend', 3: 'A few weeks' };
 export const SOLDER: Record<Size, string> = { 1: 'No', 2: 'A little', 3: 'Yes' };
+export const TOOLS: Record<Size, string> = { 1: 'Scissors and glue', 2: 'Hand tools', 3: 'Power tools too' };
+export const COLOURS: Record<1 | 2 | 3 | 4, string> = { 1: 'Warm', 2: 'Cool', 3: 'Natural', 4: 'Bright' };
+export const WHO: Record<1 | 2 | 3 | 4, string> = { 1: 'A friend', 2: 'Family', 3: 'A partner', 4: 'A child' };
 export const LEVELS: Record<Size, string> = { 1: 'Easy', 2: 'Medium', 3: 'Advanced' };
 export const COSTS = ['Free', 'Low cost', 'Medium cost', 'Higher cost'] as const;
 export const COMMON = ['Cardboard', 'Glass jars', 'Old clothes', 'Wood scraps', 'Plastic bottles'];

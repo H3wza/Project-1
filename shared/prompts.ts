@@ -14,6 +14,22 @@ const SOLDERING = {
   3: 'They know how to use a soldering iron, so an idea may use one where it makes the thing better.',
 };
 
+// Which tools the person has, for useful things.
+const TOOLED = {
+  1: 'They have ONLY everyday things such as scissors, a ruler, tape and glue. No idea may need a saw, drill, hammer or any other workshop tool.',
+  2: 'They have simple hand tools, such as a hand saw, hammer, screwdriver and sandpaper, but no power tools.',
+  3: 'They have hand tools and power tools such as a drill. Any step that uses a power tool needs a "warn" about eye protection and holding the piece still in a clamp.',
+};
+const COLOUR = { 1: 'warm colours, such as rust, honey and terracotta', 2: 'cool colours, such as blue, slate and sea green', 3: 'natural colours, such as wood, clay, linen and moss', 4: 'bright, cheerful colours' };
+const FOR = {
+  1: 'The gift is for a friend.',
+  2: 'The gift is for someone in their family.',
+  3: 'The gift is for their partner. Make it personal and warm, never soppy.',
+  4: 'The gift is for a CHILD of unknown age. Nothing with small loose parts, small round batteries, magnets, sharp edges, long cords or toxic paint, and say in "safety" what an adult should check.',
+};
+/** The rule that comes from the question of the room they are in. */
+const roomRule = (q: Extract<Task, { task: 'ideas' }>['answers']) => (q.want === 'elec' ? SOLDERING[q.solder ?? 1] : q.want === 'useful' && q.tools ? TOOLED[q.tools] : q.want === 'decor' && q.colour ? `They like ${COLOUR[q.colour]}. Choose materials and finishes that suit that.` : q.want === 'gift' && q.who ? FOR[q.who] : '');
+
 export function promptFor(task: Task): string {
   return task.task === 'ideas' ? ideasPrompt(task) : picturePrompt(task);
 }
@@ -37,7 +53,7 @@ What makes a good idea here:
 - Fits the time they have. Suits a beginner unless they say otherwise.
 - Shaped by anything_else, which can hold a wish, a limit, who it is for or something about them. Follow it closely. If they mention a place, use it only where it truly helps, such as materials, climate or a local craft. Do not stereotype or state local facts you are unsure of.
 - Steps that work in real life: right order, sizes where they matter, drying time, and a test before finishing.
-${q.want === 'elec' ? `- ${SOLDERING[q.solder ?? 1]}\n` : ''}${nudge === 'easier' ? '- This time they asked for EASIER projects than the ones already seen: fewer steps, simpler tools, level 1.\n' : nudge === 'cheaper' ? '- This time they asked for CHEAPER projects than the ones already seen: free or almost free, with an empty buy list if you can.\n' : ''}
+${roomRule(q) ? `- ${roomRule(q)}\n` : ''}${nudge === 'easier' ? '- This time they asked for EASIER projects than the ones already seen: fewer steps, simpler tools, level 1.\n' : nudge === 'cheaper' ? '- This time they asked for CHEAPER projects than the ones already seen: free or almost free, with an empty buy list if you can.\n' : ''}
 How to write, in every field. The reader has never made anything and may not speak English as a first language:
 - Use short, everyday words, the way you would explain it to a friend. One idea in each sentence, and most sentences under 15 words.
 - The title says what the thing is, in words anyone knows. Write "Jar lamp that shows a city skyline", not "Cut-paper silhouette luminary".

@@ -1,17 +1,16 @@
-// The buildings on the street. The lodge and The Spark Shop can be entered, and so can the museum, which has a square of its own to the side. The others are plain placeholders until each gets its own design:
-// give it a name, build its inside, and set open to true.
+// The buildings on the street. Each one can be entered, and so can the museum, which has a square of its own to the side.
+// What makes each room special is in src/rooms, and what it looks like is in src/three.
 import type { Want } from '../../shared/types';
 import type { Stop } from '../three/street';
+import { ROOMS, type Den, type Room } from '../rooms';
 import { createStore } from './store';
 
 /** `want` is the kind of idea you get there. The museum has none, because it holds finished projects. */
 export interface Building { id: Stop; name: string; note: string; open: boolean; want?: Want; soon: string; button: string }
+const shop = (id: Stop, r: Room, ideas: string): Building => (r.open ? { id, name: r.name, note: r.note, open: true, want: r.want, soon: r.invite, button: 'Go in' } : { id, name: r.name, note: 'Opening soon', open: false, want: r.want, soon: `This room opens soon. For now, you can get ${ideas} in the lodge.`, button: 'Go to the lodge' });
 export const BUILDINGS: Building[] = [
   { id: 'lodge', name: 'Lodge', note: 'Anything', open: true, want: 'any', soon: 'Get ideas of every kind by the fire.', button: 'Go in' },
-  { id: 'elec', name: 'The Spark Shop', note: 'Electronics', open: true, want: 'elec', soon: 'Get electronics ideas in the inventor’s workshop.', button: 'Go in' },
-  { id: 'gift', name: 'A gift', note: 'Opening soon', open: false, want: 'gift', soon: 'This building opens soon. For now, you can get gift ideas in the lodge.', button: 'Get gift ideas' },
-  { id: 'decor', name: 'Decorative', note: 'Opening soon', open: false, want: 'decor', soon: 'This building opens soon. For now, you can get decoration ideas in the lodge.', button: 'Get decoration ideas' },
-  { id: 'useful', name: 'Useful', note: 'Opening soon', open: false, want: 'useful', soon: 'This building opens soon. For now, you can get ideas for useful things in the lodge.', button: 'Get useful ideas' },
+  shop('elec', ROOMS.spark, 'electronics ideas'), shop('gift', ROOMS.ribbon, 'gift ideas'), shop('decor', ROOMS.art, 'ideas for decorations'), shop('useful', ROOMS.wood, 'ideas for useful things'),
 ];
 /** You see it after turning to the side on the street. */
 export const MUSEUM: Building = { id: 'museum', name: 'Go inside', note: 'My projects', open: true, soon: 'Everything you have made is on show here.', button: 'Go in' };
@@ -21,6 +20,5 @@ export const glance = createStore(false);
 /** The building that was pressed, and the one under the mouse. */
 export const looking = createStore<Stop | ''>('');
 export const pointing = createStore<Stop | ''>('');
-/** The room where you answer the questions and read your ideas. Electronics has a room of its own, and everything else is done in the lodge. */
-export const den = createStore<'lodge' | 'spark'>('lodge');
-export const denOf = (want: Want) => (want === 'elec' ? 'spark' : 'lodge');
+/** The room where you answer the questions and read your ideas. */
+export const den = createStore<Den>('lodge');

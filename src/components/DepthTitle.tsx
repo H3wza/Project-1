@@ -14,7 +14,7 @@ export function DepthTitle({ children }: { children: string }) {
   return (
     <h1 tabIndex={-1} aria-label={children} className="deep">
       <motion.span aria-hidden="true" className="deep-in" style={{ rotateX: x, rotateY: y, willChange: 'transform' }} initial={calm ? false : { scale: 0.8, y: 24 }} animate={{ scale: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }} key={children}>
-        {LAYERS.map(n => <span key={n} style={{ transform: `translateZ(${-n * 1.7}px)`, color: `color-mix(in srgb,#8a4a22 ${100 - n * 5}%,#1c0d05)` }}>{children}</span>)}
+        {LAYERS.map(n => <span key={n} style={{ transform: `translateZ(${-n * 1.7}px)`, color: `color-mix(in srgb,var(--deep) ${100 - n * 5}%,rgb(var(--night)))` }}>{children}</span>)}
         <span className="deep-face">{children}</span>
       </motion.span>
     </h1>

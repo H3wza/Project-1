@@ -1,13 +1,15 @@
 // The link between the pages and the 3D places. The 3D code is large, so it loads after the page is usable.
-import type { Engine, Place } from '../three/engine';
+import type { Engine, Env, Inner, Place } from '../three/engine';
 import type { Lodge, LodgeSpot } from '../three/lodge';
 import type { Museum, MuseumSpot } from '../three/museum';
-import type { Spark, SparkSpot } from '../three/spark';
-import type { Says } from '../three/robots';
+import type { Spark } from '../three/spark';
+import type { RoomApi, RoomSpot } from '../three/room';
 import type { SkySpot } from '../three/sky';
-import type { StreetSpot } from '../three/street';
+import type { Stop, StreetSpot } from '../three/street';
 import { calm } from './nav';
 import { aside } from './places';
+import { OPEN, ROOM_IDS, ROOMS, type RoomId } from '../rooms';
+import { glowOf } from '../rooms/colours';
 import { createStore, disk } from './store';
 import { townPick, townTags } from './town';
 
@@ -25,12 +27,20 @@ const waiting: ((m: Museum) => void)[] = [];
 /** Asks something of the museum now, or as soon as it has been built. */
 export const tellMuseum = (f: (m: Museum) => void) => { if (museum) f(museum); else if (stage.get() !== 'flat') waiting.push(f); };
 const asked: ((s: Spark) => void)[] = [];
-/** Asks something of The Spark Shop now, or as soon as it has been built. */
-export const tellSpark = (f: (s: Spark) => void) => { if (spark) f(spark); else if (stage.get() !== 'flat') asked.push(f); };
+type NewRoom = Exclude<RoomId, 'spark'>;
+const rooms: Partial<Record<NewRoom, RoomApi>> = {}, waits: Record<NewRoom, ((r: RoomApi) => void)[]> = { wood: [], art: [], ribbon: [] };
+/** Asks something of one of the rooms now, or as soon as it has been built. The Spark Shop is an older design, so it is spoken to in its own way. */
+export const tellRoom = (id: RoomId, f: (r: Pick<RoomApi, 'parts' | 'choose'>) => void) => {
+  if (id === 'spark') { const g = (s: Spark) => f({ parts: s.robot, choose() {} }); if (spark) g(spark); else if (stage.get() !== 'flat') asked.push(g); return; }
+  const r = rooms[id]; if (r) f(r); else if (stage.get() !== 'flat') waits[id].push(f);
+};
 /** What the robots are doing, so it can be heard. */
-export const heard = createStore<Parameters<Says> | null>(null);
-/** Something in the shop was pressed. Returns true when it was one of its things. */
-export const pokeSpark = (id: string | null) => { if (!spark || (id !== 'lamp' && id !== 'big' && id !== 'tiny')) return false; if (id === 'lamp') { spark.lamp(); heard.set(['lamp']); } else spark.poke(id); return true; };
+export const heard = createStore<[what: string, time?: number] | null>(null);
+/** Goes up when a room had been cleared from memory and is built again, so that the pages tell it everything once more. */
+export const rebuilt = createStore(0);
+/** Something in a room was pressed. Returns true when it was one of its things. */
+export const poke = (id: string | null) => { const at = place.get(); if (!id || at === 'lodge' || at === 'museum' || at === 'street' || at === 'sky' || !at) return false; return at === 'spark' ? pokeSpark(id) : rooms[at]?.poke(id) ?? false; };
+const pokeSpark = (id: string) => { if (!spark || (id !== 'lamp' && id !== 'big' && id !== 'tiny')) return false; if (id === 'lamp') { spark.lamp(); heard.set(['lamp']); } else spark.poke(id); return true; };
 /** Asks something of the lodge now, or as soon as it has been built. */
 export const tell = (f: (l: Lodge) => void) => { if (lodge) f(lodge); else if (stage.get() !== 'flat') queued.push(f); };
 
@@ -38,7 +48,7 @@ export const tell = (f: (l: Lodge) => void) => { if (lodge) f(lodge); else if (s
 let clearAt = 0, light: HTMLElement | null = null;
 export const setLight = (el: HTMLElement | null) => { light = el; };
 export function glow(to: 0 | 1, ms: number, of?: Place) {
-  clearAt = to ? Infinity : performance.now() + ms * 0.9; if (!light) return; if (to) light.classList.toggle('blue', of === 'spark');
+  clearAt = to ? Infinity : performance.now() + ms * 0.9; if (!light) return; if (to) glowOf(of ?? 'lodge').forEach((c, i) => light!.style.setProperty(`--g${i}`, c));
   light.style.transition = `opacity ${Math.round(ms)}ms ${to ? 'cubic-bezier(.5,0,.8,.6)' : 'cubic-bezier(.4,0,.4,1)'}`; light.style.opacity = String(to);
 }
 /** Waits until that light has cleared. */
@@ -52,7 +62,7 @@ function drawn(to: Place) { // the drawn places, for devices without 3D
 }
 const go = (...to: typeof where) => { const same = where[0] === to[0]; where = to; engine?.go(...to); if (stage.get() === 'flat' && !same) drawn(to[0]); };
 export const aim = (a: LodgeSpot, b: LodgeSpot = a, k = 0) => go('lodge', a, b, k);
-export const aimSpark = (a: SparkSpot) => go('spark', a, a, 0);
+export const aimRoom = (id: RoomId, a: RoomSpot) => go(id, a, a, 0);
 export const aimMuseum = (a: MuseumSpot) => go('museum', a, a, 0);
 /** Turns your head in the museum, by this many radians. */
 export const turn = (by: number) => engine?.turn(by);
@@ -62,7 +72,9 @@ export const aimStreet = (a: StreetSpot, k = 1) => go('street', 'street', a, k);
 /** The same on the other side, where the museum stands. The view turns round to it. */
 export const aimSide = (a: StreetSpot, k = 1) => go('street', 'side', a, k);
 /** Opens the door of a building. */
-export const look = (id: string) => { near = id; engine?.look(id); };
+export const look = (id: string) => { near = id; engine?.look(id); const door = INSIDE[id as Stop]; if (door) void engine?.prepare(door); };
+/** What is behind each door. A room starts to build when someone points at its building, if it is not there yet. */
+const INSIDE: Record<Stop, Inner> = { lodge: 'lodge', museum: 'museum', elec: 'spark', useful: 'wood', decor: 'art', gift: 'ribbon' };
 export const setDark = (on: boolean) => { dark = on; engine?.dark(on); };
 export const setDrift = (y: number) => { drift = y; engine?.drift(y); };
 /** The building at this point on the screen. */
@@ -80,15 +92,19 @@ export function watchTags(f: Tags) {
   return () => { removeEventListener('resize', flat); if (tags === f) { tags = null; engine?.tags(null); } };
 }
 
+const forget = (p: Place) => { if (p === 'lodge') lodge = null; else if (p === 'museum') museum = null; else if (p === 'spark') spark = null; else if (p === 'wood' || p === 'art' || p === 'ribbon') delete rooms[p]; };
 export async function raise(canvas: HTMLCanvasElement) {
   if (begun) return; begun = true; let over = false; const start = performance.now();
-  const flat = () => { if (over) return; over = true; engine?.end(); engine = lodge = museum = spark = null; queued.length = waiting.length = asked.length = 0; stage.set('flat'); place.set(where[0]); glow(0, 400); };
+  const flat = () => { if (over) return; over = true; engine?.end(); engine = null; for (const p of ['lodge', 'museum', ...ROOM_IDS] as const) forget(p); queued.length = waiting.length = asked.length = waits.wood.length = waits.art.length = waits.ribbon.length = 0; stage.set('flat'); place.set(where[0]); glow(0, 400); };
   // A phone can take the graphics memory back. The drawn scene shows at once, and a moment later the 3D is tried again: once, or again if it had been fine for a minute.
   const lost = () => {
     if (over) return; if (performance.now() - start > 60_000) spare = 1; flat(); if (spare-- < 1) return;
     const again = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', again); setTimeout(() => { begun = false; attempt.set(attempt.get() + 1); }, 1500); };
     document.addEventListener('visibilitychange', again); again();
   };
+  const ears = (id: NewRoom) => [(what: string, time?: number) => heard.set([what, time]), (n: number) => disk.set('seen-' + id, n)] as const;
+  const settle = <W extends { room: RoomApi }>(id: NewRoom, it: W) => { if (!over) { rooms[id] = it.room; waits[id].splice(0).forEach(f => f(it.room)); } return it; }, lately = new Set<Place>();
+  const another = (id: NewRoom) => async (env: Env, wake: () => void) => settle(id, await ROOMS[id].build!(env, wake, ...ears(id)));
   try {
     // Downloads start at once, but the page itself is drawn before any building begins. A slow font is not waited for.
     const wait = (ms: number) => new Promise(ok => setTimeout(ok, ms));
@@ -99,17 +115,19 @@ export async function raise(canvas: HTMLCanvasElement) {
         lodge: async (env, wake) => { const it = await (await import('../three/lodge')).createLodge(env, wake); if (over) return it; lodge = it.lodge; queued.splice(0).forEach(f => f(it.lodge)); return it; },
         museum: async (env, wake) => { const it = await (await import('../three/museum')).createMuseum(env, wake); if (over) return it; museum = it.museum; waiting.splice(0).forEach(f => f(it.museum)); return it; },
         spark: async (env, wake) => { const it = await (await import('../three/spark')).createSpark(env, wake, (...what) => heard.set(what), n => disk.set('robot', n)); if (over) return it; spark = it.spark; asked.splice(0).forEach(f => f(it.spark)); return it; },
+        wood: another('wood'), art: another('art'), ribbon: another('ribbon'),
         street: async env => { const [{ createStreet }, { season, rainNow }] = await Promise.all([import('../three/street'), import('./season')]); return createStreet(env, season, rainNow, on => raining.set(on)); },
       },
-      shown: name => { if (!over) place.set(name); }, lost, glow,
+      shown: name => { if (!over) { place.set(name); if (lately.delete(name)) rebuilt.set(rebuilt.get() + 1); } }, cleared: name => { forget(name); lately.add(name); }, lost, glow,
     });
     if (over) { made.end(); return; }
     engine = made; made.dark(dark); made.drift(drift); made.tags(tags); made.look(near); made.go(...where); made.open(); stage.set('on');
     // While the intro is being read, the street is built. The first project picture is made ready after that.
     const idle = (f: () => void) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 800 }) : setTimeout(f, 600)); // a busy phone is never idle, so it does not wait for long
     setTimeout(() => idle(() => void (async () => { if (where[0] === 'sky') await made.prepare('street'); await (await models())?.warm(); })()), 900);
-    // The lodge, the museum and The Spark Shop are built behind the scenes once the street is showing, so their doors do not have to wait.
-    let off = () => {}; const early = () => { if (place.get() !== 'street') return; off(); setTimeout(() => idle(() => void made.prepare('lodge').then(() => { idle(() => void made.prepare('museum').then(() => { idle(() => void made.prepare('spark')); })); })), 1500); };
+    // The rooms are built behind the scenes once the street is showing, one after another, so their doors do not have to wait. A phone builds only the lodge, and the others when their building is picked.
+    const next = async (list: Place[]) => { for (const p of list) { await new Promise<void>(ok => idle(ok)); if (over) return; await made.prepare(p); } };
+    let off = () => {}; const early = () => { if (place.get() !== 'street') return; off(); setTimeout(() => void next(matchMedia('(pointer:coarse)').matches ? ['lodge'] : ['lodge', 'museum', ...OPEN]), 1500); };
     off = place.follow(early); early(); // the app can also open right on the street
   } catch { flat(); }
 }
