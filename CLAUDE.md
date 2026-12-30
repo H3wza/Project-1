@@ -1,0 +1,48 @@
+# What2Make: code map
+
+Read this first, then open only the files you need. `README.md` explains the why; where the two differ, trust the code.
+If you move something listed here, update its line. Keep this file short, because every thread reads it.
+
+Stack: React 19, TypeScript, Vite, three.js. No picture or sound files: everything is drawn or made in code.
+
+## Places
+
+| Place | Page | 3D inside | Outside | Texts, colours, sounds |
+|---|---|---|---|---|
+| Intro (clouds) | `pages/Intro.tsx` | `three/sky.ts` | | |
+| Street | `pages/Street.tsx` | `three/street.ts`, `weather.ts`, `lib/season.ts` | | `lib/places.ts` (buildings) |
+| Lodge (any idea) | `pages/Start.tsx` | `three/lodge.ts` (light, fire), `furnish.ts` (objects) | `street.ts` | |
+| The Spark Shop, `spark` (electronics) | `Start.tsx` | `three/spark.ts`, `robots.ts` | `street.ts` | `rooms/spark.ts` |
+| The Workshop, `wood` (useful things) | `Start.tsx` | `three/workshop.ts`, `three/wood/` | `three/fronts/wood.ts`, `woodcogs.ts` | `rooms/wood.ts` |
+| The Art Studio, `art` (decorations) | `Start.tsx` | `three/studio.ts`, `cat.ts`, `landscape.ts`, `paint.ts` | `three/fronts/art.ts` | `rooms/art.ts` |
+| The Ribbon Room, `ribbon` (gifts) | `Start.tsx` | `three/ribbon.ts`, `teddy.ts`, `train.ts`, `bow.ts`, `papers.ts` | `three/fronts/ribbon.ts` | `rooms/ribbon.ts` |
+| Museum (My projects) | `pages/Mine.tsx` | `three/museum.ts`, `lib/museum.ts` (what is on show) | `street.ts` | |
+
+Paths are inside `src/`. The Workshop and The Art Studio share `three/room.ts`. To add a room, read `src/rooms/README.md`.
+Devices without 3D get drawings: `lib/town.ts` (street), `lib/scene.ts` (lodge), `rooms/*-drawn.ts` (rooms).
+
+## Everything else
+
+- **Pages and moving between them:** `App.tsx`, `lib/nav.ts` (`go`, `route`; `spot` says which place a page is in).
+- **Main menu** (Town, Saved ideas, My projects): `components/Tabs.tsx`. The "which room?" question: `Ask.tsx`. Icons: `icons.tsx`.
+- **Light, Dark, Auto:** `components/ThemeMenu.tsx`, `lib/theme.ts`. Sound: `SoundToggle.tsx`, `lib/sound.ts`.
+- **Colours and door glow:** `rooms/colours.ts` holds street and menus (`PLAIN`), lodge and museum; the other rooms keep theirs in `rooms/<id>.ts`. `lib/colours.ts` puts them on the page. Each colour is a pair: light, dark.
+- **Camera:** `three/engine.ts` moves it and walks through doors. Each place's `SPOTS`, near the top of its 3D file, say where it stands. Dragging to look around: `three/gaze.ts`, only where a place sets `turns` (the museum). Pages talk to the 3D through `lib/stage.ts` and `components/Stage.tsx`.
+- **Speed:** `three/bake.ts` (light worked out once), `keep` and `pace` in `engine.ts`.
+- **Ideas:** `pages/Ideas.tsx`, `lib/session.ts` (answers, asking), `lib/ai.ts` (Claude or server), `shared/prompts.ts`, `api/claude.ts` (server), `lib/examples.json` (no AI).
+- **One idea and its steps:** `pages/Plan.tsx`; finishing it: `DoneDialog.tsx`, `lib/points.ts`.
+- **Saved ideas and projects:** `lib/shelf.ts` (kept in the browser), `pages/Saved.tsx`, `lib/photos.ts`, `lib/backup.ts`. `roomOf` in `rooms/index.ts` picks an idea's room.
+- **Styles:** all in `styles/app.css`. **App name:** `shared/brand.ts`.
+
+## Check
+
+`npm install` once, `npm test` (logic, colour contrast), `npm run build` (types, then `dist/`), `npm run dev` to look.
+Only the intro scrolls. Check changed pages at 360x600 and 1366x625, light and dark. `?season=winter&weather=rain` forces the weather.
+
+## Publish live
+
+- The live app is the public artifact [What2Make](https://claude.ai/artifact/CuYzn7Eq3gRURq7tWCTNWm). Update that one, never make a new one, and only when the user wants the change live.
+- Run `npm run build` and publish everything in `dist/`, removing old `assets/` files that the new build no longer has. Saved projects live in visitors' browsers, so never rename storage keys (`lib/store.ts`).
+- The live `index.html` has a `claude:search` description that the repository does not. Read the live page first and carry it over.
+- `/mnt/project-files/what2make/live-build/` is an older build than the live one. Do not publish from it.
+- There is no `main` branch. Start from the repository's default branch and merge back through a pull request.
