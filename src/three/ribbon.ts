@@ -166,7 +166,7 @@ export async function createRibbon({ gl, small, quiet, mouse, eye }: Env, wake: 
     const u = painted.u; warm = (on.globes[0] + on.globes[1] + on.globes[2]) / 3; const dimmed = mix(0.3, 0.68), low = 1 - dimmed * (1 - warm);
     blend(u.sunC.value, '#fff0d4', '#8fa3d8').multiplyScalar(mix(3.1, 0.28)); blend(u.skyC.value, '#fbf3e6', '#a08c86').multiplyScalar(mix(3.15, 0.6) * low); blend(u.landC.value, '#e2c3a0', '#8f6048').multiplyScalar(mix(1.5, 0.85) * low); blend(u.airC.value, '#fbeedb', '#b98f78').multiplyScalar(mix(0.4, 0.17) * low);
     u.lampC.value.set('#ffcf9c').multiplyScalar(mix(0.5, 1.05) * warm); u.coolC.value.set('#ffab62').multiplyScalar(mix(0.3, 1.5) * on.fairy); u.hot.value.set(TABLE.x, 2, TABLE.z, 0);
-    night1.n.value = night; m.globes.forEach((b, i) => b.color.set('#ffdfb0').multiplyScalar(mix(1.1, 0.7) + mix(1.1, 2.6) * on.globes[i])); fairy.uniforms.k.value = mix(0.75, 1.1) * on.fairy; for (const [s, i] of halos) s.material.opacity = 0.42 * on.globes[i] * mix(0.25, 1);
+    night1.n.value = night; m.globes.forEach((b, i) => b.color.set('#ffcf8c').multiplyScalar(mix(0.95, 0.4) + mix(0.35, 0.95) * on.globes[i])); fairy.uniforms.k.value = mix(0.75, 1.1) * on.fairy; for (const [s, i] of halos) s.material.opacity = 0.42 * on.globes[i] * mix(0.25, 1);
     scene.environmentIntensity = mix(0.98, 0.5) * (1 - (dimmed + 0.1) * (1 - warm)); key.intensity = mix(1.7, 1.25) * (0.35 + 0.65 * warm); blend(rim.color, '#e8f0ff', '#ffc890'); rim.intensity = mix(1.5, 1.1) * (0.4 + 0.6 * warm); bear.light(night); loco.light(night, warm); for (const s of shades) s.material.opacity = mix(0.5, 0.7);
   }
   /** After the glow in the doorway has cleared, the lamps come on one by one, and then the fairy lights. */
