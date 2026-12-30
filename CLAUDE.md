@@ -18,7 +18,7 @@ Stack: React 19, TypeScript, Vite, three.js. No picture or sound files: everythi
 | The Ribbon Room, `ribbon` (gifts) | `Start.tsx` | `three/ribbon.ts`, `teddy.ts`, `train.ts`, `bow.ts`, `papers.ts` | `three/fronts/ribbon.ts` | `rooms/ribbon.ts` |
 | Museum (My projects) | `pages/Mine.tsx` | `three/museum.ts`, `lib/museum.ts` (what is on show) | `street.ts` | |
 
-Paths are inside `src/`. The last three rooms share `three/room.ts`. To add a room, read `src/rooms/README.md`.
+Paths are inside `src/`. The Workshop and The Art Studio share `three/room.ts`. To add a room, read `src/rooms/README.md`.
 Devices without 3D get drawings: `lib/town.ts` (street), `lib/scene.ts` (lodge), `rooms/*-drawn.ts` (rooms).
 
 ## Everything else
