@@ -6,8 +6,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 export type Mat = T.MeshStandardMaterial;
 export const std = (o: T.MeshStandardMaterialParameters) => new T.MeshStandardMaterial({ roughness: 0.82, ...o });
 
-/** Joins every still shape that shares a material into one, so that a phone has about 60 things to draw instead of 600. */
-export function fuse(root: T.Object3D, leave: T.Object3D[] = []) {
+/** Joins every still shape that shares a material into one, so that a phone has about 60 things to draw instead of 600.
+ * `flat` is asked to lay out each lit part before it is joined, so its light can be kept in a picture. */
+export function fuse(root: T.Object3D, leave: T.Object3D[] = [], flat?: (part: T.BufferGeometry, place: T.Matrix4, split: boolean) => void) {
   root.updateMatrixWorld(true);
   const back = root.matrixWorld.clone().invert(), sets = new Map<string, { mat: T.Material; cast: boolean; get: boolean; parts: T.BufferGeometry[] }>(), done: T.Mesh[] = [];
   const visit = (o: T.Object3D) => {
@@ -16,7 +17,8 @@ export function fuse(root: T.Object3D, leave: T.Object3D[] = []) {
     if (m.isMesh && !(m as unknown as T.InstancedMesh).isInstancedMesh && !Array.isArray(m.material) && !m.material.transparent) {
       const key = m.material.uuid + m.castShadow + m.receiveShadow, set = sets.get(key) ?? { mat: m.material, cast: m.castShadow, get: m.receiveShadow, parts: [] }; sets.set(key, set);
       const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a); g.clearGroups();
-      set.parts.push(g.applyMatrix4(back.clone().multiply(m.matrixWorld))); done.push(m);
+      const place = back.clone().multiply(m.matrixWorld); if (flat && (m.material as Mat).isMeshStandardMaterial) flat(g, place, /Extrude|Shape/.test(m.geometry.type));
+      set.parts.push(g.applyMatrix4(place)); done.push(m);
     }
     [...o.children].forEach(visit);
   };

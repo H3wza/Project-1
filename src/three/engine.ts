@@ -11,6 +11,8 @@ export interface Env {
   quiet(): boolean;
 }
 export interface World<S extends string = string> {
+  /** Its light is already in its surfaces, so one simple drawing is enough. */
+  plain?: boolean;
   scene: T.Scene; spots: Record<S | 'door', Spot>; far: number;
   /** A tiny stand-in for the surroundings, used only for reflections. */
   around: T.Scene;
@@ -85,6 +87,7 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
   let here: Place = first, world: World, want: Place = first, left = 0, gain = 1, was: Place | '' = '';
   function relight() { gl.toneMappingExposure = world.light(night); }
   function render() {
+    if (world.plain) { eye.layers.set(0); eye.layers.enable(1); if (!moving()) eye.layers.enable(2); world.stale = false; gl.autoClear = true; gl.render(world.scene, eye); return; }
     gl.shadowMap.needsUpdate = false; eye.layers.set(0); world.scene.overrideMaterial = bare; gl.autoClear = true; gl.render(world.scene, eye);
     eye.layers.enable(1); if (!moving()) eye.layers.enable(2); world.scene.overrideMaterial = null; gl.autoClear = false; gl.shadowMap.needsUpdate = world.stale; world.stale = false; gl.render(world.scene, eye);
   }

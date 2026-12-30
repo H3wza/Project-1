@@ -3,6 +3,7 @@
 // The season comes from the date, and rain comes and goes. Sizes are in metres.
 import * as T from 'three';
 import type { Season } from '../lib/season';
+import { bake, glowing, unwrap, type Chart, type Lamp } from './bake';
 import type { Env, Spot, World } from './engine';
 import { fuse, kit, std, type Copy } from './kit';
 import { dice, fascia, halo, pane, pause, rows, speckle, trodden, wood } from './textures';
@@ -101,7 +102,6 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
   flat(120, 90, m.land, -0.02, -20); flat(38, 30, m.path, 0.13, 2.4); flat(5.6, 26, m.road, 0.145, 4); for (const s of [-1, 1]) brick(0.16, 0.12, 26, snowy ? m.snow : m.stone, s * 2.85, 0.13, 4, root);
   if (snowy) { const heap: Copy[] = []; for (let i = 0; i < 46; i++) { const s = i % 2 ? 1 : -1, z = 14 - r() * 23; heap.push({ p: [s * (3.05 + r() * 0.25), 0.12, z], s: [0.3 + r() * 0.3, 0.1 + r() * 0.13, 0.5 + r() * 0.6] }); } many(new T.SphereGeometry(1, 10, 7), m.snow, heap); }
 
-  // Through the lodge's open door you see a real picture of its room, taken just before you go in.
   // Behind the lodge door there is only firelight. It grows until it fills the screen, and then it clears inside.
   const beyond = new T.ShaderMaterial({ vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 v;void main(){vec2 d=(v-vec2(.5,.45))*vec2(1.5,1.2);gl_FragColor=vec4(mix(vec3(.86,.47,.17),vec3(1.,.86,.55),exp(-dot(d,d)*4.)),1.);}' });
   // ---- the lodge: an old timber-framed house at the end of the road
@@ -191,7 +191,8 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
     lodge: { box: area(lodge, 6, 0, 7.5), tag: front(lodge, 0, 3.1, 0.4) },
     ...Object.fromEntries(Object.entries(shops).map(([id, g]) => [id, { box: area(g, SW, 0, 6), tag: front(g, 0, 3.75, 0.5) }])) as Record<Exclude<Stop, 'lodge'>, { box: T.Box3; tag: T.Vector3 }>,
   };
-  const moving = [...Object.values(doors).flat().map(d => d.o), cat, robin]; fuse(root, moving); moving.forEach(o => fuse(o, o === cat ? [tail] : [])); fuse(tail);
+  const moving = [...Object.values(doors).flat().map(d => d.o), cat, robin]; const charts: Chart[] = [], views = [SPOTS.street.at, SPOTS.street.tallAt!, SPOTS.above.at, SPOTS.door.at, SPOTS.gift.at, SPOTS.decor.at, SPOTS.useful.at, SPOTS.elec.at, [0, 1.6, -12.7]].map(p => new T.Vector3(...p as [number, number, number]));
+  fuse(root, moving, (part, place, split) => unwrap(part, place, split, charts, views)); moving.forEach(o => fuse(o, o === cat ? [tail] : [])); fuse(tail);
   await pause();
 
   // ---- sky, chimney smoke, and what falls from the clouds
@@ -208,8 +209,14 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
   sun.position.set(-7, 15, 10); sun.target.position.set(0, 0, -6); sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 13, bottom: -13, near: 1, far: 42 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.06; sun.shadow.radius = 3;
   const lamp = (colour: string, k: number, reach: number, o: T.Object3D, x: number, y: number, z: number) => { const l = new T.PointLight(colour, k, reach, 1.7); l.position.copy(front(o, x, y, z)); scene.add(l); return l; };
   const lamps: Record<Stop, T.PointLight> = { lodge: lamp('#ff9d4c', 16, 9, lodge, 0, 2.4, 1.6), gift: lamp('#ffab5c', 11, 7, shops.gift, 0, 1.9, 1.7), decor: lamp('#ffb468', 11, 7, shops.decor, 0, 1.9, 1.7), useful: lamp('#ffab5c', 11, 7, shops.useful, 0, 1.9, 1.7), elec: lamp('#ffb468', 11, 7, shops.elec, 0, 1.9, 1.7) }, full = Object.fromEntries(Object.entries(lamps).map(([k, l]) => [k, l.intensity])) as Record<Stop, number>;
-  const near = new T.PointLight('#ffc98a', 14, 11, 1.7); near.position.set(-5.6, 3.4, 0.2); scene.add(near); // the street lamps closest to you
+  const stops: Stop[] = ['lodge', 'gift', 'decor', 'useful', 'elec'], near = new T.PointLight('#ffc98a', 14, 11, 1.7); near.position.set(-5.6, 3.4, 0.2); scene.add(near); // the street lamps closest to you
   const lantern = new T.PointLight('#ffb866', 0, 6, 1.5); if (!small) scene.add(lantern); // follows the mouse
+  // Nearly everything here stands still, so its light is worked out once. Only what is wet or made of glass still needs live light.
+  root.updateMatrixWorld(true);
+  const held: Lamp[] = [...stops.map(id => ({ at: lamps[id].position, power: full[id], reach: lamps[id].distance })), { at: near.position, power: 14, reach: 11 }], solid: T.Mesh[] = [], loose: T.Mesh[] = [];
+  root.traverse(o => { const x = o as T.Mesh, mat = x.material as T.MeshStandardMaterial; if (!x.isMesh || !mat.isMeshStandardMaterial || mat.transparent) return; (x.geometry.attributes.uv1 ? solid : loose).push(x); });
+  const kept = await bake(gl, root, solid, charts, sun, held, small ? 1536 : 2048, small ? 24 : 40).catch(() => null), painted = glowing(kept, sun, held);
+  if (kept) { const swap = new Map<string, T.Material>(); for (const [list, flat] of [[solid, true], [loose, false]] as const) for (const x of list) { const from = x.material as T.MeshStandardMaterial, key = from.uuid + flat; if (!swap.has(key)) swap.set(key, painted.plain(from, flat, !small, !snowy && (from === m.road || from === m.path))); if (from.flatShading) x.geometry.computeVertexNormals(); x.material = swap.get(key)!; } sun.castShadow = false; }
   scene.add(air, sun, sun.target); scene.fog = new T.Fog('#1b2836', 28, 85); scene.environmentIntensity = 0.35;
   const around = new T.Scene(), wallOf = (c: string, k: number, a: number, b: number, x: number, y: number, z: number) => { const p = new T.Mesh(new T.PlaneGeometry(a, b), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), side: T.DoubleSide })); p.position.set(x, y, z); p.lookAt(0, 0, 0); around.add(p); };
   around.add(new T.Mesh(new T.BoxGeometry(24, 16, 24), new T.MeshBasicMaterial({ color: '#6d8296', side: T.BackSide }))); wallOf('#6b4434', 1, 9, 5, -9, 1, -5); wallOf('#6b4434', 1, 9, 5, 9, 1, -5); for (const x of [-8.4, -6.8, 6.8, 8.4]) wallOf('#ffb566', 5, 1.1, 1.4, x, 0.5, -4.6); wallOf('#ffb566', 4, 1.4, 1.6, 0, 1, -10);
@@ -228,11 +235,12 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
     m.lamp.color.set('#ffd596').multiplyScalar(mix(0.75, 1.15)); for (const [g, k] of glows) g.opacity = k * mix(0.05, 1); strings.opacity = mix(0.25, 1);
     (rain.material as T.ShaderMaterial).uniforms.n.value = night; m.road.roughness = snowy ? 0.95 : 0.75 - damp * 0.4; m.road.color.setScalar(1 - damp * 0.32); if (!snowy) m.path.color.setScalar(1 - damp * 0.22); water.opacity = damp * 0.78; puddles.visible = damp > 0.02; blend(water.color, '#7c8a94', '#2b333d', night); scene.environmentIntensity = mix(0.55, 0.3); water.envMapIntensity = mix(1.5, 1.2);
     falls.paint(night); curtain.paint(night);
+    const lit = painted.u; lit.wet.value = damp; lit.sunC.value.copy(sun.color).multiplyScalar(sun.intensity); lit.skyC.value.copy(air.color).multiplyScalar(air.intensity); lit.landC.value.copy(air.groundColor).multiplyScalar(air.intensity); lit.airC.value.set('#7f8ea3').multiplyScalar(scene.environmentIntensity);
     glowUp();
   }
   /** Windows, lamps and pools of light. A building that is pointed at gets brighter. */
   function glowUp() {
-    const up = (id: Stop) => 1 + open[id] * 0.55, dim = 0.12 + 0.88 * night; for (const id of ids) lamps[id].intensity = full[id] * dim * (1 + open[id] * 0.9); near.intensity = 14 * night;
+    const up = (id: Stop) => 1 + open[id] * 0.55, dim = 0.12 + 0.88 * night; for (const id of ids) lamps[id].intensity = full[id] * dim * (1 + open[id] * 0.9); near.intensity = 14 * night; painted.u.lampC.value.set('#ffaa5c').multiplyScalar(dim); const hot = stops.reduce((a, b) => (open[b] > open[a] ? b : a)), p = lamps[hot].position; painted.u.hot.value.set(p.x, p.y, p.z, open[hot] * 0.9);
     m.homes.forEach((x, i) => warmth(x, homes[i])); for (const id of ids) warmth(m[id], up(id)); warmth(m.dim, 0.5); m.hall.color.set('#ffb768').multiplyScalar(0.55 + 0.35 * night); for (const [g, k] of pools) g.opacity = k * dim;
   }
   const ray = new T.Vector3(), ground = new T.Plane(new T.Vector3(0, 1, 0), -0.6), hit = new T.Vector3(), line = new T.Ray();
@@ -258,13 +266,13 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
     tail.rotation.y = Math.sin(time * 1.3) * 0.22; cat.scale.y = 1 + Math.sin(time * 1.9) * 0.012; shake = pointed === 'elec' ? Math.min(1, shake + dt * 3) : Math.max(0, shake - dt * 3); cat.rotation.y = -0.35 + shake * 0.9 + Math.sin(time * 0.23) * 0.12;
     // the robin sits for a while, then flies somewhere else
     hop -= dt; if (hop < 0) { hop = 7 + Math.random() * 9; from = perches[seat]; seat = (seat + 1 + Math.floor(Math.random() * (perches.length - 1))) % perches.length; fly = 0; } const to = perches[seat]; if (fly < 1) { fly = Math.min(1, fly + dt / 1.5); const e = fly * fly * (3 - 2 * fly); robin.position.lerpVectors(from, to, e); robin.position.y += Math.sin(Math.PI * e) * 1.3; robin.rotation.y = Math.atan2(to.x - from.x, to.z - from.z); robin.rotation.z = Math.sin(time * 34) * 0.35; } else { robin.rotation.z = 0; robin.rotation.x = Math.max(0, Math.sin(time * 5)) * (Math.sin(time * 0.7) > 0.4 ? 0.45 : 0); if (hop > 1 && fly === 1 && Math.abs(Math.sin(time * 0.31)) < 0.006) robin.rotation.y += 0.7; }
-    if (!small) { lantern.intensity += ((mouse.on ? 7 * night : 0) - lantern.intensity) * Math.min(1, dt * 5); if (mouse.on && night > 0) { ray.set(mouse.sx, -mouse.sy, 0.5).unproject(eye).sub(eye.position).normalize(); line.set(eye.position, ray); const g = line.intersectPlane(ground, hit), far = g ? Math.min(9, Math.max(3, g.distanceTo(eye.position) - 1)) : 9; lantern.position.copy(eye.position).addScaledVector(ray, far); } }
+    if (!small) { lantern.intensity += ((mouse.on ? 7 * night : 0) - lantern.intensity) * Math.min(1, dt * 5); if (mouse.on && night > 0) { ray.set(mouse.sx, -mouse.sy, 0.5).unproject(eye).sub(eye.position).normalize(); line.set(eye.position, ray); const g = line.intersectPlane(ground, hit), far = g ? Math.min(9, Math.max(3, g.distanceTo(eye.position) - 1)) : 9; lantern.position.copy(eye.position).addScaledVector(ray, far); } const p = lantern.position; painted.u.hand.value.set(p.x, p.y, p.z, lantern.intensity); }
   }
   function puffAt(s: T.Sprite, k: number, time: number) { const { x, y, z } = s.userData as { x: number; y: number; z: number }; s.position.set(x + k * k * 2.2 + Math.sin(time * 0.5 + z + k * 4) * 0.14 * k, y + k * 3.4, z); s.scale.setScalar(0.5 + k * 2.1); s.material.opacity = (0.34 - night * 0.14) * Math.sin(Math.PI * Math.min(1, k * 1.1 + 0.05)); }
 
   let shutting = 0;
   const world: World<StreetSpot> = {
-    scene, spots: SPOTS, far: 95, around, parts, stale: true, step, busy, rests: () => true, live: { parts: [falls.points, rain], move, at: () => true },
+    scene, spots: SPOTS, far: 95, around, parts, stale: true, step, busy, rests: () => true, plain: !!kept, live: { parts: [falls.points, rain], move, at: () => true },
     light(n) { if (n !== night || first) { night = n; first = false; paintAll(); } return 1.02 + n * 0.12; },
     look(id) { clearTimeout(shutting); pointed = id; },
     // From the sky you come down through the clouds. From the lodge you come out of its door, which closes behind you.
