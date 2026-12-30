@@ -1,7 +1,7 @@
 // The cat of The Art Studio: grey with a white chest and socks, and a plum scarf. It naps by the window, comes down to look at the painting, and leaves coloured paw prints.
 // Its body is one soft tube around a bending back, so it can curl up, sit and walk without any joins showing.
 import * as T from 'three';
-import { kit } from './kit';
+import { fuse, kit } from './kit';
 
 const ease = (k: number) => k * k * (3 - 2 * k), held = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), V = (x: number, y: number, z = 0) => new T.Vector3(x, y, z);
 const GREY = new T.Color('#59617a'), DARK = new T.Color('#424a61'), WHITE = new T.Color('#f7f1ea');
@@ -52,7 +52,7 @@ export function studioCat(scene: T.Object3D, glow: T.Texture, small: boolean, pl
   const open = [1, -1].map(s => { const e = add(new T.Group(), 0.056, 0.012, s * 0.031, head); e.rotation.y = -s * 0.46; const i = mesh(new T.SphereGeometry(0.0155, 16, 12), iris, 0, 0, 0, e); i.scale.set(0.42, 1, 1); const p = mesh(new T.SphereGeometry(0.0125, 14, 10), ink, 0.0022, 0, 0, e); p.scale.set(0.42, 1.02, 0.62); mesh(new T.SphereGeometry(0.0034, 8, 6), dot, 0.007, 0.0055, 0.003, e); return e; });
   const shut = [1, -1].map(s => { const o = mesh(new T.TorusGeometry(0.0135, 0.0024, 5, 14, Math.PI), ink, 0.0605, 0.014, s * 0.031, head); o.rotation.set(Math.PI, Math.PI / 2 - s * 0.46, 0, 'YXZ'); return o; });
   { const w: number[] = []; for (const s of [1, -1]) for (const a of [-0.22, 0, 0.2]) w.push(0.068, -0.016 + a * 0.02, s * 0.024, 0.062, -0.016 + a * 0.2, s * 0.09); head.add(new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(w, 3)), new T.LineBasicMaterial({ color: '#cfc9d2' }))); }
-  all.traverse(o => { o.castShadow = o.receiveShadow = false; });
+  all.traverse(o => { o.castShadow = o.receiveShadow = false; }); fuse(head, [...ears, ...open, ...shut]); [...ears, ...open].forEach(e => fuse(e));
   const shade = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ color: '#1c0f18', map: glow, transparent: true, opacity: 0.5, depthWrite: false })); shade.rotation.x = -Math.PI / 2; scene.add(shade);
 
   // ---- what it is doing. Every way of being melts into the next one.
