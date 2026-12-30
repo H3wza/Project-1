@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { niceDay } from '../lib/days';
 import { go } from '../lib/nav';
+import { asking } from '../lib/places';
 import type { Project } from '../lib/shelf';
 import { EMPTY } from './Frames';
 import { NextIcon, PrevIcon } from './icons';
@@ -40,7 +41,7 @@ export function Carousel({ items }: { items: Project[] }) {
           </li>
         )) : EMPTY.map((name, i) => (
           <li key={name} className={i === mid ? 'mid' : ''}>
-            <button type="button" onClick={() => (i === mid ? go('start') : slide(i))}>
+            <button type="button" onClick={() => (i === mid ? asking.set('new') : slide(i))}>
               <span className="hung"><span className="pic blank">{i ? '' : 'Get an idea to start'}</span></span>
               <span className="plaque"><b>{name}</b><span>goes here</span></span>
             </button>

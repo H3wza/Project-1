@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { niceDay } from '../lib/days';
 import { go } from '../lib/nav';
+import { asking } from '../lib/places';
 import type { Project } from '../lib/shelf';
 import { useSize, useTurn } from '../lib/size';
 import { Flip } from './Flip';
@@ -26,7 +27,7 @@ export function Frames({ items: every }: { items: Project[] }) {
         </li>
       )) : EMPTY.map((name, i) => (
         <li key={name} className={i === open ? 'on' : ''}>
-          <button type="button" aria-label={i ? `${name} goes here` : `${name} goes here. Get an idea to start`} {...point(i)} onClick={() => (i === open ? go('start') : setOn(i))}>
+          <button type="button" aria-label={i ? `${name} goes here` : `${name} goes here. Get an idea to start`} {...point(i)} onClick={() => (i === open ? asking.set('new') : setOn(i))}>
             <span className="pic blank" /><span className="what"><b>{name} goes here</b><span>Press to get an idea</span></span>
           </button>
         </li>

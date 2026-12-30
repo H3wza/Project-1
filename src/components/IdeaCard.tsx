@@ -10,10 +10,10 @@ export const Facts = ({ idea }: { idea: Idea }) => (
   <p className="facts">{LEVELS[idea.level]}, takes {TIMES[idea.time].toLowerCase()}, {COSTS[idea.cost].toLowerCase()}</p>
 );
 
-export function IdeaCard({ idea, place = 0 }: { idea: Idea | Project; place?: number }) {
+export function IdeaCard({ idea, place = 0, slides, ref }: { idea: Idea | Project; place?: number; /** The others move up when one is removed, and a card that goes fades away. */ slides?: boolean; ref?: React.Ref<HTMLElement> }) {
   const saved = shelf.use().items.find(p => p.id === idea.id), mine = 'ticks' in idea;
   return (
-    <Tilt data-id={idea.id} initial={{ opacity: 0, y: 90, z: -420 }} animate={{ opacity: 1, y: 0, z: 0 }} transition={{ duration: 0.8, delay: (place % 3) * 0.12, ease: [0.2, 0.8, 0.2, 1] }}>
+    <Tilt ref={ref} layout={slides ? 'position' : undefined} exit={slides ? { opacity: 0, scale: 0.88, transition: { duration: 0.22 } } : undefined} data-id={idea.id} initial={{ opacity: 0, y: 90, z: -420 }} animate={{ opacity: 1, y: 0, z: 0 }} transition={{ duration: 0.8, delay: (place % 3) * 0.12, ease: [0.2, 0.8, 0.2, 1] }}>
       <Marks idea={idea} />
       <Picture idea={idea} />
       <div className="body">

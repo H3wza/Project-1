@@ -12,7 +12,7 @@ type Name = 'tap' | 'tick' | 'idea' | 'roar' | 'count' | 'land' | 'dive' | 'purr
 let ctx: AudioContext | null = null, all: GainNode, hearth: GainNode, wet: GainNode, wind: GainNode, shop: GainNode, air: BiquadFilterNode, hush: AudioBuffer, rest = 0;
 
 /** How close the fire is on each page. Out on the street you barely hear it, and up in the sky not at all. */
-const NEAR = { intro: [0, 400], street: [0.07, 700], start: [0.5, 7000], mine: [0.03, 700], ideas: [0.24, 1900], plan: [0.17, 1500] } as const;
+const NEAR = { intro: [0, 400], street: [0.07, 700], start: [0.5, 7000], mine: [0.03, 700], ideas: [0.24, 1900], saved: [0.24, 1900], plan: [0.17, 1500] } as const;
 
 function build() {
   ctx = new AudioContext({ latencyHint: 'interactive' });
