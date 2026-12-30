@@ -57,6 +57,7 @@ export async function createWorkshop({ gl, small, quiet, mouse, eye }: Env, wake
     const n = Math.round(w / 0.27), k = w / n; for (let i = 1; i < n; i++) mesh(new T.BoxGeometry(0.012, LOW - 0.17, 0.006), m.night, -w / 2 + k * i, LOW / 2 + 0.06, 0.026, g).castShadow = false; return g;
   };
   side(W * 2 + 1, 0, BACK, 0, true); const left = side(deep + 0.6, -W, mid, Math.PI / 2), right = side(deep + 0.6, W, mid, -Math.PI / 2), door = side(W * 2, 0, FRONT, Math.PI); board(2.3, 1.1, 0.08, m.oak, -0.5, 1.15, 0.05, 'y', door);
+  for (const s of [-1, 1]) for (const z of [BACK + 0.09, FRONT - 0.09]) board(H, 0.22, 0.22, m.dark, s * (W - 0.09), H / 2, z, 'y'); // timber posts in the corners
   await pause();
   // ---- the window, with a deep oak sill
   { const g = add(new T.Group(), WIN.x, WIN.y, BACK), { w, h } = WIN; for (const s of [-1, 1]) { box(0.03, h, 0.32, m.cream, s * (w / 2 + 0.012), 0, -0.15, g, 0.004); box(w + 0.05, 0.03, 0.32, m.cream, 0, s * (h / 2 + 0.012), -0.15, g, 0.004); box(0.07, h + 0.13, 0.05, m.coal, s * (w / 2 + 0.03), 0, 0.012, g); } box(w + 0.13, 0.075, 0.05, m.coal, 0, h / 2 + 0.035, 0.012, g);
@@ -75,7 +76,7 @@ export async function createWorkshop({ gl, small, quiet, mouse, eye }: Env, wake
   { const g = add(new T.Group(), 0.04, 0.235, 0.02, bench); for (const [y, l, c, o] of [[0.03, 0.66, m.pale, 0], [0.084, 0.6, m.oak, 0.02], [0.138, 0.64, m.pale, -0.02], [0.192, 0.46, m.dark, 0.05]] as const) board(l, 0.3, 0.05, c, o, y, 0, 'x', g); }
   await pause();
   // ---- the tool wall: a charcoal board with an oak edge, and every tool in its place
-  const steelS = add(new T.Group(), 0, 0, 0, scene), polish = new T.MeshStandardMaterial({ color: '#c9ced1', roughness: 0.32, metalness: 0.9, side: T.DoubleSide }), gold = new T.MeshStandardMaterial({ color: '#d2a04c', roughness: 0.3, metalness: 1, side: T.DoubleSide });
+  const steelS = add(new T.Group(), 0, 0, 0, scene), polish = new T.MeshStandardMaterial({ color: '#c9ced1', roughness: 0.34, metalness: 0.6, emissive: '#8c7a60', emissiveIntensity: 0, side: T.DoubleSide }), gold = new T.MeshStandardMaterial({ color: '#d2a04c', roughness: 0.3, metalness: 1, side: T.DoubleSide });
   const sawBlade = (long: number, high: number, tip: number) => { const s = new T.Shape(), n = Math.round(long / 0.02); s.moveTo(0, high); s.lineTo(long, tip); s.lineTo(long, 0); for (let i = 0; i < n; i++) { s.lineTo(long - (i + 0.5) * long / n, i % 2 ? 0 : 0.009); s.lineTo(long - (i + 1) * long / n, 0); } return new T.ExtrudeGeometry(s, { depth: 0.004, bevelEnabled: false }).translate(0, 0, -0.002); };
   const sawGrip = () => { const s = new T.Shape(); s.moveTo(0.03, 0.005); s.bezierCurveTo(0.02, -0.02, -0.05, -0.035, -0.09, -0.02); s.bezierCurveTo(-0.115, -0.005, -0.1, 0.03, -0.105, 0.06); s.bezierCurveTo(-0.11, 0.1, -0.13, 0.13, -0.1, 0.145); s.bezierCurveTo(-0.06, 0.15, 0, 0.14, 0.03, 0.115); s.closePath(); s.holes.push(new T.Path().absellipse(-0.045, 0.062, 0.023, 0.04, 0, Math.PI * 2, true, 0.12)); return new T.ExtrudeGeometry(s, { depth: 0.018, bevelEnabled: true, bevelSize: 0.005, bevelThickness: 0.005, bevelSegments: 2, curveSegments: 10 }).translate(0, 0, -0.009); };
   { const g = add(new T.Group(), -0.26, 1.94, BACK + 0.035), w = 1.62, h = 1.24; box(w, h, 0.03, m.coal, 0, 0, 0, g, 0.004); for (const s of [-1, 1]) { board(h + 0.1, 0.05, 0.05, m.oak, s * (w / 2 + 0.02), 0, 0.006, 'y', g); board(w + 0.09, 0.05, 0.05, m.oak, 0, s * (h / 2 + 0.02), 0.006, 'x', g); }
@@ -202,16 +203,18 @@ export async function createWorkshop({ gl, small, quiet, mouse, eye }: Env, wake
   function paintAll() {
     const u = painted.u, warm = (on.bulbs[0] + on.bulbs[1]) / 2, day = on.day, lamp = mix(0.1, 1) * warm, open = mix(0.45 + 0.55 * day, 0.3 + 0.7 * warm);
     blend(u.sunC.value, '#ffe2ab', '#8ea6dc').multiplyScalar(mix(8.2, 0.42) * day); blend(u.skyC.value, '#f3efe6', '#8390ab').multiplyScalar(mix(3.15, 0.5) * open); blend(u.landC.value, '#d8b48a', '#8a6548').multiplyScalar(mix(1.55, 0.72) * open); blend(u.airC.value, '#f4ead8', '#b08d6c').multiplyScalar(mix(0.42, 0.16) * open);
-    u.lampC.value.set('#ffbe78').multiplyScalar(1.5 * lamp); blend(u.coolC.value, '#e6f0f6', '#5f80c4').multiplyScalar(mix(1.35 * day, 0.34)); u.hot.value.set(0, 0, 0, 0);
+    u.lampC.value.set('#ffca92').multiplyScalar(1.42 * lamp); blend(u.coolC.value, '#e6f0f6', '#5f80c4').multiplyScalar(mix(1.35 * day, 0.34)); u.hot.value.set(0, 0, 0, 0);
     sky.uniforms.n.value = night; sky.uniforms.k.value = mix(0.98, 0.9); m.bulbs.forEach((b, i) => blend(b.color, '#fff1d6', '#ffe0a8').multiplyScalar(mix(0.7, 0.25 + 1.05 * on.bulbs[i]))); blend(inner.color, '#c9b48c', '#ffcf8a').multiplyScalar(mix(0.62, 0.25 + 0.8 * warm)); m.glass.color.set('#dbe9c8').multiplyScalar(mix(0.9, 0.55));
+    polish.emissiveIntensity = mix(0, 0.34 * warm); // steel would only mirror the dark at night
     scene.environmentIntensity = mix(1.1, 0.4) * open; blend(key.color, '#fff0da', '#ffc98a'); key.intensity = mix(1.5, 1.75 * warm); blend(rim.color, '#ffe0a6', '#7f9ae0'); rim.intensity = mix(2.6 * day, 0.7); beam.uniforms.k.value = mix(0.042 * day, 0); (motes.material as T.PointsMaterial).opacity = mix(0.75 * day, 0.16); (dust.material as T.PointsMaterial).color.set(night > 0.5 ? '#e7bd7c' : '#f0d6a4');
     halos.forEach((s, i) => { s.material.opacity = 0.55 * on.bulbs[i] * mix(0.03, 1); }); house.ink(night);
   }
   /** After the glow in the doorway has cleared, the light comes in: the sun by day, and the two lamps one after the other at night. */
   const START = 1, order = (t: number) => { const up = (at: number, long: number) => soft((t - START - at) / long); on.day = 0.25 + 0.75 * up(0, 1.5); on.bulbs = [up(0.15, 0.4), up(0.6, 0.4)]; };
   const ray = new T.Vector3();
+  let stood = false; // true once nothing moves any more. The dog must not stop halfway
   function step(dt: number, time: number, n: number) {
-    const calm = quiet(); let paint = first || n !== night; night = n; first = false;
+    const calm = quiet(); let paint = first || n !== night; night = n; first = false; if (calm && !stood) puppy.still(!!awakeTimer); stood = calm;
     if (since < 4) { since = calm ? 9 : since + dt; order(since); paint = true; }
     if (calm && (house.more() || hush)) { if (house.more()) { house.finish(); seen(house.count()); } hush = 0; } if (paint) paintAll();
     if (calm) { cut = blow = -1; out = wantOut; for (const x of nails) x.down = x.to; float(0); }
@@ -225,7 +228,7 @@ export async function createWorkshop({ gl, small, quiet, mouse, eye }: Env, wake
   const parts: Record<WorkshopThing, { box: T.Box3; tag: T.Vector3 }> = { saw: around1(0.3, BENCH.top + 0.08, -2.58, 0.62, 0.24, 0.6), hammer: around1(2.05, BENCH.top + 0.08, -2.66, 0.5, 0.24, 0.3), drawer: around1(BENCH.x + CHEST.x, 0.7, BENCH.z + 0.5, 0.66, 0.2, 0.2), dog: around1(BED.x, 0.3, BED.z, 0.86, 0.46, 0.5), house: around1(1.43, BENCH.top + 0.33, -2.86, 0.46, 0.64, 0.36) };
   const poke = (id: string) => {
     if (!(id in parts)) return false; const calm = quiet();
-    if (id === 'dog') { if (calm) { tell('woof'); puppy.still(true); clearTimeout(awakeTimer); awakeTimer = window.setTimeout(() => { puppy.still(false); wake(); }, 2600); } else puppy.poke(); }
+    if (id === 'dog') { if (calm) { tell('woof'); puppy.still(true); clearTimeout(awakeTimer); awakeTimer = window.setTimeout(() => { awakeTimer = 0; puppy.still(false); wake(); }, 2600); } else puppy.poke(); }
     if (id === 'drawer') { wantOut = wantOut ? 0 : 1; tell(wantOut ? 'open' : 'shut'); }
     if (id === 'saw') { if (calm) tell('saw', 1.2); else if (cut < 0) { cut = 0; tell('saw', SAWS); } }
     if (id === 'hammer') { if (calm) { if (nail > 2) { nail = 0; for (const n of nails) n.to = 0; } nails[nail++].to = 1; tell('tap'); } else if (blow < 0) { if (nail > 2) { nail = 0; for (const n of nails) n.to = 0; } blow = 0; } }
@@ -235,7 +238,7 @@ export async function createWorkshop({ gl, small, quiet, mouse, eye }: Env, wake
   const room: RoomApi = { parts(n, before) { house.set(n, before); if (quiet()) house.finish(); paintAll(); wake(); }, poke, 
     // Something small answers when another answer is picked: the drawer with the scissors, the hammer, or the saw. The first time only tells what was picked before.
     choose(answer) { const was = tools; tools = answer; if (!was || was === answer) return; if (answer === 1) { if (!wantOut) poke('drawer'); } else poke(answer === 2 ? 'hammer' : 'saw'); }  };
-  sawStep(0); hammerStep(0); float(0);
+  house.set(0); sawStep(0); hammerStep(0); float(0);
   return {
     scene, kept: kept ? [kept] : [], spots: SPOTS, far: 40, around, stale: true, plain: true, parts, room, step,
     light(n) { if (n !== night || first) { night = n; first = false; paintAll(); } return mix(1, 1.12); },
