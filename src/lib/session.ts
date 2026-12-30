@@ -24,6 +24,8 @@ interface Session {
   /** How many ideas are still on their way. */
   waiting: number;
   since: number;
+  /** How many ideas there were before this search, so the page can turn to the new ones. */
+  from: number;
   writing: boolean;
   note: string;
   canRetry: boolean;
@@ -31,7 +33,7 @@ interface Session {
 }
 export const session = createStore<Session>({
   answers: savedAnswers(), ideas: disk.get<Idea[]>('ideas', []), live: null,
-  waiting: 0, since: 0, writing: false, note: '', canRetry: false, drawing: [],
+  waiting: 0, since: 0, from: 0, writing: false, note: '', canRetry: false, drawing: [],
 });
 den.set(denOf(session.get().answers.want));
 const { get, patch } = { get: session.get, patch: session.patch.bind(session) };
@@ -77,7 +79,7 @@ export async function find(nudge: Nudge, fresh = false) {
   const before = get().ideas, seen = before.map(i => i.title), start = fresh ? [] : before;
   if (fresh) { pen.abort(); pen = new AbortController(); }
   last = nudge;
-  patch({ ideas: start, waiting: 3, since: Date.now(), writing: false, canRetry: false, note: 'Thinking of 3 ideas for you…' });
+  patch({ ideas: start, waiting: 3, since: Date.now(), from: start.length, writing: false, canRetry: false, note: 'Thinking of 3 ideas for you…' });
 
   const ask = await findClaude();
   patch({ live: !!ask });
@@ -87,7 +89,7 @@ export async function find(nudge: Nudge, fresh = false) {
   if (!ask) {
     const { pickExamples } = await import('./examples');
     got.push(...pickExamples(answers, before.map(i => i.id), nudge).map(i => ({ ...i, want: answers.want })));
-    note = got.length ? (inClaude() ? 'These are ready-made examples. To get ideas made for you, sign in to Claude and open this page again.' : 'Live AI is not switched on here, so these are examples written in advance.') : 'That is every example we have for those answers. Try changing them.';
+    note = got.length ? (inClaude() ? 'These are ready-made examples. Sign in to Claude and open this page again to get your own.' : 'Live AI is off here, so these are ready-made examples.') : 'That is every example we have for those answers. Try changing them.';
   } else {
     if (!mine.signal.aborted) patch({ note: window.claude ? 'Thinking of 3 ideas for you… If Claude asks for permission, choose allow.' : 'Thinking of 3 ideas for you…' });
     const wait = patience(mine, 150_000, 60_000), stamp = Date.now().toString(36);

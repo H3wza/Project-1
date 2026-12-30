@@ -1,21 +1,25 @@
-// My projects is the museum. You can walk around the 3D room, look at a wall of frames, or turn a carousel. Saved ideas and the safe copy are further down.
+// My projects is the museum. You can walk around the 3D room, look at a wall of frames, or turn a carousel. Saved ideas, and the level with the safe copy, open in its place, so the page never scrolls.
 import { animate, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { TIMES } from '../../shared/words';
 import { Backup } from '../components/Backup';
 import { Carousel } from '../components/Carousel';
+import { Credits } from '../components/Credits';
+import { Flip } from '../components/Flip';
 import { Frames } from '../components/Frames';
 import { Guide, type Stop } from '../components/Guide';
 import { IdeaCard } from '../components/IdeaCard';
 import { NextIcon, PrevIcon } from '../components/icons';
+import { Leaves } from '../components/Leaves';
 import { Picture } from '../components/Picture';
 import { niceDay } from '../lib/days';
-import { facing, hardest, onShow, started, WALK, way, type Way } from '../lib/museum';
-import { go } from '../lib/nav';
+import { aside, facing, hardest, onShow, started, WALK, way, type Way } from '../lib/museum';
+import { go, route } from '../lib/nav';
 import { party } from '../lib/party';
 import { OPEN, PARTS, partsIn, ROOMS } from '../rooms';
 import { giftsBetween, HARD, RANKS, rankOf } from '../lib/points';
 import { madeOf, shelf, totalOf, waitingOf, type Project } from '../lib/shelf';
+import { cardsIn, useSize, useTurn } from '../lib/size';
 import { play } from '../lib/sound';
 import { cleared, look, pick, place, stage, tell, tellMuseum, turn } from '../lib/stage';
 
@@ -44,6 +48,21 @@ function Level({ points, from = points }: { points: number; from?: number }) {
   </>);
 }
 
+/** Everything that has been started, two at a time. */
+function Bench({ items }: { items: Project[] }) {
+  const per = useSize().h < 700 ? 1 : 2, [at, setAt] = useState(0), pages = Math.ceil(items.length / per), page = Math.min(at, pages - 1);
+  return <div className="about"><p className="best">Currently in progress</p>{items.slice(page * per, page * per + per).map(p => <Going key={p.id} item={p} />)}<Flip page={page} pages={pages} onPage={setAt} what="projects" /></div>;
+}
+
+/** The first saved idea on the screen, kept so that coming back from a plan shows the same one. */
+let kept = 0;
+function Saved({ items }: { items: Project[] }) {
+  const per = cardsIn(useSize()), [at, setAt] = useState(kept), pages = Math.max(1, Math.ceil(items.length / per)), page = Math.min(pages - 1, Math.floor(at / per));
+  const turn = (n: number) => { if (n >= 0 && n < pages) setAt(kept = n * per); }, cards = useTurn<HTMLDivElement>(by => turn(page + by));
+  if (!items.length) return <div className="about"><h2>Nothing saved yet</h2><p>Press Save on any idea to keep it here.</p><button type="button" className="main" onClick={() => go('start')}>Get ideas</button></div>;
+  return <><div className="bar"><h2>Saved for later</h2><Flip page={page} pages={pages} onPage={turn} what="ideas" /></div><div ref={cards} className="cards" style={{ '--per': per } as React.CSSProperties}>{items.slice(page * per, page * per + per).map((p, i) => <IdeaCard key={p.id} idea={p} place={i} />)}</div></>;
+}
+
 const Going = ({ item }: { item: Project }) => (
   <div className="going"><div><h2>{item.title}</h2><p className="facts">{item.ticks.length} of {item.steps.length} steps done</p></div><button type="button" className="main" onClick={() => go('plan-' + item.id)}>Continue</button></div>
 );
@@ -52,7 +71,7 @@ export function Mine() {
   const { items } = shelf.use(), made = madeOf(items), todo = waitingOf(items), going = started(todo), points = totalOf(items), best = hardest(made), calm = useReducedMotion();
   const mode = stage.use(), picked = way.use(), near = facing.use(), [over, setOver] = useState('');
   const [fresh] = useState(() => made.find(p => p.id === party.get())), [seen, setSeen] = useState(false), [first, setFirst] = useState(!!fresh); // a finished project is always shown in the room first
-  const view: Way = first ? 'room' : picked || (mode === 'flat' ? 'frames' : 'room');
+  const extra = aside.use(), { w, h } = useSize(), roomy = w >= 900 && h >= 600, view = first ? 'room' : extra || picked || (mode === 'flat' ? 'frames' : 'room');
   const shown = onShow(made), stops = WALK.flatMap((i): Stop[] => (i === 'work' ? (going.length ? [{ id: 'work', name: 'In progress' }] : []) : shown[i] ? [{ id: shown[i].id, name: shown[i].title, item: shown[i] }] : []));
   const n = stops.findIndex(s => s.id === near), at = n < 0 ? '' : near, one = stops[n]?.item, step = (d: number) => { if (stops.length) facing.set(stops[n < 0 ? (d > 0 ? 0 : stops.length - 1) : (n + d + stops.length) % stops.length].id); };
 
@@ -75,7 +94,7 @@ export function Mine() {
   useEffect(() => {
     if (view !== 'room') return;
     const f = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || scrollY > innerHeight / 2 || (e.target as Element).matches?.('input,select,textarea')) return;
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).matches?.('input,select,textarea')) return;
       if (e.key === 'Escape') facing.set(''); else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); walk.current(e.key === 'ArrowRight' ? 1 : -1); }
     };
     addEventListener('keydown', f); return () => removeEventListener('keydown', f);
@@ -99,14 +118,18 @@ export function Mine() {
       if (id === 'cat') { tellMuseum(m => m.pet()); play('purr'); } else if (id === at && one) go('plan-' + id); else if (stops.some(s => s.id === id)) facing.set(id);
     },
   };
-  const show = (to: Way) => { setFirst(false); facing.set(''); setOver(''); way.set(to); };
-  const later = useRef<HTMLElement>(null), now = rankOf(points), was = rankOf(points - (fresh?.made?.points ?? 0));
+  const show = (to: Way) => { setFirst(false); facing.set(''); setOver(''); aside.set(''); way.set(to); };
+  const open = (to: 'saved' | 'care') => { setFirst(false); facing.set(''); setOver(''); aside.set(extra === to ? '' : to); };
+  useEffect(() => () => { if (route.get().view !== 'plan') aside.set(''); }, []);
+  const now = rankOf(points), was = rankOf(points - (fresh?.made?.points ?? 0));
 
+  const level = <section className="rank"><Level points={points} />{made.length > 1 && <dl className="records"><div><dt>Finished</dt><dd>{made.length} projects</dd></div><div><dt>Hardest</dt><dd>{made.find(p => p.id === best)!.title}</dd></div><div><dt>First one</dt><dd>{made.at(-1)!.title}</dd></div></dl>}</section>;
+  const safe = <><Backup /><div className="fine credits"><Credits /></div></>;
   return (
     <main className="page mine">
       <section className={`hall by-${view} ${view === 'room' && at ? 'near' : ''}`} style={{ cursor: view !== 'room' ? undefined : over ? 'pointer' : at ? 'default' : 'grab' }} {...press}>
         <div className="hall-top">
-          <button type="button" className="back" onClick={() => (view === 'room' && at ? facing.set('') : go('street'))}><PrevIcon /><span>{view === 'room' && at ? 'Whole room' : 'Street'}</span></button>
+          <button type="button" className="back" onClick={() => (view === 'room' && at ? facing.set('') : !first && extra ? aside.set('') : go('street'))}><PrevIcon /><span>{view === 'room' && at ? 'Whole room' : !first && extra ? 'Museum' : 'Street'}</span></button>
           <div className="hall-name"><h1 tabIndex={-1}>My projects</h1><p>Level {now + 1}, {points} point{points === 1 ? '' : 's'}</p></div>
           <div className="ways" role="group" aria-label="Ways to look">{WAYS.map(([id, name]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => show(id)}>{view === id && <motion.span layoutId="way" className="ember" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}<span>{name}</span></button>)}</div>
         </div>
@@ -119,25 +142,15 @@ export function Mine() {
               {fresh?.id === one.id && seen ? <div className="cheer"><p><b>You earned {fresh.made!.points} points.</b>{now > was ? ` You unlocked ${giftsBetween(was, now)} for the lodge.` : ''}{OPEN.filter(id => ROOMS[id].counts(fresh) && partsIn(id, made.filter(p => p.id !== fresh.id)) < PARTS).slice(0, 2).map(id => ' ' + ROOMS[id].cheer(partsIn(id, made) === PARTS)).join('')}</p><Level points={points} from={points - fresh.made!.points} /></div>
                 : <p className="facts">{niceDay(one.made!.on)}<br />{TIMES[one.made!.time]}, {HARD[one.made!.hard].toLowerCase()}, {one.made!.points} points</p>}
               <div className="more"><button type="button" className="main" onClick={() => go('plan-' + one.id)}>Open project</button>{stops.length > 1 && <><button type="button" className="round" aria-label="Previous" onClick={() => step(-1)}><PrevIcon /></button><button type="button" className="round" aria-label="Next" onClick={() => step(1)}><NextIcon /></button></>}</div>
-            </div> : at === 'work' ? <div className="about"><p className="best">Currently in progress</p>{going.map(p => <Going key={p.id} item={p} />)}</div>
+            </div> : at === 'work' ? <Bench items={going} />
               : going.length ? <button type="button" className="pill" onClick={() => go('plan-' + going[0].id)}><span><b>{going[0].title}</b><small>{going[0].ticks.length} of {going[0].steps.length} steps done</small></span><i>Continue</i></button>
               : made.length ? null
               : <div className="about small"><h2>Your museum is ready</h2><p>Finish a project and it goes on the first stand.</p><div className="more"><button type="button" className="main" onClick={() => go('start')}>Get ideas</button></div></div>}
           </motion.div>
           {stops.length > 0 && <Guide stops={stops} at={at} over={over} onGo={id => facing.set(id)} />}
-        </> : <motion.div key={view} className="hall-view" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={quick}>{view === 'frames' ? <Frames items={made} /> : <Carousel items={made} />}</motion.div>}
-        {todo.length > 0 && <button type="button" className="down" onClick={() => later.current?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' })}>Saved for later ({todo.length})</button>}
+        </> : <motion.div key={view} className="hall-view" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={quick}>{view === 'frames' ? <Frames items={made} /> : view === 'carousel' ? <Carousel items={made} /> : view === 'saved' ? <Saved items={todo} /> : <div className="sheet care">{roomy ? <div className="two"><div>{level}</div><div>{safe}</div></div> : <Leaves>{level}{safe}</Leaves>}</div>}</motion.div>}
+        <div className="downs"><button type="button" className="down" aria-pressed={view === 'saved'} onClick={() => open('saved')}>Saved for later{todo.length ? ` (${todo.length})` : ''}</button><button type="button" className="down" aria-pressed={view === 'care'} onClick={() => open('care')}>Level and safe copy</button></div>
       </section>
-      <section className="sheet later" ref={later}>
-        <h2>Saved for later</h2>
-        {todo.length ? <div className="cards">{todo.map((p, i) => <IdeaCard key={p.id} idea={p} place={i} />)}</div>
-          : <p className="empty">Press Save on any idea to keep it here. <button type="button" className="link" onClick={() => go('start')}>Get ideas</button></p>}
-      </section>
-      <section className="sheet rank">
-        <Level points={points} />
-        {made.length > 1 && <dl className="records"><div><dt>Finished</dt><dd>{made.length} projects</dd></div><div><dt>Hardest</dt><dd>{made.find(p => p.id === best)!.title}</dd></div><div><dt>First one</dt><dd>{made.at(-1)!.title}</dd></div></dl>}
-      </section>
-      <Backup />
     </main>
   );
 }
