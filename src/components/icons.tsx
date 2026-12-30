@@ -52,6 +52,12 @@ export const HouseIcon = () => (
     <motion.path variants={open} style={{ transformOrigin: '9.500px 20.500px', transformBox: 'view-box' }} d="M9.500 20.500v-6.500h5v6.500" />
   </svg>
 );
+/** The museum in small, with light coming out of its open door. */
+export const MuseumIcon = () => (
+  <svg className="tiny-museum" viewBox="0 0 48 44" aria-hidden="true">
+    <path className="beam" d="M20 38h8l10 6H10z" /><path d="M24 3 4 14.500V17h40v-2.500zM7 19h5v17H7zM15 19h4v17h-4zM29 19h4v17h-4zM36 19h5v17h-5zM4 37.500h15.500v3H4zM28.500 37.500H44v3H28.500z" /><path className="door" d="M20.500 38V24.500a3.500 3.500 0 0 1 7 0V38z" />
+  </svg>
+);
 export const BulbIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true" {...line}>
     <path d="M9.500 18.500h5M10.500 21.500h3M9.500 15.500c-1.500-1-2.500-2.600-2.500-4.500a5 5 0 0 1 10 0c0 1.900-1 3.500-2.500 4.500z" />

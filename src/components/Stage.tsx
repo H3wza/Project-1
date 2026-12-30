@@ -6,32 +6,33 @@ import { useAlbum, usePhotos } from '../lib/photos';
 import { pictures } from '../lib/pictures';
 import { RANKS, rankOf } from '../lib/points';
 import { madeOf, shelf, totalOf, waitingOf } from '../lib/shelf';
-import { looking, pointing } from '../lib/places';
-import { aim, aimMuseum, aimSky, aimStreet, attempt, look as openDoor, place, raise, setDark, setDrift, setLight, stage, tell, tellMuseum } from '../lib/stage';
+import { aside, glance, looking, pointing } from '../lib/places';
+import { aim, aimMuseum, aimSide, aimSky, aimStreet, attempt, look as openDoor, place, raise, setDark, setDrift, setLight, stage, tell, tellMuseum } from '../lib/stage';
 import { look } from '../lib/theme';
-import { HALL, SKY, TOWN, townWide } from '../lib/town';
+import { HALL, SIDE, SKY, TOWN } from '../lib/town';
 import { niceDay } from '../lib/days';
 import { facing, hardest, onShow, started } from '../lib/museum';
 import { Room } from './Room';
 
 const night = matchMedia('(prefers-color-scheme:dark)');
 
-const town = { __html: TOWN }, sky = { __html: SKY }, hall = { __html: HALL };
+const town = { __html: TOWN }, sky = { __html: SKY }, hall = { __html: HALL }, side = { __html: SIDE };
 
 /** The place behind every page. It stays while pages change, and its camera moves instead. */
 export function Stage() {
-  const canvas = useRef<HTMLCanvasElement>(null), mode = stage.use(), tries = attempt.use(), at = route.use(), { view } = at, { items } = shelf.use(), shade = look.use(), stop = looking.use(), over = pointing.use(), shown = place.use(), frame = useRef<HTMLDivElement>(null), [seen, setSeen] = useState(false);
+  const canvas = useRef<HTMLCanvasElement>(null), mode = stage.use(), tries = attempt.use(), at = route.use(), { view } = at, { items } = shelf.use(), shade = look.use(), stop = looking.use(), over = pointing.use(), beside = aside.use(), peek = glance.use(), shown = place.use(), frame = useRef<HTMLDivElement>(null), [seen, setSeen] = useState(false);
   const done = madeOf(items), made = done.slice(0, 7), photos = usePhotos(made.map(p => p.made!.photo)), points = totalOf(items), rank = rankOf(points);
   const inside = spot(at) === 'museum', near = facing.use(), show = onShow(done), album = useAlbum(show.map(p => p.made!.photo)), shots = album.urls, bench = started(waitingOf(items)).slice(0, 2);
   useEffect(() => { void raise(canvas.current!); }, [tries]);
   const [under, setUnder] = useState(false); // the drawn scene stays under the 3D until that has faded in
   useEffect(() => { if (mode === 'flat') { setUnder(true); return; } if (mode !== 'on') return; const t = setTimeout(() => setUnder(false), 1300); return () => clearTimeout(t); }, [mode]);
   useEffect(() => { if (shown === 'lodge') setSeen(true); }, [shown]); // the drawn lodge is not even put on the page before someone goes in
+  useEffect(() => { if (shown && shown !== 'street') aside.set(false); }, [shown]); // you always come back to the street itself
   useEffect(() => { document.body.dataset.stage = mode; }, [mode]);
 
   useEffect(() => { // where the camera goes, from the page and how far down it you are
     const put = () => {
-      if (view === 'street') { setDrift(0); aimStreet(stop || over || 'street', stop ? 1 : over ? 0.14 : 0); return; }
+      if (view === 'street') { setDrift(0); if (beside) aimSide(peek ? 'street' : over || 'side', peek ? 0.07 : over ? 0.19 : 0); else aimStreet(stop || (peek ? 'side' : over || 'street'), stop ? 1 : peek ? 0.07 : over ? 0.14 : 0); return; }
       if (inside) { const i = show.findIndex(p => p.id === near); aimMuseum(view === 'plan' ? 'plan' : near === 'work' ? 'work' : i < 0 ? 'hall' : `p${i}`); setDrift(Math.min(1, scrollY / 1100)); return; }
       if (view !== 'intro') { aim(view as 'start'); setDrift(Math.min(1, scrollY / 1100)); return; }
       const [one, two] = document.querySelectorAll('.walk'), far = (el: Element | undefined) => (el ? Math.max(0, Math.min(1, (innerHeight * 0.92 - el.getBoundingClientRect().top) / (innerHeight * 0.85))) : 0), a = one ? Math.max(0, Math.min(1, (innerHeight * 0.46 - one.getBoundingClientRect().top) / (innerHeight * 0.6))) : 0, b = far(two);
@@ -40,7 +41,7 @@ export function Stage() {
     };
     put(); addEventListener('scroll', put, { passive: true }); addEventListener('resize', put);
     return () => { removeEventListener('scroll', put); removeEventListener('resize', put); };
-  }, [view, stop, over, inside, near, show.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [view, stop, over, beside, peek, inside, near, show.length]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const id = view === 'street' ? over || stop : ''; openDoor(id); document.querySelectorAll<SVGElement>('.town .swing').forEach(d => d.classList.toggle('wide', d.dataset.id === id)); }, [view, stop, over]);
   useEffect(() => { const f = () => setDark(shade === 'dark' || (shade === 'system' && night.matches)); f(); night.addEventListener('change', f); return () => night.removeEventListener('change', f); }, [shade]);
   useEffect(() => { if (!party.get()) tell(r => r.rank(rank)); }, [rank, mode]); // a finished project waits, so My projects can show it
@@ -64,11 +65,10 @@ export function Stage() {
     return () => { live = false; };
   }, [shownKey, mode, album.ready]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!inside) facing.set(''); }, [inside]);
-  useEffect(() => { const f = () => document.querySelector('.town svg')?.setAttribute('viewBox', `0 0 ${townWide()} 700`); f(); addEventListener('resize', f); return () => removeEventListener('resize', f); }, [mode, under]);
 
   return (<>
     <div ref={frame} className={`stage ${view === 'intro' || view === 'street' ? 'open-air' : ''}`} aria-hidden="true">
-      {(mode === 'flat' || under) && <>{seen && <Room box="0 0 1200 700" />}<div className={`town ${shown === 'street' ? 'on' : ''}`} dangerouslySetInnerHTML={town} /><div className={`town museum-hall ${shown === 'museum' ? 'on' : ''}`} dangerouslySetInnerHTML={hall} /><div className={`heights ${view === 'intro' ? 'on' : ''}`} dangerouslySetInnerHTML={sky} /></>}
+      {(mode === 'flat' || under) && <>{seen && <Room box="0 0 1200 700" />}<div className={`whole ${beside ? 'beside' : ''}`}><div className={`town ${shown === 'street' ? 'on' : ''}`} dangerouslySetInnerHTML={town} /><div className={`town side ${shown === 'street' ? 'on' : ''}`} dangerouslySetInnerHTML={side} /></div><div className={`town museum-hall ${shown === 'museum' ? 'on' : ''}`} dangerouslySetInnerHTML={hall} /><div className={`heights ${view === 'intro' ? 'on' : ''}`} dangerouslySetInnerHTML={sky} /></>}
       {(mode !== 'flat' || tries > 0) && <canvas key={tries} ref={canvas} className={mode} />}
     </div>
     <div ref={setLight} className="firelight" aria-hidden="true" /></>

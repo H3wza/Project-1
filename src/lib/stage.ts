@@ -5,6 +5,7 @@ import type { Museum, MuseumSpot } from '../three/museum';
 import type { SkySpot } from '../three/sky';
 import type { StreetSpot } from '../three/street';
 import { calm } from './nav';
+import { aside } from './places';
 import { createStore } from './store';
 import { townPick, townTags } from './town';
 
@@ -35,9 +36,10 @@ export function glow(to: 0 | 1, ms: number) {
 export const cleared = async () => { while (performance.now() < clearAt) await new Promise(ok => setTimeout(ok, Math.min(100, clearAt - performance.now()))); };
 let passing = 0;
 function drawn(to: Place) { // the drawn places, for devices without 3D
-  const was = place.get(); clearTimeout(passing); if (was === to) { if (clearAt === Infinity) glow(0, 400); return; }
+  const was = place.get(); clearTimeout(passing); if (was === to) { aside.set(false); if (clearAt === Infinity) glow(0, 400); return; }
   if (calm.matches || !was || was === 'sky' || to === 'sky') { if (clearAt === Infinity) glow(0, 400); place.set(to); return; }
-  glow(1, 600); passing = window.setTimeout(() => { place.set(to); glow(0, 1200); }, 640);
+  const enter = () => { glow(1, 600); passing = window.setTimeout(() => { place.set(to); glow(0, 1200); }, 640); };
+  if (to === 'museum' && was === 'street' && !aside.get()) { aside.set(true); passing = window.setTimeout(enter, 900); } else enter(); // the drawing slides round to the museum first
 }
 const go = (...to: typeof where) => { const same = where[0] === to[0]; where = to; engine?.go(...to); if (stage.get() === 'flat' && !same) drawn(to[0]); };
 export const aim = (a: LodgeSpot, b: LodgeSpot = a, k = 0) => go('lodge', a, b, k);
@@ -47,6 +49,8 @@ export const turn = (by: number) => engine?.turn(by);
 export const aimSky = (a: SkySpot, b: SkySpot, k: number) => go('sky', a, b, k);
 /** How far to turn towards a building: 0 is the whole street, and 1 is right in front of it. */
 export const aimStreet = (a: StreetSpot, k = 1) => go('street', 'street', a, k);
+/** The same on the other side, where the museum stands. The view turns round to it. */
+export const aimSide = (a: StreetSpot, k = 1) => go('street', 'side', a, k);
 /** Opens the door of a building. */
 export const look = (id: string) => { near = id; engine?.look(id); };
 export const setDark = (on: boolean) => { dark = on; engine?.dark(on); };

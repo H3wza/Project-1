@@ -7,15 +7,17 @@ export type Mat = T.MeshStandardMaterial;
 export const std = (o: T.MeshStandardMaterialParameters) => new T.MeshStandardMaterial({ roughness: 0.82, ...o });
 
 /** Joins every still shape that shares a material into one, so that a phone has about 60 things to draw instead of 600.
- * `flat` is asked to lay out each lit part before it is joined, so its light can be kept in a picture. */
-export function fuse(root: T.Object3D, leave: T.Object3D[] = [], flat?: (part: T.BufferGeometry, place: T.Matrix4, split: boolean) => void) {
+ * `flat` is asked to lay out each lit part before it is joined, so its light can be kept in a picture.
+ * `zone` names the part of the place that a shape is in. Zones are joined apart, so the ones out of sight can be left out. */
+export function fuse(root: T.Object3D, leave: T.Object3D[] = [], flat?: (part: T.BufferGeometry, place: T.Matrix4, split: boolean) => void, zone?: (x: number, z: number) => string) {
   root.updateMatrixWorld(true);
-  const back = root.matrixWorld.clone().invert(), sets = new Map<string, { mat: T.Material; cast: boolean; get: boolean; parts: T.BufferGeometry[] }>(), done: T.Mesh[] = [];
+  const back = root.matrixWorld.clone().invert(), sets = new Map<string, { in: string; mat: T.Material; cast: boolean; get: boolean; parts: T.BufferGeometry[] }>(), done: T.Mesh[] = [];
   const visit = (o: T.Object3D) => {
     if (leave.includes(o)) return;
     const m = o as T.Mesh;
     if (m.isMesh && !(m as unknown as T.InstancedMesh).isInstancedMesh && !Array.isArray(m.material) && !m.material.transparent) {
-      const key = m.material.uuid + m.castShadow + m.receiveShadow, set = sets.get(key) ?? { mat: m.material, cast: m.castShadow, get: m.receiveShadow, parts: [] }; sets.set(key, set);
+      let where = ''; if (zone) { m.geometry.computeBoundingSphere(); const c = m.geometry.boundingSphere!.center.clone().applyMatrix4(m.matrixWorld); where = zone(c.x, c.z); }
+      const key = where + m.material.uuid + m.castShadow + m.receiveShadow, set = sets.get(key) ?? { in: where, mat: m.material, cast: m.castShadow, get: m.receiveShadow, parts: [] }; sets.set(key, set);
       const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a); g.clearGroups();
       const place = back.clone().multiply(m.matrixWorld); if (flat && (m.material as Mat).isMeshStandardMaterial) flat(g, place, /Extrude|Shape/.test(m.geometry.type));
       set.parts.push(g.applyMatrix4(place)); done.push(m);
@@ -24,7 +26,7 @@ export function fuse(root: T.Object3D, leave: T.Object3D[] = [], flat?: (part: T
   };
   [...root.children].forEach(visit);
   done.forEach(m => { m.geometry.dispose(); if (m.children.length) { const hold = new T.Group(); hold.position.copy(m.position); hold.quaternion.copy(m.quaternion); hold.scale.copy(m.scale); hold.add(...m.children); m.parent!.add(hold); } m.removeFromParent(); });
-  for (const s of sets.values()) { const o = new T.Mesh(mergeGeometries(s.parts), s.mat); o.castShadow = s.cast; o.receiveShadow = s.get; root.add(o); }
+  for (const s of sets.values()) { const o = new T.Mesh(mergeGeometries(s.parts), s.mat); o.castShadow = s.cast; o.receiveShadow = s.get; o.name = s.in; root.add(o); }
 }
 
 /** One of many copies: position, size, turn and colour. */

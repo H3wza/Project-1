@@ -1,27 +1,39 @@
 // The street outside. Each kind of idea has its own building. Pointing at one opens its door, and pressing it takes you there.
+// The museum is not on the street itself: a button turns the whole view round to it, and another one turns it back.
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { MuseumIcon } from '../components/icons';
 import { go } from '../lib/nav';
-import { BUILDINGS, looking, pointing, type Building } from '../lib/places';
+import { aside, BUILDINGS, glance, looking, MUSEUM, pointing, type Building } from '../lib/places';
 import { setAnswers } from '../lib/session';
 import { pick, place, stage, watchTags } from '../lib/stage';
 
 export function Street() {
-  const now = looking.use(), over = pointing.use(), here = place.use(), mode = stage.use(), list = useRef<HTMLUListElement>(null), one = BUILDINGS.find(b => b.id === now);
-  useEffect(() => watchTags(at => { for (const li of (list.current?.children ?? []) as HTMLCollectionOf<HTMLElement>) { const p = at[li.dataset.id!]; if (p) { const half = li.offsetWidth / 2 + 8; li.style.setProperty('--x', `${Math.max(half, Math.min(innerWidth - half, p[0])).toFixed(1)}px`); li.style.setProperty('--y', `${p[1].toFixed(1)}px`); } } }), [mode]);
-  useEffect(() => { const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') looking.set(''); }; addEventListener('keydown', esc); return () => { removeEventListener('keydown', esc); looking.set(''); pointing.set(''); }; }, []);
+  const now = looking.use(), over = pointing.use(), here = place.use(), peek = glance.use(), mode = stage.use(), beside = aside.use(), list = useRef<HTMLUListElement>(null), all = beside ? [MUSEUM] : BUILDINGS, one = all.find(b => b.id === now), [turned, setTurned] = useState(false);
+  useEffect(() => watchTags(at => { for (const li of (list.current?.children ?? []) as HTMLCollectionOf<HTMLElement>) { const p = at[li.dataset.id!]; if (p) { const half = li.offsetWidth / 2 + 8; li.style.setProperty('--x', `${Math.max(half, Math.min(innerWidth - half, p[0])).toFixed(1)}px`); li.style.setProperty('--y', `${p[1].toFixed(1)}px`); } } }), [mode, beside]);
+  useEffect(() => { const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { if (looking.get()) looking.set(''); else if (aside.get()) turn(false); } }; addEventListener('keydown', esc); return () => { removeEventListener('keydown', esc); looking.set(''); pointing.set(''); glance.set(false); }; }, []);
+  /** Turns the view to the museum, or back to the street. */
+  const turn = (on: boolean) => { looking.set(''); pointing.set(''); glance.set(false); setTurned(true); aside.set(on); };
+  const swing = useRef<HTMLButtonElement>(null); useEffect(() => { if (turned) { swing.current?.focus({ preventScroll: true }); glance.set(false); } }, [beside, turned]);
   // The building answers what they want to make, so the form does not ask again.
   const enter = (b: Building) => { if (!b.want) { go('mine'); return; } setAnswers({ want: b.want }); go('start'); };
-  // With a mouse, pointing has already opened the door, so one press goes in. By touch, the first press opens the door and the second goes in.
-  const press = (b: Building | undefined, touch: boolean) => { if (b?.open && (!touch || b.id === now)) enter(b); else looking.set(!b || (b.id === now && !b.open) ? '' : b.id); };
-  const under = (e: React.MouseEvent) => { const t = e.target as Element, tag = t.closest<HTMLElement>('.places li')?.dataset.id; return tag ?? (t.closest('.soon') ? undefined : pick(e.clientX, e.clientY) ?? ''); };
+  // With a mouse, pointing has already opened the door, so one press goes in. By touch, the first press opens the door and the second goes in. The museum needs only one, because you have already turned to it.
+  const press = (b: Building | undefined, touch: boolean) => { if (b?.open && (!touch || b.id === now || b === MUSEUM)) enter(b); else looking.set(!b || (b.id === now && !b.open) ? '' : b.id); };
+  const under = (e: React.MouseEvent) => { const t = e.target as Element, tag = t.closest<HTMLElement>('.places li')?.dataset.id; return tag ?? (t.closest('.soon,.swing-round') ? undefined : pick(e.clientX, e.clientY) ?? ''); };
   return (
-    <main className={`street ${here === 'street' ? 'here' : ''} ${over ? 'over-building' : ''} ${one ? 'picked' : ''}`} style={{ cursor: over ? 'pointer' : undefined }}
-      onClick={e => { const id = under(e), how = (e.nativeEvent as PointerEvent).pointerType; if (id !== undefined) press(BUILDINGS.find(b => b.id === id), how === 'touch' || how === 'pen'); }}
-      onPointerMove={e => { if (e.pointerType === 'mouse') pointing.set((under(e) ?? '') as Building['id']); }} onPointerLeave={() => pointing.set('')}>
-      <div className="say"><h1 tabIndex={-1}>What do you want to make?</h1><p>Pick a building.</p></div>
-      <ul ref={list} className="places" onFocus={e => { if (e.target.matches(':focus-visible')) pointing.set((e.target.closest('li')?.dataset.id ?? '') as Building['id']); }} onBlur={() => pointing.set('')}>
-        {BUILDINGS.map(b => <li key={b.id} data-id={b.id}><button type="button" className={`${b.open ? 'open' : ''} ${over === b.id || now === b.id ? 'over' : ''}`} aria-expanded={b.open ? undefined : b.id === now}><b>{b.name}</b><span>{b.note}</span></button></li>)}
+    <main className={`street ${here === 'street' ? 'here' : ''} ${over ? 'over-building' : ''} ${one ? 'picked' : ''} ${beside ? 'beside' : ''} ${turned ? 'turned' : ''}`} style={{ cursor: over || peek ? 'pointer' : undefined }}
+      onClick={e => { const id = under(e), how = (e.nativeEvent as PointerEvent).pointerType; if (id === 'sign') turn(true); else if (id !== undefined) press(all.find(b => b.id === id), how === 'touch' || how === 'pen'); }}
+      onPointerMove={e => { if (e.pointerType !== 'mouse') return; const id = under(e) ?? '', sign = id === 'sign' || !!(e.target as Element).closest('.swing-round'); glance.set(sign); pointing.set(all.some(b => b.id === id) ? id as Building['id'] : ''); }} onPointerLeave={() => { pointing.set(''); glance.set(false); }}>
+      <div className="say" key={beside ? 'side' : 'street'}>{beside ? <><h1 tabIndex={-1}>Your museum</h1><p>Everything you have made is inside.</p></> : <><h1 tabIndex={-1}>What do you want to make?</h1><p>Pick a building.</p></>}</div>
+      <AnimatePresence initial={false}>
+        {here === 'street' && <motion.button key={beside ? 'back' : 'museum'} ref={swing} type="button" className={`swing-round ${beside ? 'left' : 'right'}`} aria-label={beside ? 'Turn back to the street' : 'Turn to the museum'} onClick={() => turn(!beside)}
+          initial={{ opacity: 0, x: beside ? -60 : 60 }} animate={{ opacity: 1, x: 0, transition: { delay: turned ? 0.95 : 0.6, duration: 0.5, ease: [0.2, 0.8, 0.2, 1] } }} exit={{ opacity: 0, x: beside ? 160 : -160, transition: { duration: 0.4, ease: 'easeIn' } }}
+          onFocus={e => { if (e.target.matches(':focus-visible')) glance.set(true); }} onBlur={() => glance.set(false)}>
+          {!beside && <MuseumIcon />}<span><b>{beside ? 'Street' : 'Museum'}</b><small>{beside ? 'Turn back' : 'My projects'}</small></span><svg className="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d={beside ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} /></svg>
+        </motion.button>}
+      </AnimatePresence>
+      <ul key={beside ? 'one' : 'all'} ref={list} className="places" onFocus={e => { if (e.target.matches(':focus-visible')) pointing.set((e.target.closest('li')?.dataset.id ?? '') as Building['id']); }} onBlur={() => pointing.set('')}>
+        {all.map(b => <li key={b.id} data-id={b.id}><button type="button" className={`${b.open ? 'open' : ''} ${over === b.id || now === b.id ? 'over' : ''}`} aria-expanded={b.open ? undefined : b.id === now}><b>{b.name}</b><span>{b.note}</span></button></li>)}
       </ul>
       <div role="status">
         <AnimatePresence mode="wait">

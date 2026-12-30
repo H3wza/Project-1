@@ -10,12 +10,14 @@ import { carved, dice, fascia, halo, pane, pause, rows, speckle, trodden, wood }
 import { clouding, falling, heavens } from './weather';
 
 export type Stop = 'lodge' | 'museum' | 'gift' | 'decor' | 'useful' | 'elec';
-export type StreetSpot = 'street' | 'above' | Stop;
+export type StreetSpot = 'street' | 'side' | 'above' | Stop;
 const SPOTS: Record<StreetSpot | 'door', Spot> = {
   door: { at: [0, 1.9, -5.4], to: [0, 1.8, -13], fov: 44, wide: [0.5, 0.5], tall: [0.5, 0.45] },
   above: { at: [0, 34, 19], to: [0, 4, -13], fov: 50, wide: [0.5, 0.5], tall: [0.5, 0.5] },
-  street: { at: [0, 3.9, 11], tallAt: [0, 4.6, 15], to: [0, 3.6, -11], fov: 47, wide: [0.405, 0.57], tall: [0.5, 0.47] },
-  museum: { at: [7.9, 2.7, -0.7], to: [11.94, 2.5, -6.34], fov: 46, wide: [0.5, 0.5], tall: [0.5, 0.34] },
+  street: { at: [0, 3.7, 8.6], tallAt: [0, 4.6, 15], to: [0, 3.5, -11], fov: 47, wide: [0.5, 0.58], tall: [0.5, 0.47] },
+  // The museum has a square of its own round the corner. You see it only when you turn to your right on the street.
+  side: { at: [0, 3.3, 8.6], tallAt: [-1.5, 3.9, 8.6], to: [16, 3.2, 8.6], fov: 45, wide: [0.5, 0.56], tall: [0.5, 0.47] },
+  museum: { at: [7.4, 2.6, 8.6], to: [16, 2.6, 8.6], fov: 45, wide: [0.5, 0.55], tall: [0.5, 0.4] },
   lodge: { at: [0, 2.7, -1.6], to: [0, 2.6, -12.5], fov: 42, wide: [0.5, 0.5], tall: [0.5, 0.32] },
   gift: { at: [-0.7, 2.4, -4.6], to: [-5.1, 2.3, -11.3], fov: 42, wide: [0.5, 0.42], tall: [0.5, 0.3] },
   decor: { at: [-3, 2.4, -2.4], to: [-7.9, 2.3, -9.3], fov: 42, wide: [0.5, 0.42], tall: [0.5, 0.3] },
@@ -144,11 +146,13 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
     roof(W2, 5.4, 2.1, 5.7, mat, g); chimney(W2 / 2 * f, 7.5, -2.7, g, mat, 3); tube(0.05, 0.05, 5.5, m.iron, -W2 / 2 + 0.1, 2.75, 0.08, g, 6);
     if (green) { brick(1.4, 0.2, 0.24, m.planks, f * 0.85, 0.72, 0.2, g); blooms(g, f * 0.85, 0.9, 0.22, 1.3, 12); } };
   [0, 1].forEach(i => house(L, -(SW * 2 + 0.05) - W2 * (i + 0.5), i, i % 2 ? m.buff : m.red));
-  // On the right, after the shops, there is a small green, where the museum stands.
+  // On the right, after the shops, there is a small green with a tree.
+  const rails = (to: T.Object3D, a: number, b: number, z = -0.15) => { const n = Math.round((b - a) / 0.38); for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n; tube(0.018, 0.018, 0.75, m.iron, x, 0.38, z, to, 5); mesh(new T.ConeGeometry(0.035, 0.1, 5), m.iron, x, 0.79, z, to); } for (const y of [0.18, 0.66]) brick(b - a, 0.035, 0.025, m.iron, (a + b) / 2, y, z, to); };
   const PLOT = 6.6, P = SW * 2 + 0.05; house(R, P + PLOT + W2 / 2, 4, m.red);
-  { const g = flat(PLOT, 6, m.land, 0, 0); R.add(g); g.position.set(P + PLOT / 2, 0.035, -3.2); }
+  { const g = flat(PLOT, 6, m.land, 0, 0); R.add(g); g.position.set(P + PLOT / 2, 0.035, -3.2); rails(R, P + 0.2, P + 2.6); rails(R, P + 4, P + 6.4); }
   // ---- the museum: small and brick like its neighbours, with a grand stone front. It holds the finished projects.
-  const museum = group(P + PLOT / 2, 0, 0, 0, R), MW = 6.2, MH = 5; {
+  // It stands on a square to the right of the road, and faces the place where you stand on the street.
+  const SIDE = -Math.PI / 2, square = group(16, 0.12, 8.6, SIDE), museum = group(0, 0, 0, 0, square), MW = 6.2, MH = 5; {
     const g = museum, gold = std({ map: carved('MUSEUM'), roughness: 0.7 }), column = (x: number, z: number) => { brick(0.5, 0.16, 0.5, m.pale, x, 0.5, z, g); tube(0.23, 0.23, 0.08, m.pale, x, 0.62, z, g, 22); tube(0.165, 0.2, 2.62, m.pale, x, 1.96, z, g, 22); tube(0.24, 0.17, 0.12, m.pale, x, 3.32, z, g, 22); brick(0.5, 0.1, 0.5, m.pale, x, 3.42, z, g); };
     mesh(wall(MW, MH, 0.25, [[0, 0.4, 1.5, 2.5]]), m.red, 0, 0, 0, g); for (const s of [-1, 1]) brick((MW - 1.7) / 2, MH, 1.2, m.red, s * (MW + 1.7) / 4, MH / 2, -0.8, g); brick(1.7, MH - 2.95, 1.2, m.red, 0, 2.95 + (MH - 2.95) / 2, -0.8, g); brick(MW, MH, 4.4, m.red, 0, MH / 2, -3.6, g);
     for (const s of [-1, 1]) { const q = plane(1.2, 2.6, m.oak, s * 0.8, 1.7, -0.75, g); q.rotation.y = -s * Math.PI / 2; } plane(1.7, 2.65, beyond, 0, 1.7, -1.3, g); const ceiling = plane(1.7, 1.2, m.oak, 0, 2.93, -0.75, g); ceiling.rotation.x = Math.PI / 2; plane(1.7, 1.2, m.planks, 0, 0.405, -0.75, g).rotation.x = -Math.PI / 2;
@@ -165,23 +169,31 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
     pool(5.6, 3.6, 0, 2.2, '#ff9c45', 0.5, g); if (green) for (const s of [-1, 1]) { tube(0.24, 0.17, 0.4, m.clay, s * 2.6, 0.2, 0.7, g, 16); blooms(g, s * 2.6, 0.5, 0.7, 0.4, 12); }
   }
   await pause();
+  // the rest of the square: a way across it, a green on the left, and houses on the right and further back
+  { const lane = flat(2.7, 11.4, m.road, 0.15, 0), uv = lane.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.48, uv.getY(i) * 0.44); lane.rotation.z = Math.PI / 2; lane.position.set(8.6, 0.15, 8.6); for (const s of [-1, 1]) brick(11.4, 0.1, 0.12, snowy ? m.snow : m.stone, 8.6, 0.13, 8.6 + s * 1.4, root);
+    const lawn = flat(6.4, 5.4, m.land, 0, 0); square.add(lawn); lawn.position.set(-6.7, 0.035, -2.9); rails(square, -9.8, -3.6); house(square, MW / 2 + 1.3 + W2 / 2, 3, m.buff); house(square, MW / 2 + 1.3 + W2 * 1.5, 0, m.red); }
   // roofs and a church further back
-  [[-9.5, -21, 5, 0.3, 5], [9.8, -21, 5, -0.2, 5.4], [-17, -17, 6, 0.6, 5], [17, -17, 6, -0.6, 5], [4.6, -26, 6, 0, 6.4], [-4.8, -27, 5, 0.1, 6]].forEach(([x, z, w, t, h], i) => { const g = group(x, 0, z, t); brick(w, h, 5, i % 2 ? m.red : m.buff, 0, h / 2, -2.5, g); roof(w, 5, 2, h, i % 2 ? m.red : m.buff, g); chimney(w * 0.3, h + 1.8, -2.5, g, m.red); sash(0.8, 1.1, -w * 0.2, h - 1.1, g, m.homes[i % 4]); });
+  [[27, -1, 6, SIDE, 5.4], [29, 6.5, 5, SIDE, 6.2], [28, 13, 6, SIDE - 0.1, 5.2], [-9.5, -21, 5, 0.3, 5], [9.8, -21, 5, -0.2, 5.4], [-17, -17, 6, 0.6, 5], [17, -17, 6, -0.6, 5], [4.6, -26, 6, 0, 6.4], [-4.8, -27, 5, 0.1, 6]].forEach(([x, z, w, t, h], i) => { const g = group(x, 0, z, t); brick(w, h, 5, i % 2 ? m.red : m.buff, 0, h / 2, -2.5, g); roof(w, 5, 2, h, i % 2 ? m.red : m.buff, g); chimney(w * 0.3, h + 1.8, -2.5, g, m.red); sash(0.8, 1.1, -w * 0.2, h - 1.1, g, m.homes[i % 4]); });
   const church = group(-11.5, 0, -34); brick(4, 13, 4, m.stone, 0, 6.5, 0, church); for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) mesh(new T.ConeGeometry(0.4, 1.4, 4), m.stone, x * 1.8, 13.6, z * 1.8, church); const spire = mesh(new T.ConeGeometry(2.3, 8, 8), snowy ? m.snow : std({ color: '#56606a', roughness: 0.8 }), 0, 17, 0, church); spire.castShadow = false; for (const s of [-1, 1]) plane(0.7, 1.9, m.dim, s * 0.8, 10.6, 2.03, church); const clock = mesh(new T.CircleGeometry(0.85, 24), m.lamp, 0, 8, 2.05, church); clock.castShadow = false;
 
   // ---- things on the street
-  const lampAt: number[][] = [[-7, -1], [12.3, -1.2], [-3.15, -10.6], [3.15, -10.6]];
+  const lampAt: number[][] = [[-7, -1], [7.4, -0.4], [-3.15, -10.6], [3.15, -10.6], [10.6, 5.6], [10.6, 11.6]];
   for (const [x, z] of lampAt) { const g = group(x, 0.13, z); tube(0.05, 0.09, 3.1, m.iron, 0, 1.55, 0, g, 10); tube(0.15, 0.2, 0.3, m.iron, 0, 0.15, 0, g, 12); brick(0.6, 0.05, 0.05, m.iron, 0, 2.8, 0, g); const gls = tube(0.2, 0.12, 0.42, m.lamp, 0, 3.3, 0, g, 6); gls.castShadow = false; mesh(new T.ConeGeometry(0.28, 0.24, 6), m.iron, 0, 3.62, 0, g); cap(0.34, 0.08, 0.34, 0, 3.72, 0, g); halos(1.8, '#ffbc6b', 0, 3.3, 0, g, 0.6); pool(4, 4, 0, 0, '#ffab55', 0.42, g); if (green) { mesh(new T.SphereGeometry(0.2, 12, 8), m.planks, 0.3, 2.35, 0, g); blooms(g, 0.3, 2.5, 0, 0.34, 9); blooms(g, 0.3, 2.42, 0.1, 0.34, 7); } }
   const pillar = group(-4.5, 0.13, -4.6); tube(0.25, 0.25, 1.3, m.post, 0, 0.7, 0, pillar, 24); tube(0.29, 0.29, 0.08, m.post, 0, 1.38, 0, pillar, 24); mesh(new T.SphereGeometry(0.27, 20, 8, 0, 7, 0, 1.5), m.post, 0, 1.38, 0, pillar).scale.y = 0.35; tube(0.27, 0.27, 0.12, m.coal, 0, 0.07, 0, pillar, 24); brick(0.24, 0.035, 0.03, m.coal, 0.03, 1.16, 0.24, pillar); cap(0.5, 0.1, 0.5, 0, 1.5, 0, pillar);
   const bench = group(4.9, 0.13, -3.4, -0.75); for (let i = 0; i < 3; i++) { brick(1.6, 0.05, 0.12, m.oak, 0, 0.45, -0.15 + i * 0.15, bench); brick(1.6, 0.11, 0.04, m.oak, 0, 0.62 + i * 0.15, -0.26, bench); } for (const s of [-1, 1]) { brick(0.06, 0.9, 0.06, m.iron, s * 0.7, 0.45, -0.24, bench); brick(0.06, 0.45, 0.4, m.iron, s * 0.7, 0.22, -0.02, bench); } cap(1.5, 0.07, 0.4, 0, 0.5, 0, bench);
+  // a signpost at the green, which points to the museum
+  const sign = group(4.9, 0.13, -1, -0.12); tube(0.045, 0.06, 2.7, m.iron, 0, 1.35, 0, sign, 10); tube(0.12, 0.16, 0.26, m.iron, 0, 0.13, 0, sign, 12); mesh(new T.SphereGeometry(0.075, 14, 10), m.brass, 0, 2.76, 0, sign); { const arm = mesh(new T.ExtrudeGeometry(new T.Shape([new T.Vector2(-0.25, -0.15), new T.Vector2(1.3, -0.15), new T.Vector2(1.5, 0), new T.Vector2(1.3, 0.15), new T.Vector2(-0.25, 0.15)]), { depth: 0.06, bevelEnabled: false }), m.pale, 0, 2.38, -0.03, sign); arm.castShadow = true; const words = mesh(new T.PlaneGeometry(1.42, 0.189), std({ map: carved('MUSEUM'), roughness: 0.7 }), 0.52, 2.38, 0.034, sign); words.castShadow = false; cap(1.5, 0.05, 0.08, 0.5, 2.56, 0, sign); }
+  // The street has three parts: what is on your left, the square with the museum on your right, and the rest. The first two are not drawn while they are out of sight.
+  const ZONES = ['left', 'side', 'mid'], zone = (x: number, z: number) => (x > 11 && z > -1 ? 'side' : x < -2 && z < 2 ? 'left' : 'mid');
   // trees
   const twig = (from: T.Vector3, to: T.Vector3, thick: number, mat: T.Material) => { const d = to.clone().sub(from), b = mesh(new T.CylinderGeometry(thick * 0.62, thick, d.length(), 7), mat); b.position.copy(from).addScaledVector(d, 0.5); b.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); };
   const puffs: Copy[] = [], leafy = { winter: ['#fff'], spring: ['#f3bccb', '#f8d9e0', '#eaa1b6', '#fbeaee'], summer: ['#4c7a38', '#5f9044', '#3f6a31', '#6d9a4a'], autumn: ['#c9682a', '#d98a2e', '#a8432a', '#dba53a'] }[season].map(c => new T.Color(c));
   const tree = (x: number, z: number, size: number) => { const grow = (p: T.Vector3, d: T.Vector3, len: number, thick: number, n: number) => { const q = p.clone().addScaledVector(d, len); twig(p, q, thick, m.planks); if (snowy && n < 3) puffs.push({ p: [q.x, q.y + thick, q.z], s: [0.1 * size, 0.045 * size, 0.1 * size] }); if (!snowy && n < 2) for (let i = 0; i < (small ? 9 : 16); i++) { const s = (0.15 + r() * 0.17) * size; puffs.push({ p: [q.x + (r() - 0.5) * 1.3 * size, q.y + (r() - 0.35) * 0.9 * size, q.z + (r() - 0.5) * 1.3 * size], s: [s, s * 0.8, s], q: [r() * 6, r() * 6, 0], c: leafy[Math.floor(r() * leafy.length)] }); }
     if (n) for (let i = 0; i < 3; i++) grow(q, d.clone().add(new T.Vector3(Math.cos(i * 2.1 + r() * 2 + n) * 0.75, 0.2 + r() * 0.3, Math.sin(i * 2.1 + r() * 2 + n) * 0.75)).normalize(), len * 0.68, thick * 0.6, n - 1); };
     grow(new T.Vector3(x, 0, z), new T.Vector3(0, 1, 0), 1.75 * size, 0.15 * size, 3); };
-  tree(-8.3, -1.6, 1); tree(13.4, -0.6, 1); tree(6.6, -17.5, 1.5); tree(-6.2, -18, 1.5);
-  const tuft = snowy ? m.snow : std({ color: '#fff', roughness: 0.95, flatShading: true }); await pause(); many(snowy ? new T.SphereGeometry(1, 8, 6) : new T.IcosahedronGeometry(1, 1), tuft, puffs);
+  tree(-8.3, -1.6, 1); { const g = front(R, P + 3.4, 0, -3.4); tree(g.x, g.z, 1.1); } { const g = front(square, -6.6, 0, -2.6); tree(g.x, g.z, 1.25); } tree(12.2, 17.2, 1.05); tree(24.5, 3.2, 1.6); tree(6.6, -17.5, 1.5); tree(-6.2, -18, 1.5);
+  const tuft = snowy ? m.snow : std({ color: '#fff', roughness: 0.95, flatShading: true }); await pause(); {
+    const leaf = snowy ? new T.SphereGeometry(1, 8, 6) : new T.IcosahedronGeometry(1, 1); for (const id of ZONES) { const list = puffs.filter(q => zone(q.p[0], q.p[2]) === id); if (list.length) many(leaf, tuft, list).name = id; } }
   // what each season leaves on the street
   const snowmen: T.Group[] = [];
   if (snowy) for (const [x, z, k, scarf, turn] of [[-2.5, -1.4, 1, m.post, 0.35], [2.7, -8.9, 0.72, m.navy, -0.4]] as const) { const g = group(x, 0.13, z, turn); g.scale.setScalar(k); [[0.42, 0.36], [0.31, 0.92], [0.22, 1.36]].forEach(([s, y]) => mesh(new T.SphereGeometry(s, 24, 18), m.snow, 0, y, 0, g)); const nose = mesh(new T.ConeGeometry(0.04, 0.24, 8), m.carrot, 0, 1.36, 0.3, g); nose.rotation.x = Math.PI / 2; for (const s of [-1, 1]) { mesh(new T.SphereGeometry(0.028, 8, 6), m.coal, s * 0.08, 1.43, 0.195, g); const arm = tube(0.015, 0.024, 0.7, m.oak, s * 0.52, 1.08, 0, g, 6); arm.rotation.z = -s * 1.05; } for (let i = 0; i < 5; i++) mesh(new T.SphereGeometry(0.016, 6, 5), m.coal, (i - 2) * 0.045, 1.28 + Math.abs(i - 2) * 0.014, 0.205, g); for (const y of [0.8, 0.95, 1.08]) mesh(new T.SphereGeometry(0.028, 8, 6), m.coal, 0, y, 0.305 - Math.abs(y - 0.92) * 0.12, g); const s = mesh(new T.TorusGeometry(0.2, 0.055, 8, 24), scarf, 0, 1.19, 0, g); s.rotation.x = Math.PI / 2; box(0.11, 0.36, 0.05, scarf, 0.13, 1, 0.27, g); tube(0.27, 0.27, 0.03, m.coal, 0, 1.53, 0, g, 24); tube(0.17, 0.18, 0.26, m.coal, 0, 1.67, 0, g, 24); snowmen.push(g); }
@@ -191,9 +203,9 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
   if (petals.length) { many(new T.IcosahedronGeometry(1, 0), std({ color: '#fff', roughness: 0.8 }), petals); many(new T.IcosahedronGeometry(1, 0), std({ color: '#47703a', roughness: 1 }), bush); }
   // Two wires over the road: bulbs in the darker half of the year, and flags in summer. The front one hangs between two posts, and the back one between brackets on the shop walls.
   const bulbs: number[] = [], wires: T.Vector3[] = [], hang = (a: T.Vector3, b: T.Vector3, sag: number) => (k: number) => { const p = a.clone().lerp(b, k); p.y -= Math.sin(Math.PI * k) * sag; return p; };
-  const post = (s: 1 | -1) => { const g = group(s * 6.8, 0.13, -3.4); tube(0.045, 0.07, 5.3, m.iron, 0, 2.65, 0, g, 10); tube(0.13, 0.17, 0.34, m.iron, 0, 0.17, 0, g, 12); tube(0.085, 0.085, 0.06, m.iron, 0, 1.1, 0, g, 12); mesh(new T.SphereGeometry(0.085, 14, 10), m.iron, 0, 5.36, 0, g); brick(0.22, 0.04, 0.04, m.iron, -s * 0.13, 5.16, 0, g); cap(0.16, 0.05, 0.16, 0, 5.46, 0, g); return front(g, -s * 0.24, 5.14, 0); };
+  const post = (s: 1 | -1, x = s * 6.8, z = -3.4, turn = 0) => { const g = group(x, 0.13, z, turn); tube(0.045, 0.07, 5.3, m.iron, 0, 2.65, 0, g, 10); tube(0.13, 0.17, 0.34, m.iron, 0, 0.17, 0, g, 12); tube(0.085, 0.085, 0.06, m.iron, 0, 1.1, 0, g, 12); mesh(new T.SphereGeometry(0.085, 14, 10), m.iron, 0, 5.36, 0, g); brick(0.22, 0.04, 0.04, m.iron, -s * 0.13, 5.16, 0, g); cap(0.16, 0.05, 0.16, 0, 5.46, 0, g); return front(g, -s * 0.24, 5.14, 0); };
   const bracket = (g: T.Group) => { brick(0.14, 0.34, 0.04, m.iron, 0, 5.92, -0.02, g); brick(0.045, 0.045, 0.6, m.iron, 0, 6, 0.28, g); const b = brick(0.035, 0.035, 0.5, m.iron, 0, 5.86, 0.2, g); b.rotation.x = -0.62; return front(g, 0, 5.97, 0.56); };
-  const lines = [hang(post(-1), post(1), 1), hang(bracket(shops.decor), bracket(shops.elec), 0.6)];
+  const lines = [hang(post(-1), post(1), 1), hang(bracket(shops.decor), bracket(shops.elec), 0.6), hang(post(-1, 9.6, 2.9, SIDE), post(1, 9.6, 14.3, SIDE), 0.7)];
   for (const at of lines) for (let i = 0; i < 24; i++) { wires.push(at(i / 24), at((i + 1) / 24)); if (i && season !== 'summer') { const p = at(i / 24); bulbs.push(p.x, p.y - 0.07, p.z); } }
   if (season === 'summer') { const flags = ['#b3261e', '#f1ede4', '#26394f', '#d9a441'].map(c => std({ color: c, side: T.DoubleSide })); for (const at of lines) for (let i = 1; i < 24; i++) { const p = at(i / 24), f = mesh(new T.ShapeGeometry(new T.Shape([new T.Vector2(-0.13, 0), new T.Vector2(0.13, 0), new T.Vector2(0, -0.32)])), flags[i % 4], p.x, p.y, p.z); f.rotation.y = (r() - 0.5) * 0.5; } }
   root.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(wires), new T.LineBasicMaterial({ color: '#1a1512' })));
@@ -208,26 +220,26 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
   // ---- where each building is, for pressing it and for its name
   root.updateMatrixWorld(true);
   const area = (o: T.Object3D, w: number, low: number, high: number) => { const b = new T.Box3(); for (const x of [-w / 2, w / 2]) for (const z of [0.3, -1.4]) b.expandByPoint(front(o, x, low, z)).expandByPoint(front(o, x, high, z)); return b; };
-  const parts: Record<Stop, { box: T.Box3; tag: T.Vector3 }> = {
-    lodge: { box: area(lodge, 6, 0, 7.5), tag: front(lodge, 0, 3.1, 0.4) }, museum: { box: area(museum, MW, 0, 6), tag: front(museum, 0, 5.1, 0.6) },
+  const parts: Record<Stop | 'sign', { box: T.Box3; tag: T.Vector3 }> = {
+    lodge: { box: area(lodge, 6, 0, 7.5), tag: front(lodge, 0, 3.1, 0.4) }, museum: { box: area(museum, MW, 0, 6), tag: front(museum, 0, 5.1, 0.6) }, sign: { box: new T.Box3(new T.Vector3(4.5, 0, -1.4), new T.Vector3(6.6, 3.1, -0.5)), tag: front(sign, 0.5, 2.8, 0) },
     ...Object.fromEntries(Object.entries(shops).map(([id, g]) => [id, { box: area(g, SW, 0, 6), tag: front(g, 0, 3.75, 0.5) }])) as Record<Exclude<Stop, Inner>, { box: T.Box3; tag: T.Vector3 }>,
   };
-  const moving = [...Object.values(doors).flat().map(d => d.o), cat, robin]; const charts: Chart[] = [], views = [SPOTS.street.at, SPOTS.street.tallAt!, SPOTS.above.at, SPOTS.door.at, SPOTS.gift.at, SPOTS.decor.at, SPOTS.useful.at, SPOTS.elec.at, SPOTS.museum.at, [0, 1.6, -12.7]].map(p => new T.Vector3(...p as [number, number, number]));
-  fuse(root, moving, (part, place, split) => unwrap(part, place, split, charts, views)); moving.forEach(o => fuse(o, o === cat ? [tail] : [])); fuse(tail);
+  const moving = [...Object.values(doors).flat().map(d => d.o), cat, robin]; const charts: Chart[] = [], views = [SPOTS.street.at, SPOTS.street.tallAt!, SPOTS.above.at, SPOTS.door.at, SPOTS.gift.at, SPOTS.decor.at, SPOTS.useful.at, SPOTS.elec.at, SPOTS.side.at, SPOTS.side.tallAt!, SPOTS.museum.at, [0, 1.6, -12.7]].map(p => new T.Vector3(...p as [number, number, number]));
+  fuse(root, moving, (part, place, split) => unwrap(part, place, split, charts, views), zone); moving.forEach(o => fuse(o, o === cat ? [tail] : [])); fuse(tail);
   await pause();
 
   // ---- sky, chimney smoke, and what falls from the clouds
   const dome = await heavens(scene, small, gl.getPixelRatio());
   const N = small ? 5 : 8, puff = (x: number, y: number, z: number, n: number) => Array.from({ length: n }, (_, i) => { const s = new T.Sprite(new T.SpriteMaterial({ map: glow, color: '#d9d6d2', transparent: true, opacity: 0, depthWrite: false })); s.userData = { k: i / n, x, y, z }; scene.add(s); return s; }), smoke = [...puff(2.5, 9.2, -15, N), ...(small ? [] : puff(...front(shops.decor, -SW / 2 + 0.1, 11.4, -2.7).toArray(), 4))];
-  const falls = falling(season, small); scene.add(falls.points); const curtain = clouding(scene, small);
+  const falls = falling(season, small); scene.add(falls.points); const beside = (o: T.Points | T.LineSegments, deep: number) => { const c = o.clone(); c.position.z += deep; c.frustumCulled = false; scene.add(c); return c; }, falls2 = beside(falls.points, 26); const curtain = clouding(scene, small);
   const drops = small ? 260 : 620, rp = new Float32Array(drops * 6), tip = new Float32Array(drops * 2); for (let i = 0; i < drops; i++) { const x = (r() - 0.5) * 24, y = r() * 10, z = 9 - r() * 22; rp.set([x, y, z, x, y, z], i * 6); tip[i * 2 + 1] = 1; }
-  const rain = new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(rp, 3)).setAttribute('tip', new T.BufferAttribute(tip, 1)), new T.ShaderMaterial({ vertexShader: RAIN_V, fragmentShader: RAIN_F, transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, high: { value: 10 }, k: { value: 0 }, n: { value: 1 } } })); rain.frustumCulled = false; scene.add(rain);
+  const rain = new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(rp, 3)).setAttribute('tip', new T.BufferAttribute(tip, 1)), new T.ShaderMaterial({ vertexShader: RAIN_V, fragmentShader: RAIN_F, transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, high: { value: 10 }, k: { value: 0 }, n: { value: 1 } } })); rain.frustumCulled = false; scene.add(rain); const rain2 = beside(rain, 22);
   // Puddles only mirror a tiny painted stand-in of the street, which costs almost nothing.
   const water = std({ color: '#3a4148', roughness: 0.04, metalness: 0.55, transparent: true, opacity: 0, depthWrite: false, envMapIntensity: 1.6 }), puddles = new T.Group(); if (!snowy) for (const [x, z, s] of [[-1.3, 1.9, 1], [1.5, 0.6, 0.6], [-1.1, -4.2, 0.9], [-0.6, -8, 0.75], [3.7, -1, 0.5], [-4.4, -3.2, 0.7], [1.7, -6.4, 0.65]]) { const shape = new T.Shape(Array.from({ length: 26 }, (_, i) => { const a = i / 26 * Math.PI * 2, q = s * (0.75 + 0.2 * Math.sin(a * 2 + x) + 0.1 * Math.sin(a * 5 + z)); return new T.Vector2(Math.cos(a) * q * 1.3, Math.sin(a) * q * 0.75); })), p = new T.Mesh(new T.ShapeGeometry(shape), water); p.rotation.x = -Math.PI / 2; p.position.set(x, 0.158, z); puddles.add(p); } scene.add(puddles);
 
   // ---- lights
   const air = new T.HemisphereLight('#8fa6c4', '#2a221c', 1), sun = new T.DirectionalLight('#fff', 1);
-  sun.position.set(-7, 15, 10); sun.target.position.set(0, 0, -6); sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 13, bottom: -13, near: 1, far: 42 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.06; sun.shadow.radius = 3;
+  sun.position.set(-7, 15, 10); sun.target.position.set(0, 0, -6); sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -20, right: 26, top: 18, bottom: -18, near: 1, far: 60 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.06; sun.shadow.radius = 3;
   const lamp = (colour: string, k: number, reach: number, o: T.Object3D, x: number, y: number, z: number) => { const l = new T.PointLight(colour, k, reach, 1.7); l.position.copy(front(o, x, y, z)); scene.add(l); return l; };
   const lamps: Record<Stop, T.PointLight> = { lodge: lamp('#ff9d4c', 16, 9, lodge, 0, 2.4, 1.6), museum: lamp('#ff9d4c', 15, 9, museum, 0, 2.6, 2.3), gift: lamp('#ffab5c', 11, 7, shops.gift, 0, 1.9, 1.7), decor: lamp('#ffb468', 11, 7, shops.decor, 0, 1.9, 1.7), useful: lamp('#ffab5c', 11, 7, shops.useful, 0, 1.9, 1.7), elec: lamp('#ffb468', 11, 7, shops.elec, 0, 1.9, 1.7) }, full = Object.fromEntries(Object.entries(lamps).map(([k, l]) => [k, l.intensity])) as Record<Stop, number>;
   const stops: Stop[] = ['lodge', 'museum', 'gift', 'decor', 'useful', 'elec'], near = new T.PointLight('#ffc98a', 14, 11, 1.7); near.position.set(-5.6, 3.4, 0.2); scene.add(near); // the street lamps closest to you
@@ -267,12 +279,14 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
   const ray = new T.Vector3(), ground = new T.Plane(new T.Vector3(0, 1, 0), -0.6), hit = new T.Vector3(), line = new T.Ray();
   /** Snow, petals, leaves and rain. */
   function move(time: number) {
-    const rm = (rain.material as T.ShaderMaterial).uniforms; rm.t.value = time % 1000; rm.k.value = Math.max(0, Math.min(1, downpour ? damp * 1.6 : damp * 3 - 2)); rain.visible = rm.k.value > 0.01;
+    const rm = (rain.material as T.ShaderMaterial).uniforms; rm.t.value = time % 1000; rm.k.value = Math.max(0, Math.min(1, downpour ? damp * 1.6 : damp * 3 - 2)); rain.visible = rain2.visible = rm.k.value > 0.01;
     falls.move(time, gl.getPixelRatio());
   }
+  const hides = ['left', 'side'].map(id => { const things: T.Object3D[] = [], box = new T.Box3(); root.traverse(o => { if (o.name === id) { things.push(o); box.expandByObject(o); } }); return { things, box: box.expandByScalar(1) }; }), sees = new T.Frustum(), lens = new T.Matrix4();
+  function hide() { eye.updateMatrixWorld(); sees.setFromProjectionMatrix(lens.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse)); for (const { things, box } of hides) { const on = sees.intersectsBox(box); for (const o of things) o.visible = on; } }
   let shaded = 0; const busy = () => ids.some(id => open[id] !== (pointed === id ? 1 : 0));
   function step(dt: number, time: number, n: number) {
-    const still = quiet(); if (n !== night || first) { night = n; first = false; paintAll(); }
+    hide(); const still = quiet(); if (n !== night || first) { night = n; first = false; paintAll(); }
     let stir = false;
     for (const id of ids) { const to = pointed === id ? 1 : 0; if (open[id] === to) continue; const v = open[id] + (to - open[id]) * (still ? 1 : 1 - Math.exp(-dt * 4.2)); open[id] = Math.abs(to - v) < 0.004 ? to : v; for (const d of doors[id]) d.o.rotation[d.axis] = d.shut + (d.turn - d.shut) * open[id]; stir = true; }
     if (stir) { glowUp(); if (!small && (time - shaded > 0.12 || time < shaded || !busy())) { shaded = time; world.stale = true; } } // shadows are costly, so a moving door redraws them only a few times a second
@@ -293,11 +307,11 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
 
   let shutting = 0;
   const world: World<StreetSpot> = {
-    scene, spots: SPOTS, far: 95, around, parts, stale: true, step, busy, rests: () => true, plain: !!kept, live: { parts: [falls.points, rain], move, at: () => true },
+    scene, spots: SPOTS, side: 'side', far: 95, around, parts, stale: true, step, busy, rests: () => true, plain: !!kept, live: { parts: [falls.points, falls2, rain, rain2], move, at: () => true },
     light(n) { if (n !== night || first) { night = n; first = false; paintAll(); } return 1.02 + n * 0.12; },
     look(id) { clearTimeout(shutting); pointed = id; },
     // From the sky you come down through the clouds. From a building you come out of its door, which closes behind you.
-    gates: { lodge: { at: [0, 1.6, -13.635], turn: 0, w: 1.4 }, museum: { at: front(museum, 0, 1.75, -1.3).toArray(), turn: -T0, w: 1.7 } },
+    gates: { lodge: { at: [0, 1.6, -13.635], turn: 0, w: 1.4 }, museum: { at: front(museum, 0, 1.75, -1.3).toArray(), turn: SIDE, w: 1.7, side: true } },
     hidden: () => parting > 0.4 && !rising,
     way: other => (other === 'sky' ? 'above' : 'door'),
     arrive(from) { clearTimeout(shutting); rising = false; parting = from === 'sky' ? 0.92 : 0; if ((from === 'lodge' || from === 'museum') && !pointed && !quiet()) { pointed = from; open[from] = 0.999; shutting = window.setTimeout(() => { if (pointed === from) pointed = ''; }, 1500); } },
