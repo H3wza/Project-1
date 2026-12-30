@@ -136,7 +136,7 @@ export async function createSpark({ gl, small, quiet, mouse, eye }: Env, wake: (
   const parts: Record<string, { box: T.Box3; tag: T.Vector3 }> = { lamp: { box: boxAt(BENCH.x + 1.12, BENCH.top + 0.38, BENCH.z - 0.2, 0.5, 0.86, 0.4), tag: new T.Vector3() }, big: { box: new T.Box3(), tag: new T.Vector3() }, tiny: { box: new T.Box3(), tag: new T.Vector3() } }; bots.boxes(parts.big.box, parts.tiny.box);
   const api: Spark = { lamp() { lampOn = !lampOn; wake(); return lampOn; }, robot(n, before) { bots.set(n, before); if (quiet()) bots.finish(); paintAll(); wake(); }, poke(which) { if (quiet()) says(which === 'tiny' || bots.awake() ? 'happy' : 'beep'); else bots.poke(which); } };
   return {
-    scene, spots: SPOTS, far: 40, around, stale: true, plain: true, parts, spark: api, step,
+    scene, kept: kept ? [kept] : [], spots: SPOTS, far: 40, around, stale: true, plain: true, parts, spark: api, step,
     light(n) { if (n !== night || first) { night = n; first = false; paintAll(); } return mix(1, 1.15); },
     busy: () => since < 5, rests: () => true, arrive() { if (!quiet()) { since = 0; order(0); paintAll(); } },
   };

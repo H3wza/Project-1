@@ -2,6 +2,7 @@
 import { fireLoop } from './noise';
 import { route } from './nav';
 import { den } from './places';
+import { ROOM_IDS, ROOMS, type RoomId, type Synth } from '../rooms';
 import { heard, place as where, raining } from './stage';
 import { createStore, disk } from './store';
 
@@ -30,31 +31,26 @@ function build() {
   for (const [hz, size] of [[60, 0.5], [120.4, 0.32], [180.9, 0.1]]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = hz; g.gain.value = size; o.connect(g).connect(dim); o.start(); }
   place(0.01);
 }
+/** The shop you are standing in. Only the lodge has a fire. */
+const shopNow = () => { const p = where.get() as RoomId; return ROOM_IDS.includes(p) ? p : null; };
 function place(ease = 0.6) {
-  if (!ctx) return; const r = route.get(), [loud, clear] = NEAR[r.view === 'plan' && r.from === 'mine' ? 'mine' : r.view], t = ctx.currentTime, spark = where.get() === 'spark' || (where.get() !== 'street' && den.get() === 'spark' && r.view !== 'intro' && r.view !== 'street' && r.view !== 'mine');
-  hearth.gain.setTargetAtTime(spark ? 0 : loud, t, ease); shop.gain.setTargetAtTime(where.get() === 'spark' ? (r.view === 'start' ? 0.05 : 0.025) : 0, t, Math.max(ease, 0.8)); chatter(); air.frequency.setTargetAtTime(clear, t, ease);
+  if (!ctx) return; const r = route.get(), [loud, clear] = NEAR[r.view === 'plan' && r.from === 'mine' ? 'mine' : r.view], t = ctx.currentTime, away = shopNow() !== null || (where.get() !== 'street' && den.get() !== 'lodge' && r.view !== 'intro' && r.view !== 'street' && r.view !== 'mine');
+  hearth.gain.setTargetAtTime(away ? 0 : loud, t, ease); shop.gain.setTargetAtTime(where.get() === 'spark' ? (r.view === 'start' ? 0.05 : 0.025) : 0, t, Math.max(ease, 0.8)); chatter(); air.frequency.setTargetAtTime(clear, t, ease);
   wind.gain.setTargetAtTime(route.get().view === 'intro' ? 0.11 : 0, t, Math.max(ease, 0.9)); // a soft breeze among the clouds
   wet.gain.setTargetAtTime(raining.get() && where.get() === 'street' ? 0.1 : 0, t, Math.max(ease, 0.9)); // soft rain, only outside
 }
-/** Now and then something in the shop gives a small beep. */
-let soon = 0; const chatter = () => { clearTimeout(soon); if (where.get() === 'spark') soon = window.setTimeout(() => { if (sound.get() && ctx && !document.hidden) blip(1, 0.012); chatter(); }, 9000 + Math.random() * 12000); };
-/** A few short, soft notes, like a small machine that is thinking. */
-function blip(n: number, size: number, up = 0) { const base = 880 * 2 ** (Math.floor(Math.random() * 5) / 12); for (let i = 0; i < n; i++) { const hz = base * 2 ** ((up ? i * up : Math.floor(Math.random() * 7)) / 12); note(hz, hz * 1.01, size, 0.11, i * 0.1); } }
+/** Now and then something small can be heard in a room. */
+let soon = 0; const chatter = () => { clearTimeout(soon); if (shopNow()) soon = window.setTimeout(() => { const p = shopNow(); if (p && sound.get() && ctx?.state === 'running' && !document.hidden) ROOMS[p].murmur(synth); chatter(); }, 9000 + Math.random() * 12000); };
 /** A small electric motor: it speeds up, runs, and slows down again. */
 function whir(len: number, hz: number, size: number) {
   const t = ctx!.currentTime, o = ctx!.createOscillator(), p = ctx!.createOscillator(), f = ctx!.createBiquadFilter(), g = ctx!.createGain(), end = t + len; o.type = 'sawtooth'; p.type = 'triangle'; f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.value = hz * 3.2;
   for (const [x, k] of [[o, 1], [p, 2.02]] as const) { x.frequency.setValueAtTime(hz * k * 0.55, t); x.frequency.linearRampToValueAtTime(hz * k, t + Math.min(0.4, len * 0.3)); x.frequency.setValueAtTime(hz * k, end - Math.min(0.4, len * 0.35)); x.frequency.linearRampToValueAtTime(hz * k * 0.6, end); x.connect(f); x.start(t); x.stop(end + 0.05); }
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(size, t + Math.min(0.15, len * 0.3)); g.gain.setValueAtTime(size, end - Math.min(0.3, len * 0.4)); g.gain.linearRampToValueAtTime(0, end); f.connect(g).connect(all);
 }
-function robots() {
-  const now = heard.get(); if (!now || !sound.get() || !ctx || ctx.state !== 'running' || document.hidden || where.get() !== 'spark') return; const [what, time = 1] = now;
-  if (what === 'roll') whir(Math.min(8, time), 210, 0.045);
-  if (what === 'turn') whir(0.4, 170, 0.03);
-  if (what === 'beep') blip(2, 0.028);
-  if (what === 'happy') { blip(4, 0.04, 4); whir(0.55, 300, 0.04); }
-  if (what === 'build') { whir(0.75, 130, 0.06); note(210, 90, 0.16, 0.12, 0.72); brush(2200, 0.05, 0.002, 0.05, 0.74); }
-  if (what === 'awake') blip(6, 0.045, 3);
-  if (what === 'lamp') { note(1400, 700, 0.05, 0.03); brush(2600, 0.05, 0.001, 0.02); }
+const synth: Synth = { note: (...a) => note(...a), brush: (...a) => brush(...a), whir };
+/** What a room sounds like when something in it moves. Each room makes its own sounds. */
+function inRoom() {
+  const now = heard.get(), p = shopNow(); if (now && p && sound.get() && ctx?.state === 'running' && !document.hidden) ROOMS[p].noises[now[0]]?.(synth, now[1] ?? 1);
 }
 /** Sound may only begin after a press, so this runs on every press until it has. */
 function wake() {
@@ -103,5 +99,5 @@ export function startSound() {
   }, true);
   document.addEventListener('visibilitychange', () => { if (document.hidden) sleep(0.05); else if (ctx) wake(); });
   addEventListener('pagehide', () => sleep(0.01));
-  route.follow(() => place()); where.follow(() => place()); raining.follow(() => place()); den.follow(() => place()); heard.follow(robots);
+  route.follow(() => place()); where.follow(() => place()); raining.follow(() => place()); den.follow(() => place()); heard.follow(inRoom);
 }

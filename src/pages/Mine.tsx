@@ -13,7 +13,7 @@ import { niceDay } from '../lib/days';
 import { facing, hardest, onShow, started, WALK, way, type Way } from '../lib/museum';
 import { go } from '../lib/nav';
 import { party } from '../lib/party';
-import { electronic, PARTS, partsOf } from '../lib/robot';
+import { OPEN, PARTS, partsIn, ROOMS } from '../rooms';
 import { giftsBetween, HARD, RANKS, rankOf } from '../lib/points';
 import { madeOf, shelf, totalOf, waitingOf, type Project } from '../lib/shelf';
 import { play } from '../lib/sound';
@@ -116,7 +116,7 @@ export function Mine() {
               {one.id === best && <p className="best">Your hardest project</p>}
               {mode === 'flat' && <Picture idea={one} />}
               <h2>{one.title}</h2>
-              {fresh?.id === one.id && seen ? <div className="cheer"><p><b>You earned {fresh.made!.points} points.</b>{now > was ? ` You unlocked ${giftsBetween(was, now)} for the lodge.` : ''}{electronic(fresh) && partsOf(made.filter(p => p.id !== fresh.id)) < PARTS ? ` The robot in The Spark Shop gets ${partsOf(made) === PARTS ? 'its last part, and wakes up' : 'a new part'}.` : ''}</p><Level points={points} from={points - fresh.made!.points} /></div>
+              {fresh?.id === one.id && seen ? <div className="cheer"><p><b>You earned {fresh.made!.points} points.</b>{now > was ? ` You unlocked ${giftsBetween(was, now)} for the lodge.` : ''}{OPEN.filter(id => ROOMS[id].counts(fresh) && partsIn(id, made.filter(p => p.id !== fresh.id)) < PARTS).slice(0, 2).map(id => ' ' + ROOMS[id].cheer(partsIn(id, made) === PARTS)).join('')}</p><Level points={points} from={points - fresh.made!.points} /></div>
                 : <p className="facts">{niceDay(one.made!.on)}<br />{TIMES[one.made!.time]}, {HARD[one.made!.hard].toLowerCase()}, {one.made!.points} points</p>}
               <div className="more"><button type="button" className="main" onClick={() => go('plan-' + one.id)}>Open project</button>{stops.length > 1 && <><button type="button" className="round" aria-label="Previous" onClick={() => step(-1)}><PrevIcon /></button><button type="button" className="round" aria-label="Next" onClick={() => step(1)}><NextIcon /></button></>}</div>
             </div> : at === 'work' ? <div className="about"><p className="best">Currently in progress</p>{going.map(p => <Going key={p.id} item={p} />)}</div>

@@ -1,10 +1,14 @@
 // Turns whatever the browser sent into a safe Task, or null. Nothing else ever reaches Claude.
 import type { Task } from './types.js';
-import { SOLDER, TIMES, WANTS } from './words.js';
+import { COLOURS, SOLDER, TIMES, TOOLS, WANTS, WHO } from './words.js';
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const list = (v: unknown, count: number, max: number) =>
   (Array.isArray(v) ? v : []).slice(-count).map(x => text(x, max)).filter(Boolean);
+
+/** The answer to the question that belongs to this kind of idea, and nothing else. A missing or odd answer becomes the most careful one. */
+const OWN = { elec: ['solder', SOLDER, 1], useful: ['tools', TOOLS, 0], decor: ['colour', COLOURS, 0], gift: ['who', WHO, 0] } as const;
+function own(a: Record<string, unknown>) { const q = OWN[a.want as keyof typeof OWN]; if (!q) return {}; const v = Object.hasOwn(q[1], String(a[q[0]])) ? Number(a[q[0]]) : q[2]; return v ? { [q[0]]: v as never } : {}; }
 
 export function checkTask(raw: unknown): Task | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -14,7 +18,7 @@ export function checkTask(raw: unknown): Task | null {
     if (!Object.hasOwn(WANTS, String(a.want)) || !Object.hasOwn(TIMES, String(a.time))) return null;
     return {
       task: 'ideas',
-      answers: { want: a.want as never, time: Number(a.time) as never, stuff: text(a.stuff, 300), about: text(a.about, 300), ...(a.want === 'elec' && { solder: (Object.hasOwn(SOLDER, String(a.solder)) ? Number(a.solder) : 1) as never }) },
+      answers: { want: a.want as never, time: Number(a.time) as never, stuff: text(a.stuff, 300), about: text(a.about, 300), ...own(a) },
       seen: list(r.seen, 30, 120),
       nudge: r.nudge === 'easier' || r.nudge === 'cheaper' ? r.nudge : '',
     };

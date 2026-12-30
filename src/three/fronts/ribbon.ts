@@ -2,14 +2,15 @@
 // and ties itself into a bow. A lit pole with red, white and blue stripes turns slowly beside the window.
 import * as T from 'three';
 import { band, bowParts } from '../bow';
-import { kit, std } from '../kit';
+import { std } from '../kit';
 import { CREAM, DEEP, GOLD, RED, ROSE, wrap } from '../papers';
+import type { Dressed, Front, FrontTools } from './types';
 
 const sheet = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')!] as const; };
 const paper = (c: HTMLCanvasElement) => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
 
 /** The name in gold on deep red, with a thin gold line around it. */
-export function nameboard() {
+function nameboard() {
   const [c, g] = sheet(1024, 164); g.fillStyle = DEEP; g.fillRect(0, 0, 1024, 164); g.strokeStyle = GOLD; g.lineWidth = 4; g.strokeRect(12, 12, 1000, 140);
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "700 92px 'Familjen Grotesk', sans-serif"; g.fillStyle = '#2f060c'; g.fillText('The Ribbon Room', 512, 91); g.fillStyle = '#f0c877'; g.fillText('The Ribbon Room', 512, 87); return paper(c);
 }
@@ -45,15 +46,12 @@ const ease = (k: number) => { k = Math.min(1, Math.max(0, k)); return k * k * (3
 /** How long the bow takes to tie, in seconds. */
 const TIE = 3.4;
 
-export interface Dressed { /** Things that move, so they are left out of the joining. */ moving: T.Object3D[]; step(dt: number, time: number, night: number, near: boolean, still: boolean): void }
-/** Dresses the shop. `g` stands at the middle of the front, at the pavement. `wx` and `dx` are the middles of the window and the door, `up` is where the roof begins. */
-export function dress(g: T.Group, glow: T.Texture, o: { wide: number; wx: number; dx: number; up: number; snowy: boolean; small: boolean }): Dressed {
-  const { mesh, box, tube, light, add } = kit(g, glow), { wide, wx, dx, up, snowy, small } = o;
+function dress({ g, w: wide, wx, dx, up, snowy, small, mesh, box, tube, add: put, moves, halo }: FrontTools): Dressed {
+  const add = <O extends T.Object3D>(o: O, x: number, y: number, z: number, to: T.Object3D = g) => put(o, x, y, z, to);
   const gold = std({ color: '#d2a24a', roughness: 0.34, metalness: 0.75 }), satin = std({ map: edged(), roughness: 0.4 }), white = std({ color: '#f4ead8', roughness: 0.5 });
-  const flat = (w: number, h: number, mat: T.Material, x: number, y: number, z: number) => { const p = mesh(new T.PlaneGeometry(w, h), mat, x, y, z); p.castShadow = p.receiveShadow = false; return p; };
+  const flat = (w: number, h: number, mat: T.Material, x: number, y: number, z: number) => { const p = mesh(new T.PlaneGeometry(w, h), mat, x, y, z, g); p.castShadow = p.receiveShadow = false; return p; };
   const shown = new T.MeshBasicMaterial({ map: display(), transparent: true, depthWrite: false }); flat(1.95, 1.6, shown, wx, 1.45, 0.028);
-  // behind the door, a warm rose light
-  flat(1, 2.5, new T.ShaderMaterial({ vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 v;void main(){vec2 d=(v-vec2(.5,.45))*vec2(1.5,1.2);gl_FragColor=vec4(mix(vec3(.72,.27,.28),vec3(1.,.80,.72),exp(-dot(d,d)*4.)),1.);}' }), dx, 1.25, -1.13);
+  const name = std({ map: nameboard(), roughness: 0.6 }); flat(wide - 0.4, (wide - 0.4) * 0.16, name, 0, 2.86, 0.13);
   // thin gold lines on the red
   for (const y of [2.52, 3.17]) box(wide - 0.16, 0.022, 0.02, gold, 0, y, 0.128, g, 0.004); for (const s of [-1, 1]) box(0.022, 2.2, 0.02, gold, s * (wide / 2 - 0.09), 1.3, 0.115, g, 0.004); box(1.9, 0.02, 0.02, gold, wx, 0.33, 0.012, g, 0.004); box(1.9, 0.02, 0.02, gold, wx, 0.14, 0.012, g, 0.004);
   // two presents by the window
@@ -63,7 +61,7 @@ export function dress(g: T.Group, glow: T.Texture, o: { wide: number; wx: number
   // ---- the ribbon: up the wall, over the roof, and along under the eaves
   const lift = snowy ? 0.34 : 0.16, line = (pts: number[][], n: number) => new T.CatmullRomCurve3(pts.map(p => new T.Vector3(p[0], p[1], p[2])), false, 'catmullrom', 0.12).getPoints(n), eave = up - 0.24, W = 0.34;
   const climb = band(line([[0, 0, 0], [0, eave - 3.3, 0], [0, up - 3.3 + 0.02, 0.2], [0, up - 3.3 + 0.12 + lift * 0.4, 0.28], [0, up - 3.3 + lift + 0.32, -0.12], [0, up - 3.3 + 2.1 + lift, -2.72]], small ? 24 : 40), new T.Vector3(1, 0, 0), W);
-  const wall = mesh(climb, satin, 0, 3.3, 0.17); const half = (s: number) => { const b = mesh(band(line([[0, 0, -0.04], [-s * 0.1, 0, 0], [-s * wide / 2, 0, 0]], 8), new T.Vector3(0, 1, 0), 0.3), satin, s * (wide / 2 - 0.01), eave, 0.19); return b; }, sides = [half(-1), half(1)];
+  const wall = mesh(climb, satin, 0, 3.3, 0.17, g); const half = (s: number) => { const b = mesh(band(line([[0, 0, -0.04], [-s * 0.1, 0, 0], [-s * wide / 2, 0, 0]], 8), new T.Vector3(0, 1, 0), 0.3), satin, s * (wide / 2 - 0.01), eave, 0.19, g); return b; }, sides = [half(-1), half(1)];
   const bow = add(new T.Group(), 0, eave + 0.02, 0.24), size = 2.1, bits = bowParts(0.3, small ? 10 : 18, 0.66), hold = (x: T.BufferGeometry) => { const h = add(new T.Group(), 0, 0, 0, bow); mesh(x, satin, 0, 0, 0, h); return h; }; bow.scale.setScalar(size);
   const loops = [hold(bits.left), hold(bits.right)], tails = [hold(bits.tailLeft), hold(bits.tailRight)], knot = hold(bits.knot); (knot.children[0] as T.Mesh).material = std({ color: '#a3212f', roughness: 0.4 });
 
@@ -71,9 +69,9 @@ export function dress(g: T.Group, glow: T.Texture, o: { wide: number; wx: number
   const pole = add(new T.Group(), -Math.sign(dx) * (wide / 2 - 0.1), 1.72, 0.36), R = 0.105, H = 0.86, map = stripes(); map.repeat.set(1, 1.3);
   const lit = new T.MeshBasicMaterial({ map }), core = mesh(new T.CylinderGeometry(R, R, H, 28, 1, true), lit, 0, 0, 0, pole); core.castShadow = false;
   for (const s of [-1, 1]) { tube(R + 0.025, R + 0.025, 0.05, gold, 0, s * (H / 2 + 0.02), 0, pole, 28); mesh(new T.SphereGeometry(R + 0.005, 24, 10, 0, 7, 0, Math.PI / 2), white, 0, s * (H / 2 + 0.045), 0, pole).rotation.x = s < 0 ? Math.PI : 0; box(0.035, 0.035, 0.32, gold, 0, s * (H / 2 + 0.02), -0.16, pole, 0.006); } mesh(new T.SphereGeometry(0.035, 14, 10), gold, 0, H / 2 + 0.17, 0, pole);
-  const shine = light(1.5, '#ffd9b0', 0, 0, 0.12, pole, 0.3); shine.scale.y = 2;
+  halo(1.5, '#ffd9b0', pole.position.x, 1.72, 0.5, 0.3);
 
-  let tied = 0, was = false, puff = 0, dark = -1;
+  let tied = 0, was = false, puff = 0;
   /** The bow at one moment of its tying, from 0 to 1. */
   const pose = (k: number, time: number) => {
     const at = (a: number, b: number) => (k - a) / (b - a); wall.scale.y = Math.max(0.001, ease(at(0, 0.32))); wall.visible = k > 0; for (const s of sides) { s.scale.x = Math.max(0.001, ease(at(0.12, 0.4))); s.visible = k > 0.12; }
@@ -83,11 +81,16 @@ export function dress(g: T.Group, glow: T.Texture, o: { wide: number; wx: number
     tails.forEach((l, i) => { const s = i ? 1 : -1, v = Math.max(0.001, ta); l.visible = k > 0.68; l.scale.set(0.4 + 0.6 * v, v, 1); l.rotation.z = s * (1 - v) * 0.5 + Math.sin(time * 1.3 + i * 1.7) * (0.02 + puff * 0.05); l.rotation.x = Math.sin(time * 0.9 + i) * 0.02 - 0.02; });
   };
   pose(1, 0);
-  return { moving: [wall, ...sides, bow, core],
-    step(dt, time, night, near, still) {
-      if (night !== dark) { dark = night; shown.color.setScalar(0.62 + 0.4 * night); lit.color.setScalar(0.86 + 0.2 * night); shine.material.opacity = 0.06 + 0.3 * night; }
-      if (still) { tied = 1; puff = 0; was = near; pose(1, 0); return; }
+  // Each piece moves by itself, so none of them may be joined to another.
+  moves(wall, ...sides, ...loops, ...tails, knot, core);
+  return {
+    paint(night, open) { shown.color.setScalar(0.62 + 0.4 * night + open * 0.1); lit.color.setScalar(0.86 + 0.2 * night + open * 0.1); },
+    step(dt, time, _night, open, still) {
+      const near = open > 0.25; if (still) { tied = 1; puff = 0; was = near; pose(1, 0); return; }
       if (near && !was && tied >= 1) tied = 0.4; was = near; // it ties itself again when you walk up to it
       tied = Math.min(1, tied + dt / TIE); puff += ((near ? 1 : 0) - puff) * Math.min(1, dt * 3); pose(tied, time); core.rotation.y = -(time * 0.7) % (Math.PI * 2);
-    } };
+    },
+  };
 }
+// The red is deep, because the lamps in front of the shop make it a lot brighter in the evening.
+export const ribbon: Front = { paint: '#681019', wall: 'red', board: false, dress };

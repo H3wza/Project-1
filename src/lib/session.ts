@@ -1,10 +1,11 @@
 // The current answers and ideas, and the work of getting new ones. It carries on while the person moves between pages.
-import { SOLDER, TIMES, WANTS } from '../../shared/words';
+import { COLOURS, SOLDER, TIMES, TOOLS, WANTS, WHO } from '../../shared/words';
 import type { AiError, Answers, Idea, Nudge } from '../../shared/types';
 import { AskError, findClaude, inClaude } from './ai';
 import { cleanArt } from './art';
 import { cleanIdea, objectsIn } from './parse';
-import { den, denOf } from './places';
+import { den } from './places';
+import { denOf, told } from '../rooms';
 import { shelf } from './shelf';
 import { play } from './sound';
 import { createStore, disk } from './store';
@@ -12,7 +13,7 @@ import { createStore, disk } from './store';
 const text = (v: unknown) => (typeof v === 'string' ? v.slice(0, 300) : '');
 function savedAnswers(): Answers {
   const a = disk.get<Partial<Answers>>('answers', {});
-  return { want: a.want && a.want in WANTS ? a.want : 'any', time: a.time && a.time in TIMES ? a.time : 2, stuff: text(a.stuff), about: text(a.about), solder: a.solder && a.solder in SOLDER ? a.solder : 1 };
+  return { want: a.want && a.want in WANTS ? a.want : 'any', time: a.time && a.time in TIMES ? a.time : 2, stuff: text(a.stuff), about: text(a.about), solder: a.solder && a.solder in SOLDER ? a.solder : undefined, tools: a.tools && a.tools in TOOLS ? a.tools : undefined, colour: a.colour && a.colour in COLOURS ? a.colour : undefined, who: a.who && a.who in WHO ? a.who : undefined };
 }
 
 interface Session {
@@ -80,12 +81,12 @@ export async function find(nudge: Nudge, fresh = false) {
 
   const ask = await findClaude();
   patch({ live: !!ask });
-  const answers = get().answers, got: Idea[] = [];
+  const answers = told(get().answers), got: Idea[] = [];
   let note = '', canRetry = false;
 
   if (!ask) {
     const { pickExamples } = await import('./examples');
-    got.push(...pickExamples(answers, before.map(i => i.id), nudge));
+    got.push(...pickExamples(answers, before.map(i => i.id), nudge).map(i => ({ ...i, want: answers.want })));
     note = got.length ? (inClaude() ? 'These are ready-made examples. To get ideas made for you, sign in to Claude and open this page again.' : 'Live AI is not switched on here, so these are examples written in advance.') : 'That is every example we have for those answers. Try changing them.';
   } else {
     if (!mine.signal.aborted) patch({ note: window.claude ? 'Thinking of 3 ideas for you… If Claude asks for permission, choose allow.' : 'Thinking of 3 ideas for you…' });

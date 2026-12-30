@@ -2,10 +2,10 @@
 import * as T from 'three';
 import { pause } from './textures';
 
-export type Place = 'sky' | 'street' | 'lodge' | 'museum' | 'spark';
+export type Place = 'sky' | 'street' | Inner;
 /** The places you go into through a door on the street. */
-export type Inner = 'lodge' | 'museum' | 'spark';
-const inner = (p: Place): p is Inner => p === 'lodge' || p === 'museum' || p === 'spark';
+export type Inner = 'lodge' | 'museum' | 'spark' | 'wood' | 'art' | 'ribbon';
+const inner = (p: Place): p is Inner => p !== 'sky' && p !== 'street';
 /** Where the camera stands, what it looks at, and where on the screen that thing should appear: [x, y] on wide screens, then on tall ones. */
 export interface Spot { at: number[]; to: number[]; fov: number; wide: number[]; tall: number[]; /** Where it stands on tall screens, if that differs. */ tallAt?: number[] }
 export interface Env {
@@ -48,6 +48,8 @@ export interface World<S extends string = string> {
   gates?: Record<Inner, Gate>;
   /** The spot where you can turn your head by dragging. */
   turns?: string;
+  /** Pictures that are only used inside its light, so that they can be cleared as well. */
+  kept?: T.Texture[];
   /** True when shadows must be drawn again. */
   stale: boolean;
 }
@@ -56,6 +58,8 @@ export interface Gate { at: number[]; turn: number; w: number; /** You have to t
 export interface Hooks {
   build: Record<Place, (env: Env, wake: () => void) => Promise<World>>;
   shown(place: Place): void;
+  /** A room was cleared from memory. It is built again the next time someone goes there. */
+  cleared(place: Place): void;
   lost(): void;
   /** Fills the screen with light (1) or clears it again (0), in this many milliseconds. Each building has its own colour of light. */
   glow(to: 0 | 1, ms: number, of?: Place): void;
@@ -94,9 +98,20 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
       const kinds = new Map<string, T.Object3D>(); for (const o of parts) { const m = [(o as T.Mesh).material].flat() as T.MeshStandardMaterial[]; for (const x of m) kinds.set([x.type, !!x.map, !!x.bumpMap, x.side, x.flatShading, x.transparent, (o as T.InstancedMesh).isInstancedMesh, !!(o as T.InstancedMesh).instanceColor, o.receiveShadow, o.type].join(), o); }
       for (const o of kinds.values()) { if (over) return; gl.compile(o, all, it.scene); await pause(); }
       await gl.compileAsync(it.scene, all).catch(() => {});
-      if (over) return; it.stale = true; worlds[name] = it; env.warm(it.scene, it.scene); wake();
+      if (over) return; it.stale = true; worlds[name] = it; use(name); env.warm(it.scene, it.scene); wake();
     })());
   }
+
+  // A phone has little memory for pictures, so it keeps only the two rooms it used last, and the street. A computer keeps them all.
+  const KEEP = small ? 2 : 6, rooms: Place[] = [], use = (name: Place) => { const i = rooms.indexOf(name); if (i >= 0) rooms.splice(i, 1); rooms.push(name); };
+  function empty(name: Place) {
+    const it = worlds[name]!, seen = new Set<unknown>(), drop = (v: unknown) => { const t = v as T.Texture | null; if (!t?.isTexture || seen.has(t)) return; seen.add(t); if (t.renderTarget) t.renderTarget.dispose(); else t.dispose(); }; delete worlds[name]; delete making[name]; rooms.splice(rooms.indexOf(name), 1);
+    for (let i = cold.length; i--;) if (cold[i][0] === it.scene) cold.splice(i, 1);
+    for (const scene of [it.scene, it.around]) scene.traverse(o => { const m = o as T.Mesh; m.geometry?.dispose(); (o as T.InstancedMesh).isInstancedMesh && (o as T.InstancedMesh).dispose(); for (const mat of [m.material ?? []].flat() as T.ShaderMaterial[]) { if (seen.has(mat)) continue; seen.add(mat); Object.values(mat).forEach(drop); if (mat.uniforms) for (const u of Object.values(mat.uniforms)) drop(u.value); mat.dispose(); } });
+    drop(it.scene.environment); it.kept?.forEach(drop); hooks.cleared(name);
+  }
+  /** Clears the rooms that were not used for the longest time. */
+  function tidy() { const full = rooms.filter(p => inner(p) && worlds[p]); for (const p of full) { if (full.length <= KEEP) return; if (p === here || p === want) continue; empty(p); tidy(); return; } }
 
   let here: Place = first, world: World, want: Place = first, left = 0, gain = 1, was: Place | '' = '';
   function relight() { gl.toneMappingExposure = world.light(night); }
@@ -258,7 +273,7 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
   let apart = false, used = 0; const unseen = () => document.hidden || apart, idle = (ms: number) => !document.hasFocus() && ms - used > 5000;
   const watch = new IntersectionObserver(all => { const now = !all.at(-1)!.isIntersecting; if (now !== apart) { apart = now; if (!now) seen(); } });
   function wake() { stale = true; if (set && !raf && !over && !unseen()) raf = requestAnimationFrame(tick); }
-  const reached = () => { if (due && !bright && !world.hidden?.() && !(walk?.k === 'away' && walk.u < 0.5) && Math.abs(face - faceTo()) < 0.3) { due = false; hooks.shown(here); } };
+  const reached = () => { if (due && !bright && !world.hidden?.() && !(walk?.k === 'away' && walk.u < 0.5) && Math.abs(face - faceTo()) < 0.3) { due = false; use(here); tidy(); hooks.shown(here); } };
   function tick(ms: number) {
     raf = 0; if (over || unseen()) return;
     const time = ms / 1000;

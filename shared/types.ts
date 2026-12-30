@@ -3,7 +3,7 @@ export type Kind = 'useful' | 'storage' | 'decor' | 'art' | 'light' | 'gadget' |
 export type Size = 1 | 2 | 3;
 export type Nudge = '' | 'easier' | 'cheaper';
 
-export interface Answers { want: Want; time: Size; stuff: string; about: string; /** Have they used a soldering iron? Only asked for electronics. */ solder?: Size }
+export interface Answers { want: Want; time: Size; stuff: string; about: string; /** The question of each room: soldering for electronics, tools for useful things, colours for decorations, and who a gift is for. */ solder?: Size; tools?: Size; colour?: 1 | 2 | 3 | 4; who?: 1 | 2 | 3 | 4 }
 
 /** One step. `warn` repeats a danger right where it happens. */
 export interface Step { when: string; do: string; warn?: string }
@@ -14,6 +14,8 @@ export interface Idea {
   pitch: string;
   /** What sort of thing it is. Ideas saved by the first version have none. */
   kind?: Kind;
+  /** What the person asked for when they got it. Older ideas have none. */
+  want?: Want;
   level: Size; time: Size; cost: 0 | 1 | 2 | 3;
   gather: string[]; buy: string[]; tools: string[];
   steps: Step[];

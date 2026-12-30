@@ -145,7 +145,7 @@ export async function createMuseum({ gl, small, quiet, mouse, eye, warm }: Env, 
     if (!small) { const h = painted.u.hand.value; const to = mouse.on ? 3.2 * (0.35 + 0.65 * night) : 0; h.w += (to - h.w) * Math.min(1, dt * 5); if (mouse.on) { ray.set(mouse.sx, -mouse.sy, 0.5).unproject(eye).sub(eye.position).normalize(); h.set(eye.position.x + ray.x * 3.4, eye.position.y + ray.y * 3.4, eye.position.z + ray.z * 3.4, h.w); } }
   }
   const world: World & { museum: Museum } = {
-    scene, spots: SPOTS as World['spots'], far: 40, around: new T.Scene(), stale: true, plain: true, parts, museum: api, step, turns: 'hall',
+    scene, kept: kept ? [kept] : [], spots: SPOTS as World['spots'], far: 40, around: new T.Scene(), stale: true, plain: true, parts, museum: api, step, turns: 'hall',
     light(n) { if (n !== night || first) { night = n; first = false; paintAll(); } return mix(1, 1.15); },
     busy: () => purr > 0 || bays.some(b => b.fall < 1), rests: () => true, look(id) { if (near !== id) { near = id; glowUp(); } },
   };
