@@ -16,7 +16,7 @@ Stack: React 19, TypeScript, Vite, three.js. No picture or sound files: everythi
 | The Workshop, `wood` (useful things) | `Start.tsx` | `three/workshop.ts`, `three/wood/` | `three/fronts/wood.ts`, `woodcogs.ts` | `rooms/wood.ts` |
 | The Art Studio, `art` (decorations) | `Start.tsx` | `three/studio.ts`, `cat.ts`, `landscape.ts`, `paint.ts` | `three/fronts/art.ts` | `rooms/art.ts` |
 | The Ribbon Room, `ribbon` (gifts) | `Start.tsx` | `three/ribbon.ts`, `teddy.ts`, `train.ts`, `bow.ts`, `papers.ts` | `three/fronts/ribbon.ts` | `rooms/ribbon.ts` |
-| Museum (My projects) | `pages/Mine.tsx` | `three/museum.ts`, `lib/museum.ts` (what is on show) | `street.ts` | |
+| Museum (My museum) | `pages/Mine.tsx` | `three/museum.ts`, `lib/museum.ts` (what is on show) | `street.ts` | |
 
 Paths are inside `src/`. The Workshop and The Art Studio share `three/room.ts`. To add a room, read `src/rooms/README.md`.
 Devices without 3D get drawings: `lib/town.ts` (street), `lib/scene.ts` (lodge), `rooms/*-drawn.ts` (rooms).
@@ -24,7 +24,7 @@ Devices without 3D get drawings: `lib/town.ts` (street), `lib/scene.ts` (lodge),
 ## Everything else
 
 - **Pages and moving between them:** `App.tsx`, `lib/nav.ts` (`go`, `route`; `spot` says which place a page is in).
-- **Main menu** (Town, Saved ideas, My projects): `components/Tabs.tsx`. The "which room?" question: `Ask.tsx`. Icons: `icons.tsx`.
+- **Main menu** (Street, Saved ideas, My museum): `components/Tabs.tsx`. The "which room?" question: `Ask.tsx`. Icons: `icons.tsx`.
 - **Light, Dark, Auto:** `components/ThemeMenu.tsx`, `lib/theme.ts`. Sound: `SoundToggle.tsx`, `lib/sound.ts`.
 - **Colours and door glow:** `rooms/colours.ts` holds street and menus (`PLAIN`), lodge and museum; the other rooms keep theirs in `rooms/<id>.ts`. `lib/colours.ts` puts them on the page. Each colour is a pair: light, dark.
 - **Camera:** `three/engine.ts` moves it and walks through doors. Each place's `SPOTS`, near the top of its 3D file, say where it stands. Dragging to look around: `three/gaze.ts`, only where a place sets `turns` (the museum). Pages talk to the 3D through `lib/stage.ts` and `components/Stage.tsx`.

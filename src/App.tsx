@@ -5,6 +5,7 @@ import { Credits } from './components/Credits';
 import { Ask } from './components/Ask';
 import { HandGlow } from './components/HandGlow';
 import { SoundToggle } from './components/SoundToggle';
+import { Notices } from './components/Notices';
 import { Sparks } from './components/Sparks';
 import { Stage } from './components/Stage';
 import { Tabs } from './components/Tabs';
@@ -20,7 +21,7 @@ import { Start } from './pages/Start';
 import { Street } from './pages/Street';
 
 const PAGES = { intro: Intro, street: Street, start: Start, ideas: Ideas, saved: Saved, mine: Mine, plan: Plan };
-const TITLES = { intro: '', street: 'The street', start: '', ideas: 'Your ideas', saved: 'Saved ideas', mine: 'My projects', plan: 'How to make it' };
+const TITLES = { intro: '', street: 'The street', start: '', ideas: 'Your ideas', saved: 'Saved ideas', mine: 'My museum', plan: 'How to make it' };
 
 export function App() {
   const { view, id } = route.use(), Page = PAGES[view];
@@ -39,7 +40,7 @@ export function App() {
         </header>
         <Page key={view + id} />
         {view === 'intro' && <footer className="foot"><Credits /></footer>}
-        <Ask /><HandGlow /><Sparks />
+        <Ask /><HandGlow /><Sparks /><Notices />
       </TipProvider>
     </MotionConfig>
   );

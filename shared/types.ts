@@ -1,9 +1,11 @@
 export type Want = 'any' | 'useful' | 'decor' | 'elec' | 'gift';
 export type Kind = 'useful' | 'storage' | 'decor' | 'art' | 'light' | 'gadget' | 'furniture' | 'kitchen' | 'garden' | 'toy' | 'wear' | 'music' | 'paper';
 export type Size = 1 | 2 | 3;
+/** How long something takes, from about an hour to a few weeks. */
+export type Time = 0 | Size;
 export type Nudge = '' | 'easier' | 'cheaper';
 
-export interface Answers { want: Want; time: Size; stuff: string; about: string; /** The question of each room: soldering for electronics, tools for useful things, colours for decorations, and who a gift is for. */ solder?: Size; tools?: Size; colour?: 1 | 2 | 3 | 4; who?: 1 | 2 | 3 | 4 }
+export interface Answers { want: Want; time: Time; stuff: string; about: string; /** The question of each room: soldering for electronics, tools for useful things, colours for decorations, and who a gift is for. */ solder?: Size; tools?: Size; colour?: 1 | 2 | 3 | 4; who?: 1 | 2 | 3 | 4 }
 
 /** One step. `warn` repeats a danger right where it happens. */
 export interface Step { when: string; do: string; warn?: string }
@@ -16,7 +18,7 @@ export interface Idea {
   kind?: Kind;
   /** What the person asked for when they got it. Older ideas have none. */
   want?: Want;
-  level: Size; time: Size; cost: 0 | 1 | 2 | 3;
+  level: Size; time: Time; cost: 0 | 1 | 2 | 3;
   gather: string[]; buy: string[]; tools: string[];
   steps: Step[];
   stuck: string; safety: string;

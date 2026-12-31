@@ -1,6 +1,6 @@
 // A copy of every project in one file, with its photos, so that nothing is lost if the browser clears its data.
 import { KINDS } from '../../shared/words';
-import type { Size } from '../../shared/types';
+import type { Size, Time } from '../../shared/types';
 import { inClaude } from './ai';
 import { cleanArt } from './art';
 import { today } from './days';
@@ -40,8 +40,8 @@ export function cleanProject(raw: unknown): Project | null {
   const id = s(r.id, 80), title = s(r.title, 120), steps = (Array.isArray(r.steps) ? r.steps : []).slice(0, 12).map(x => ({ when: s(x?.when, 40), do: s(x?.do), ...(s(x?.warn) && { warn: s(x.warn, 200) }) })).filter(x => x.do);
   if (!/^[\w-]+$/.test(id) || !title || !steps.length) return null;
   const m = r.made as Record<string, unknown> | undefined, on = s(m?.on, 10), at = num(r.at, 0, Date.now(), Date.now()), pic = cleanArt(r.pic);
-  const made: Made | undefined = m && /^\d{4}-\d\d-\d\d$/.test(on) ? { on, at: num(m.at, 0, Date.now(), at), time: size(m.time, 1), hard: size(m.hard, 1), points: num(m.points, 0, 250, 0), ...(typeof m.photo === 'string' && { photo: s(m.photo, 80) }) } : undefined;
-  return { id, ai: r.ai === true, title, why: s(r.why), pitch: s(r.pitch), ...(Object.hasOwn(KINDS, String(r.kind)) && { kind: r.kind as Project['kind'] }), level: size(r.level, 1), time: size(r.time, 1), cost: num(r.cost, 0, 3, 1) as Project['cost'], gather: items(r.gather), buy: items(r.buy), tools: items(r.tools), steps, stuck: s(r.stuck), safety: s(r.safety), ...(pic && { pic }),
+  const made: Made | undefined = m && /^\d{4}-\d\d-\d\d$/.test(on) ? { on, at: num(m.at, 0, Date.now(), at), time: num(m.time, 0, 3, 1) as Time, hard: size(m.hard, 1), points: num(m.points, 0, 250, 0), ...(typeof m.photo === 'string' && { photo: s(m.photo, 80) }) } : undefined;
+  return { id, ai: r.ai === true, title, why: s(r.why), pitch: s(r.pitch), ...(Object.hasOwn(KINDS, String(r.kind)) && { kind: r.kind as Project['kind'] }), level: size(r.level, 1), time: num(r.time, 0, 3, 1) as Time, cost: num(r.cost, 0, 3, 1) as Project['cost'], gather: items(r.gather), buy: items(r.buy), tools: items(r.tools), steps, stuck: s(r.stuck), safety: s(r.safety), ...(pic && { pic }),
     ticks: [...new Set((Array.isArray(r.ticks) ? r.ticks : []).filter((n): n is number => Number.isInteger(n) && n >= 0 && n < steps.length))], at, ...(made && { made }) };
 }
 /** Is the project in the file further along than the one that is here? */

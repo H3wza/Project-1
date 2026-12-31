@@ -10,7 +10,12 @@ import { pick, place, stage, watchTags } from '../lib/stage';
 
 export function Street() {
   const now = looking.use(), over = pointing.use(), here = place.use(), peek = glance.use(), mode = stage.use(), beside = aside.use(), list = useRef<HTMLUListElement>(null), all = beside ? [MUSEUM] : BUILDINGS, one = all.find(b => b.id === now), [turned, setTurned] = useState(false);
-  useEffect(() => watchTags(at => { for (const li of (list.current?.children ?? []) as HTMLCollectionOf<HTMLElement>) { const p = at[li.dataset.id!]; if (p) { const half = li.offsetWidth / 2 + 8; li.style.setProperty('--x', `${Math.max(half, Math.min(innerWidth - half, p[0])).toFixed(1)}px`); li.style.setProperty('--y', `${p[1].toFixed(1)}px`); } } }), [mode, beside]);
+  useEffect(() => watchTags(at => {
+    const tags = ([...(list.current?.children ?? [])] as HTMLElement[]).filter(li => at[li.dataset.id!]).map(li => { const [x, y] = at[li.dataset.id!]; return { li, x, y, half: li.offsetWidth / 2, tall: li.offsetHeight }; }).sort((a, b) => a.x - b.x);
+    // Two names that would lie over each other move apart, each by half.
+    for (let round = 0; round < 3; round++) tags.forEach((a, i) => { for (const b of tags.slice(i + 1)) { const over = a.half + b.half + 6 - (b.x - a.x); if (over > 0 && Math.abs(a.y - b.y) < Math.max(a.tall, b.tall)) { a.x -= over / 2; b.x += over / 2; } } });
+    for (const { li, x, y, half } of tags) { li.style.setProperty('--x', `${Math.max(half + 8, Math.min(innerWidth - half - 8, x)).toFixed(1)}px`); li.style.setProperty('--y', `${y.toFixed(1)}px`); }
+  }), [mode, beside]);
   useEffect(() => { const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { if (looking.get()) looking.set(''); else if (aside.get()) turn(false); } }; addEventListener('keydown', esc); return () => { removeEventListener('keydown', esc); looking.set(''); pointing.set(''); glance.set(false); }; }, []);
   /** Turns the view to the museum, or back to the street. */
   const turn = (on: boolean) => { looking.set(''); pointing.set(''); glance.set(false); setTurned(true); aside.set(on); };
@@ -24,12 +29,12 @@ export function Street() {
     <main className={`street ${here === 'street' ? 'here' : ''} ${over ? 'over-building' : ''} ${one ? 'picked' : ''} ${beside ? 'beside' : ''} ${turned ? 'turned' : ''}`} style={{ cursor: over || peek ? 'pointer' : undefined }}
       onClick={e => { const id = under(e), how = (e.nativeEvent as PointerEvent).pointerType; if (id === 'sign') turn(true); else if (id !== undefined) press(all.find(b => b.id === id), how === 'touch' || how === 'pen'); }}
       onPointerMove={e => { if (e.pointerType !== 'mouse') return; const id = under(e) ?? '', sign = id === 'sign' || !!(e.target as Element).closest('.swing-round'); glance.set(sign); pointing.set(all.some(b => b.id === id) ? id as Building['id'] : ''); }} onPointerLeave={() => { pointing.set(''); glance.set(false); }}>
-      <div className="say" key={beside ? 'side' : 'street'}>{beside ? <><h1 tabIndex={-1}>Your museum</h1><p>Everything you have made is inside.</p></> : <><h1 tabIndex={-1}>What do you want to make?</h1><p>Pick a building.</p></>}</div>
+      <div className="say" key={beside ? 'side' : 'street'}>{beside ? <><h1 tabIndex={-1}>My museum</h1><p>Everything you have made is inside.</p></> : <><h1 tabIndex={-1}>What do you want to make?</h1><p>Pick a building.</p></>}</div>
       <AnimatePresence initial={false}>
         {here === 'street' && <motion.button key={beside ? 'back' : 'museum'} ref={swing} type="button" className={`swing-round ${beside ? 'left' : 'right'}`} aria-label={beside ? 'Turn back to the street' : 'Turn to the museum'} onClick={() => turn(!beside)}
           initial={{ opacity: 0, x: beside ? -60 : 60 }} animate={{ opacity: 1, x: 0, transition: { delay: turned ? 0.95 : 0.6, duration: 0.5, ease: [0.2, 0.8, 0.2, 1] } }} exit={{ opacity: 0, x: beside ? 160 : -160, transition: { duration: 0.4, ease: 'easeIn' } }}
           onFocus={e => { if (e.target.matches(':focus-visible')) glance.set(true); }} onBlur={() => glance.set(false)}>
-          {!beside && <MuseumIcon />}<span><b>{beside ? 'Street' : 'Museum'}</b><small>{beside ? 'Turn back' : 'My projects'}</small></span><svg className="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d={beside ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} /></svg>
+          {!beside && <MuseumIcon />}<span><b>{beside ? 'Street' : 'My museum'}</b><small>{beside ? 'Turn back' : 'What you made'}</small></span><svg className="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d={beside ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} /></svg>
         </motion.button>}
       </AnimatePresence>
       <ul key={beside ? 'one' : 'all'} ref={list} className="places" onFocus={e => { if (e.target.matches(':focus-visible')) pointing.set((e.target.closest('li')?.dataset.id ?? '') as Building['id']); }} onBlur={() => pointing.set('')}>

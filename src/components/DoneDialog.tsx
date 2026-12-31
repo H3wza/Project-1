@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Size } from '../../shared/types';
+import type { Size, Time } from '../../shared/types';
 import { TIMES } from '../../shared/words';
 import { useScrollFade } from '../lib/fade';
 import { today } from '../lib/days';
@@ -13,7 +13,7 @@ import { Choice } from './Choice';
 export function DoneDialog({ idea, onClose }: { idea: Idea | Project; onClose(firstTime: boolean): void }) {
   const was = 'made' in idea ? idea.made : undefined;
   const body = useScrollFade<HTMLDivElement>(), box = useRef<HTMLDialogElement>(null), file = useRef<HTMLInputElement>(null);
-  const [time, setTime] = useState<Size>(was?.time ?? idea.time), [hard, setHard] = useState<Size>(was?.hard ?? 2);
+  const [time, setTime] = useState<Time>(was?.time ?? idea.time), [hard, setHard] = useState<Size>(was?.hard ?? 2);
   const [fresh, setFresh] = useState<{ blob: Blob; url: string } | null>(null), [kept, setKept] = useState(was?.photo);
   const [busy, setBusy] = useState(false), [problem, setProblem] = useState('');
   const [keptUrl] = usePhotos([kept]);

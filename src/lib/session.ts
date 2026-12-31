@@ -13,7 +13,7 @@ import { createStore, disk } from './store';
 const text = (v: unknown) => (typeof v === 'string' ? v.slice(0, 300) : '');
 function savedAnswers(): Answers {
   const a = disk.get<Partial<Answers>>('answers', {});
-  return { want: a.want && a.want in WANTS ? a.want : 'any', time: a.time && a.time in TIMES ? a.time : 2, stuff: text(a.stuff), about: text(a.about), solder: a.solder && a.solder in SOLDER ? a.solder : undefined, tools: a.tools && a.tools in TOOLS ? a.tools : undefined, colour: a.colour && a.colour in COLOURS ? a.colour : undefined, who: a.who && a.who in WHO ? a.who : undefined };
+  return { want: a.want && a.want in WANTS ? a.want : 'any', time: a.time !== undefined && a.time in TIMES ? a.time : 2, stuff: text(a.stuff), about: text(a.about), solder: a.solder && a.solder in SOLDER ? a.solder : undefined, tools: a.tools && a.tools in TOOLS ? a.tools : undefined, colour: a.colour && a.colour in COLOURS ? a.colour : undefined, who: a.who && a.who in WHO ? a.who : undefined };
 }
 
 interface Session {
@@ -154,3 +154,10 @@ export async function draw(idea: Idea) {
 }
 
 void findClaude().then(ask => patch({ live: !!ask }));
+
+// Examples that were kept before they had pictures get theirs now.
+const bare = (i: Idea) => i.id.startsWith('m-') && !i.pic;
+if (get().ideas.some(bare) || shelf.all().some(bare)) void import('./examples').then(({ pictureOf }) => {
+  for (const p of shelf.all().filter(bare)) { const pic = pictureOf(p.id); if (pic) shelf.save(p, { pic }); }
+  if (get().ideas.some(bare)) setIdeas(get().ideas.map(i => (bare(i) ? { ...i, pic: pictureOf(i.id) } : i)));
+}).catch(() => {});

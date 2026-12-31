@@ -94,7 +94,7 @@ export const Tick = ({ on }: { on: boolean }) => (
 );
 /** The strip above every idea: who made it, and what sort of thing it is. */
 export const Marks = ({ idea }: { idea: Idea }) => (
-  <div className="marks">{idea.ai && <AiMark />}{idea.kind && KINDS[idea.kind] && <Tip tap text={`This type ${KINDS[idea.kind].hint}.`}><button type="button" className="kind">{KINDS[idea.kind].label}</button></Tip>}</div>
+  <div className="marks">{idea.ai && <AiMark />}{idea.kind && KINDS[idea.kind] && <span className="kind">{KINDS[idea.kind].label}</span>}</div>
 );
 const AiMark = () => (
   <Tip tap text="Claude, an AI, wrote this idea and draws its picture. Check anything that looks unsafe."><button type="button" className="made"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="var(--ai)" /><path d="M12 4.500l1.900 5.600 5.600 1.900-5.600 1.900L12 19.500l-1.900-5.600L4.500 12l5.600-1.900z" fill="var(--aion)" /></svg>Made by AI</button></Tip>
