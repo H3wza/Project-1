@@ -8,6 +8,7 @@ import { surprise } from '../lib/capsules';
 import { go } from '../lib/nav';
 import { aside, BUILDINGS, glance, looking, MUSEUM, pointing, type Building } from '../lib/places';
 import { setAnswers } from '../lib/session';
+import { outdoors } from '../lib/party';
 import { act, outside, pick, place, stage, watchTags } from '../lib/stage';
 
 /** The small things on the street that do something when you press them, for people who use the keyboard. */
@@ -19,6 +20,8 @@ export function Street() {
   useEffect(() => { let t = 0; const off = outside.follow(() => { if (outside.get()?.[0] !== 'year') return; setClear(true); clearTimeout(t); t = window.setTimeout(() => setClear(false), 4800); }); return () => { off(); clearTimeout(t); }; }, []);
   useEffect(() => watchTags(at => { for (const li of (list.current?.children ?? []) as HTMLCollectionOf<HTMLElement>) { const p = at[li.dataset.id!]; if (p) { const half = li.offsetWidth / 2 + 8; li.style.setProperty('--x', `${Math.max(half, Math.min(innerWidth - half, p[0])).toFixed(1)}px`); li.style.setProperty('--y', `${p[1].toFixed(1)}px`); } } }), [mode, beside]);
   useEffect(() => { const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { if (looking.get()) looking.set(''); else if (aside.get()) turn(false); } }; addEventListener('keydown', esc); return () => { removeEventListener('keydown', esc); looking.set(''); pointing.set(''); glance.set(false); }; }, []);
+  // Something was finished, so the town celebrates when you come outside.
+  const party = outdoors.use(); useEffect(() => { if (!party || here !== 'street' || mode !== 'on' || beside || machine) return; const t = setTimeout(() => { outdoors.set(false); act('cheer'); }, 1300); return () => clearTimeout(t); }, [party, here, mode, beside, machine]);
   /** Turns the view to the museum, or back to the street. */
   const turn = (on: boolean) => { looking.set(''); pointing.set(''); glance.set(false); setTurned(true); aside.set(on); };
   const swing = useRef<HTMLButtonElement>(null); useEffect(() => { if (turned) { swing.current?.focus({ preventScroll: true }); glance.set(false); } }, [beside, turned]);

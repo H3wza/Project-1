@@ -19,6 +19,9 @@ addEventListener('storage', e => { if (e.key === 'hearthmade.projects') store.pa
 
 const dropped = new Map<string, Project>(); // so pressing Saved by mistake, then Save, brings the ticked steps back
 
+/** The saved idea that was just taken away, while it can still be brought back. */
+export const gone = createStore<Project | null>(null);
+
 export const shelf = {
   use: store.use,
   all: () => store.get().items,

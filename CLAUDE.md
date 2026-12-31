@@ -10,7 +10,8 @@ Stack: React 19, TypeScript, Vite, three.js. No picture or sound files: everythi
 | Place | Page | 3D inside | Outside | Texts, colours, sounds |
 |---|---|---|---|---|
 | Intro (clouds) | `pages/Intro.tsx` | `three/sky.ts` | | |
-| Street | `pages/Street.tsx` | `three/street.ts`, `weather.ts`, `lib/season.ts` | | `lib/places.ts` (buildings) |
+| Street | `pages/Street.tsx` | `three/street.ts`, `weather.ts`, `lib/season.ts`; fireworks and balloons `skyshow.ts`, cat, snowman and paper plane `antics.ts` | | `lib/places.ts` (buildings) |
+| Surprise Machine (on the street) | `components/Surprise.tsx` | `three/machine.ts`, `lib/capsules.ts` (which idea comes out) | | |
 | Lodge (any idea) | `pages/Start.tsx` | `three/lodge.ts` (light, fire), `furnish.ts` (objects) | `street.ts` | |
 | The Spark Shop, `spark` (electronics) | `Start.tsx` | `three/spark.ts`, `robots.ts` | `street.ts` | `rooms/spark.ts` |
 | The Workshop, `wood` (useful things) | `Start.tsx` | `three/workshop.ts`, `three/wood/` | `three/fronts/wood.ts`, `woodcogs.ts` | `rooms/wood.ts` |
@@ -31,6 +32,7 @@ Devices without 3D get drawings: `lib/town.ts` (street), `lib/scene.ts` (lodge),
 - **Speed:** `three/bake.ts` (light worked out once), `keep` and `pace` in `engine.ts`.
 - **Ideas:** `pages/Ideas.tsx`, `lib/session.ts` (answers, asking), `lib/ai.ts` (Claude or server), `shared/prompts.ts`, `api/claude.ts` (server), `lib/examples.json` (no AI).
 - **One idea and its steps:** `pages/Plan.tsx`; finishing it: `DoneDialog.tsx`, `lib/points.ts`.
+- **Start making** (one step at a time): `components/Making.tsx`, `lib/making.ts` (timer, reading aloud, help), `lib/waits.ts`; the model that builds itself: `grown` in `three/model.ts`. Messages on any page: `Notices.tsx`.
 - **Saved ideas and projects:** `lib/shelf.ts` (kept in the browser), `pages/Saved.tsx`, `lib/photos.ts`, `lib/backup.ts`. `roomOf` in `rooms/index.ts` picks an idea's room.
 - **Styles:** all in `styles/app.css`. **App name:** `shared/brand.ts`.
 
@@ -41,6 +43,7 @@ Only the intro scrolls. Check changed pages at 360x600 and 1366x625, light and d
 
 ## Publish live
 
+- **This branch is a playful copy** with its own artifact, `1cf7633c-ef66-422c-8e14-80d1e2d16ac0`. Keep it unmerged and publish it only there. The lines below are about the real app.
 - The live app is the public artifact [What2Make](https://claude.ai/artifact/CuYzn7Eq3gRURq7tWCTNWm). Update that one, never make a new one, and only when the user wants the change live.
 - Run `npm run build` and publish everything in `dist/`, removing old `assets/` files that the new build no longer has. Saved projects live in visitors' browsers, so never rename storage keys (`lib/store.ts`).
 - The live `index.html` has a `claude:search` description that the repository does not. Read the live page first and carry it over.

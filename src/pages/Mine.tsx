@@ -156,7 +156,7 @@ export function Mine() {
           </motion.div>
           {stops.length > 0 && <Guide stops={stops} at={at} over={over} onGo={id => { facing.set(id); centre(); }} />}
         </> : <motion.div key={view} className="hall-view" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={quick}>{view === 'frames' ? <Frames items={made} /> : view === 'carousel' ? <Carousel items={made} /> : view === 'saved' ? <Saved items={todo} /> : <div className="sheet care">{roomy ? <div className="two"><div>{level}</div><div>{safe}</div></div> : <Leaves>{level}{safe}</Leaves>}</div>}</motion.div>}
-        <div className="downs"><button type="button" className="down" aria-pressed={view === 'saved'} onClick={() => open('saved')}>Saved for later{todo.length ? ` (${todo.length})` : ''}</button><button type="button" className="down" aria-pressed={view === 'care'} onClick={() => open('care')}>Level and safe copy</button></div>
+        <div className="downs"><button type="button" className="down" aria-pressed={view === 'saved'} onClick={() => open('saved')}>Saved for later{todo.length ? ` (${todo.length})` : ''}</button><button type="button" className="down" aria-pressed={view === 'care'} onClick={() => open('care')}>Level and backup</button></div>
       </section>
     </main>
   );

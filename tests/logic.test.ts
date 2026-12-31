@@ -9,6 +9,8 @@ import { hardest, onShow, ROOM, started, WALK } from '../src/lib/museum';
 import { pointsFor, rankOf, RANKS } from '../src/lib/points';
 import { safetyOf } from '../src/lib/safety';
 import { electronic, robotLine } from '../src/lib/robot';
+import { nextOf } from '../src/lib/capsules';
+import { left, waitIn } from '../src/lib/waits';
 import { denOf, partsIn, roomFor, ROOMS } from '../src/rooms';
 import examples from '../src/lib/examples.json';
 
@@ -151,5 +153,22 @@ describe('the rooms', () => {
     const ask = (a: object) => promptFor(checkTask({ task: 'ideas', answers: { ...q, ...a } })!);
     expect(ask({ want: 'useful', tools: 1 })).toContain('ONLY everyday things'); expect(ask({ want: 'useful' })).not.toContain('ONLY everyday things'); expect(ask({ want: 'useful', tools: 3 })).toContain('power tools'); expect(ask({ want: 'gift', who: 4 })).toContain('for a CHILD'); expect(ask({ want: 'gift', solder: 1 })).not.toContain('NEVER used'); expect(ask({ want: 'decor', colour: 2 })).toContain('cool colours'); expect(ask({ want: 'decor', colour: 'x' })).not.toContain('They like');
     for (let i = 0; i < 10; i++) expect(pickExamples({ ...q, want: 'useful', tools: 1 }, [], '').some(x => x.tools.some(t => /drill|hand tools/i.test(t)))).toBe(false);
+  });
+});
+
+describe('the Surprise Machine', () => {
+  it('gives every idea once before one comes twice, and never the same one two times in a row', () => {
+    const all = ['a', 'b', 'c'].map(id => ({ id }) as never) as { id: string }[]; let seen: string[] = []; const out: string[] = [];
+    for (let i = 0; i < 12; i++) { const r = nextOf(all as never, seen); seen = r.seen; out.push(r.idea.id); }
+    expect(new Set(out.slice(0, 3)).size).toBe(3); expect(out.every((id, i) => id !== out[i - 1])).toBe(true);
+  });
+});
+
+describe('making mode', () => {
+  it('finds how long a step asks you to wait', () => expect(['Leave it for 20 minutes.', 'Dry for 1 to 2 hours', 'Bake 10-15 min.', 'Cut 3 strips.'].map(waitIn)).toEqual([20, 120, 15, 0]));
+  it('writes the time that is left', () => expect([65_000, 3_661_000, -5].map(left)).toEqual(['1:05', '1:01:01', '0:00']));
+  it('asks Claude about one step only when there is one', () => {
+    const task = checkTask({ task: 'help', title: 'Shelf', step: 'Glue it.', before: ['Cut it.'], have: ['Glue'], question: 'It slips' });
+    expect(promptFor(task!)).toContain('It slips'); expect(checkTask({ task: 'help', title: 'Shelf' })).toBe(null);
   });
 });

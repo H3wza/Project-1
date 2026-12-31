@@ -3,13 +3,14 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { Idea } from '../../shared/types';
 import { BLANK } from '../lib/art';
-import { askHelp, canSpeak, hush, left, speak, speaking, startTimer, stayAwake, stopTimer, timer, waitIn } from '../lib/making';
+import { askHelp, canSpeak, hush, speak, speaking, startTimer, stayAwake, stopTimer, timer } from '../lib/making';
 import { calm } from '../lib/nav';
 import { safetyOf } from '../lib/safety';
 import { session } from '../lib/session';
 import { useSize } from '../lib/size';
 import { play } from '../lib/sound';
 import { models, setRest } from '../lib/stage';
+import { left, waitIn } from '../lib/waits';
 import { CheckIcon, IconButton, NextIcon, PrevIcon, Tick } from './icons';
 import { Leaves } from './Leaves';
 import { Picture } from './Picture';
@@ -42,7 +43,7 @@ function Clock({ idea, minutes }: { idea: Idea; minutes: number }) {
   const now = timer.use(), [open, setOpen] = useState(false), [, again] = useState(0), mine = now?.id === idea.id;
   useEffect(() => { if (!now || now.done) return; const t = setInterval(() => again(n => n + 1), 500); return () => clearInterval(t); }, [now]);
   if (now && mine) return <button type="button" className={`tool ${now.done ? 'rings' : 'on'}`} onClick={stopTimer} aria-label={now.done ? 'Time is up. Press to stop the timer' : 'Stop the timer'}><Watch /><b>{now.done ? 'Time’s up' : left(now.end - Date.now())}</b></button>;
-  if (open) return <span className="tool-row" role="group" aria-label="Set a timer">{[...new Set([minutes, 5, 15, 30, 60].filter(Boolean))].slice(0, 4).sort((a, b) => a - b).map(m => <button key={m} type="button" className="tool" onClick={() => { startTimer(idea.id, idea.title, m); setOpen(false); }}>{m >= 60 && m % 60 === 0 ? `${m / 60} h` : `${m} min`}</button>)}</span>;
+  if (open) return <span className="tool-row" role="group" aria-label="Set a timer">{[...new Set([minutes, 5, 15, 30, 60].filter(Boolean))].slice(0, 4).sort((a, b) => a - b).map(m => <button key={m} type="button" className="tool" onClick={() => { startTimer(idea.id, idea.title, m); setOpen(false); }}>{m >= 60 && m % 60 === 0 ? `${m / 60} h` : `${m} min`}</button>)}<button type="button" className="tool" onClick={() => setOpen(false)}>Cancel</button></span>;
   return <button type="button" className="tool" onClick={() => (minutes ? startTimer(idea.id, idea.title, minutes) : setOpen(true))}><Watch />{minutes ? `Time ${minutes >= 60 && minutes % 60 === 0 ? `${minutes / 60} h` : `${minutes} min`}` : 'Timer'}</button>;
 }
 const Watch = () => <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.500" r="7.500" /><path d="M12 9.500v4l2.500 2M9.500 3h5M12 3v3" /></svg>;
