@@ -9,7 +9,7 @@ import { pointsFor, rankOf, RANKS } from '../src/lib/points';
 import { safetyOf } from '../src/lib/safety';
 import { nextOf } from '../src/lib/capsules';
 import { left, waitIn } from '../src/lib/waits';
-import { AREAS, areaOf, HALL, PLAIN, told, wantOf } from '../src/areas';
+import { AREAS, areaOf, HALL, HOME, PLAIN, SOFT, told, wantOf } from '../src/areas';
 import examples from '../src/lib/examples.json';
 
 const q: Answers = { want: 'any', time: 2, stuff: '', about: '' };
@@ -108,7 +108,7 @@ describe('the five kinds', () => {
   });
   it('have button colours that are easy to read', () => {
     const lum = (h: string) => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }, ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
-    for (const t of [PLAIN, HALL, ...AREAS.map(a => a.tint)]) for (const i of [0, 1] as const) { expect(ratio(t.act[i], t.on[i])).toBeGreaterThan(4.5); expect(ratio(t.act[i], t.ground[i])).toBeGreaterThan(4.5); }
+    for (const t of [PLAIN, HALL, HOME, SOFT, ...AREAS.map(a => a.tint)]) for (const i of [0, 1] as const) { expect(ratio(t.act[i], t.on[i])).toBeGreaterThan(4.5); expect(ratio(t.act[i], t.ground[i])).toBeGreaterThan(4.5); }
   });
 });
 

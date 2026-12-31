@@ -3,8 +3,8 @@ import { createStore, disk } from './store';
 export type Look = 'system' | 'light' | 'dark';
 export const LOOKS: Look[] = ['system', 'light', 'dark'];
 const root = document.documentElement;
-const stored = disk.get<Look>('look', 'system');
-export const look = createStore<Look>(LOOKS.includes(stored) ? stored : 'system');
+const stored = disk.get<Look>('look', 'dark');
+export const look = createStore<Look>(LOOKS.includes(stored) ? stored : 'dark');
 root.dataset.look = look.get();
 
 let timer = 0;

@@ -1,25 +1,24 @@
 // Puts the 3D world behind the pages, in the colours of the place you are in. The 3D code is large, so it loads after the page can be used.
 import { useEffect, useRef, useState } from 'react';
-import { areaOf, HALL, PLAIN, wantOf, type Tint } from '../areas';
+import { areaOf, HALL, HOME, PLAIN, SOFT, wantOf, type Tint } from '../areas';
 import { BoltIcon, BrushIcon, GiftIcon, HammerIcon, SparkleIcon } from './icons';
 import { burst, orbs, stage, type Inside, type Orb as Bubble } from '../lib/orbs';
 import { calm, route } from '../lib/nav';
-import { picked } from '../lib/picked';
 import { ideaOf, session } from '../lib/session';
 import { shelf } from '../lib/shelf';
 import { look } from '../lib/theme';
 import { pictureUrl } from '../lib/art';
 import type { World as Real } from '../world/world';
 
-const ICONS = { elec: <BoltIcon />, useful: <HammerIcon />, any: <SparkleIcon />, decor: <BrushIcon />, gift: <GiftIcon /> };
+const ICONS = { elec: <BoltIcon />, useful: <HammerIcon />, any: <SparkleIcon />, decor: <BrushIcon />, gift: <GiftIcon />, ball: <SparkleIcon />, core: <SparkleIcon /> };
 const night = matchMedia('(prefers-color-scheme:dark)');
 let real: Real | null = null;
 
 function useTint(): Tint {
-  const { view, id, from } = route.use(), { answers } = session.use(), kind = picked.use(); shelf.use();
+  const { view, id, from } = route.use(), { answers } = session.use(); shelf.use();
   if (view === 'mine') return HALL; if (view === 'start' || view === 'ideas') return areaOf(answers.want).tint;
   if (view === 'plan') { const i = ideaOf(id); return from === 'mine' ? HALL : i ? areaOf(wantOf(i)).tint : PLAIN; }
-  return view === 'saved' ? PLAIN : areaOf(kind).tint;
+  return view === 'saved' ? PLAIN : view === 'intro' ? SOFT : HOME;
 }
 
 export function World() {

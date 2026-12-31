@@ -36,7 +36,7 @@ export function Plan() {
   // With room for two columns, the picture and the story stay on the left. On a phone they are the first of the parts.
   const parts = ([!wide && ['about', 'About'], ['need', wide ? 'What you need' : 'Need'], ['steps', ticks.length ? `Steps ${ticks.length}/${idea.steps.length}` : 'Steps'], idea.stuck && ['stuck', 'Stuck?']] as const).filter(x => !!x) as [Part, string][];
   const part = parts.some(([p]) => p === picked) ? picked : parts[0][0];
-  const title = <h1 tabIndex={-1}>{idea.title}</h1>, brief = (long: string, short: string) => (w >= 1160 && !low ? long : short);
+  const title = <h1 tabIndex={-1}>{idea.title}</h1>, brief = (long: string, short: string) => (w >= 1500 && !low ? long : short);
   const about = <Leaves className="story">
     {made && <p className="won"><b>You made this.</b> {made.points} points, finished {niceDay(made.on)}</p>}
     <Marks idea={idea} />{wide && title}<p className="lead">{idea.pitch}</p>{idea.why && <p>{idea.why}</p>}<Facts idea={idea} />

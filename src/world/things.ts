@@ -3,7 +3,7 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { MeshSurfaceSampler } from 'three/examples/jsm/math/MeshSurfaceSampler.js';
 import { BLANK } from '../lib/art';
-import type { Want } from '../../shared/types';
+import type { Shape } from '../lib/orbs';
 import { solid } from './solid';
 
 const mat = (color: string, roughness = 0.4, more: T.MeshPhysicalMaterialParameters = {}) => new T.MeshPhysicalMaterial({ color, roughness, clearcoat: 0.35, clearcoatRoughness: 0.3, ...more });
@@ -12,7 +12,7 @@ function put(g: T.Group, geo: T.BufferGeometry, m: T.Material, at: [number, numb
 // Lathed shapes are lit from both sides, so it does not matter which way their outline runs.
 const lathe = (pts: [number, number][], n = 64) => new T.LatheGeometry(new T.SplineCurve(pts.map(p => new T.Vector2(...p))).getPoints(60), n);
 
-const MAKE: Record<Want, () => T.Group> = {
+const MAKE: Record<Shape, () => T.Group> = {
   elec() {
     const g = new T.Group(), metal = steel();
     const clear = put(g, lathe([[0.001, 0.86], [0.24, 0.82], [0.48, 0.62], [0.56, 0.34], [0.47, 0.06], [0.29, -0.18], [0.23, -0.34], [0.22, -0.4]]), mat('#ffffff', 0.04, { transparent: true, opacity: 0.12, clearcoat: 1, clearcoatRoughness: 0.02, depthWrite: false, envMapIntensity: 2.2 })); clear.castShadow = false; clear.renderOrder = 2;
@@ -29,12 +29,24 @@ const MAKE: Record<Want, () => T.Group> = {
     put(g, new T.TorusGeometry(0.47, 0.035, 14, 64), steel(), [0, -0.27, 0], [Math.PI / 2, 0, 0]);
     return g;
   },
-  /** Loose parts: a flower of bent rods round a warm light, each with a glowing tip. */
+  ball() { const g = new T.Group(); put(g, new T.SphereGeometry(0.86, 96, 64), mat('#d79a6c', 0.2, { metalness: 1, clearcoat: 0, envMapIntensity: 1.7 })); return g; },
+  /** A ball of soft wavy ridges that all run into one burning hole. */
+  core() {
+    const g = new T.Group(), A = 720, B = 190, geo = new T.PlaneGeometry(1, 1, A, B), at = geo.attributes.position, col = new Float32Array(at.count * 3), dark = new T.Color('#34363d'), pale = new T.Color('#b4b3b7'), fire = new T.Color(2.9, 0.5, 0.02), c = new T.Color(), N = 72;
+    for (let i = 0; i < at.count; i++) {
+      const ix = i % (A + 1), iy = Math.floor(i / (A + 1)), f = (ix / A) * Math.PI * 2, k = iy / B, th = 0.17 + k * (Math.PI - 0.17), wave = 0.075 * Math.sin(th * 6 + Math.sin(f * 4) * 1.6) + 0.014 * Math.sin(th * 21 + f * 9), ridge = 0.5 + 0.5 * Math.cos((f + wave) * N * (th < 0.62 ? 0.5 : 1)), soft = Math.sqrt(ridge), hole = Math.exp(-(((th - 0.17) / 0.2) ** 2));
+      const r = 0.94 + 0.055 * soft * Math.min(1, th * 1.8) * (1 + 0.12 * Math.sin(th * 19 + f * 7)) - hole * 0.3; at.setXYZ(i, Math.sin(th) * Math.cos(f) * r, Math.sin(th) * Math.sin(f) * r, Math.cos(th) * r);
+      c.copy(dark).lerp(pale, soft ** 0.7); const hot = Math.exp(-th * 1.9) * (1.12 - soft) * 1.7 + hole * 0.8; c.lerp(fire, Math.min(0.92, hot * hot)); c.toArray(col, i * 3);
+    }
+    geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.computeVertexNormals(); put(g, geo, mat('#ffffff', 0.7, { envMapIntensity: 0.55, vertexColors: true, side: T.DoubleSide, clearcoat: 0 })); put(g, new T.SphereGeometry(0.33, 48, 32), new T.MeshBasicMaterial({ color: new T.Color(1.5, 0.52, 0.07) }), [0, 0, 0.42]).castShadow = false; return g;
+  },
+  /** Loose parts: soft rods that all bend one way round a warm light, each with a glowing amber ring. */
   any() {
-    const g = new T.Group(), n = 190, rod = new T.TubeGeometry(new T.CatmullRomCurve3([[0, 0.12, 0], [0.02, 0.4, 0], [0.1, 0.66, 0.02], [0.27, 0.84, 0.06]].map(p => new T.Vector3(...p as [number, number, number]))), 22, 0.034, 10);
-    const rods = new T.InstancedMesh(rod, mat('#f1ece6', 0.34, { side: T.DoubleSide }), n), tips = new T.InstancedMesh(new T.SphereGeometry(0.05, 18, 14), mat('#ff9a3d', 0.3, { emissive: '#ff6a10', emissiveIntensity: 1.5 }), n), up = new T.Vector3(0, 1, 0), at = new T.Matrix4(), turn = new T.Quaternion(), roll = new T.Quaternion(), one = new T.Vector3(), tip = new T.Vector3(0.27, 0.84, 0.06);
-    for (let i = 0; i < n; i++) { const y = 1 - (2 * (i + 0.5)) / n, a = i * 2.39996, r = Math.sqrt(1 - y * y), long = 0.86 + ((i * 37) % 17) / 110; turn.setFromUnitVectors(up, one.set(Math.cos(a) * r, y, Math.sin(a) * r)).multiply(roll.setFromAxisAngle(up, -a + 0.9)); at.compose(new T.Vector3(), turn, one.setScalar(long)); rods.setMatrixAt(i, at); tips.setMatrixAt(i, at.multiply(new T.Matrix4().makeTranslation(tip))); }
-    rods.castShadow = rods.receiveShadow = true; g.add(rods, tips); put(g, new T.SphereGeometry(0.34, 48, 32), mat('#ff8a3a', 0.5, { emissive: '#ff5a08', emissiveIntensity: 1.1 })).castShadow = false; return g;
+    const g = new T.Group(), n = 210, line = new T.CatmullRomCurve3([[0, 0.1, 0], [0.03, 0.38, 0], [0.14, 0.64, 0.02], [0.36, 0.82, 0.05], [0.56, 0.84, 0.08]].map(p => new T.Vector3(...p as [number, number, number]))), up = new T.Vector3(0, 1, 0), at = new T.Matrix4(), turn = new T.Quaternion(), roll = new T.Quaternion(), one = new T.Vector3();
+    const ring = new T.CylinderGeometry(0.058, 0.058, 0.075, 18); ring.applyMatrix4(new T.Matrix4().compose(line.getPoint(0.86), new T.Quaternion().setFromUnitVectors(up, line.getTangent(0.86)), new T.Vector3(1, 1, 1))); const tip = new T.SphereGeometry(0.049, 16, 12); tip.applyMatrix4(new T.Matrix4().makeTranslation(...line.getPoint(1).toArray()));
+    const soft = mat('#cfccce', 0.6, { side: T.DoubleSide, clearcoat: 0.1 }), all = [new T.InstancedMesh(new T.TubeGeometry(line, 30, 0.05, 12), soft, n), new T.InstancedMesh(tip, soft, n), new T.InstancedMesh(ring, mat('#ff7a1c', 0.12, { emissive: '#ff4a00', emissiveIntensity: 0.85, clearcoat: 1 }), n)];
+    for (let i = 0; i < n; i++) { const y = 1 - (2 * (i + 0.5)) / n, a = i * 2.39996, r = Math.sqrt(1 - y * y), long = 0.86 + ((i * 37) % 17) / 130; turn.setFromUnitVectors(up, one.set(Math.cos(a) * r, y, Math.sin(a) * r)).multiply(roll.setFromAxisAngle(up, -a + 0.9)); at.compose(new T.Vector3(), turn, one.setScalar(long)); all.forEach((m, k) => { if (k < 2 || i % 3) m.setMatrixAt(i, at); else m.setMatrixAt(i, new T.Matrix4().makeScale(0, 0, 0)); }); }
+    all.forEach(m => { m.castShadow = m.receiveShadow = true; }); g.add(...all); put(g, new T.SphereGeometry(0.42, 48, 32), mat('#ff8a3a', 0.5, { emissive: '#ff5a08', emissiveIntensity: 1.2 })).castShadow = false; return g;
   },
   decor() {
     const g = new T.Group(), clay = mat('#e9dfd4', 0.55), stem = mat('#4f7d5b', 0.6);
@@ -59,7 +71,7 @@ function fit(g: T.Object3D) { const b = new T.Box3().setFromObject(g), mid = b.g
 export interface Thing { root: T.Group; /** Shows only the pieces that have been made. */ grow?(k: number): void; end(): void }
 const drop = (root: T.Object3D) => root.traverse(o => { const m = o as T.Mesh; m.geometry?.dispose(); if (m.material) for (const x of [m.material].flat()) { (x as T.MeshStandardMaterial).map?.dispose(); x.dispose(); } });
 
-export function thing(want: Want): Thing { const root = fit(MAKE[want]()); return { root, end: () => drop(root) }; }
+export function thing(want: Shape): Thing { const root = fit(MAKE[want]()); return { root, end: () => drop(root) }; }
 
 /** An idea as a model. Pieces that are not made yet are a faint outline of themselves, and the newest one flies in. */
 export function model(pic: string | undefined): Thing {
@@ -97,4 +109,13 @@ export function pieces(n: number): Pieces {
     for (let i = 0; i < n; i++) { const j = i * 3, a = out * (0.9 + (i % 7) * 0.12), x = from[j] + (goal[j] - from[j]) * e + fly[j] * out, y = from[j + 1] + (goal[j + 1] - from[j + 1]) * e + fly[j + 1] * out, z = from[j + 2] + (goal[j + 2] - from[j + 2]) * e + fly[j + 2] * out, s = size[i] * puff; m.makeScale(s, s, s).setPosition(x * Math.cos(a) + z * Math.sin(a), y, z * Math.cos(a) - x * Math.sin(a)); beads.setMatrixAt(i, m); beads.setColorAt(i, c.setRGB(was[j] + (will[j] - was[j]) * e, was[j + 1] + (will[j + 1] - was[j + 1]) * e, was[j + 2] + (will[j + 2] - was[j + 2]) * e)); }
     beads.instanceMatrix.needsUpdate = true; beads.instanceColor!.needsUpdate = true;
   }, end() { beads.geometry.dispose(); (beads.material as T.Material).dispose(); beads.dispose(); } };
+}
+
+/** Small loose parts that float about: a nut, a cog, a button, a spring, a screw, a ring, a cork and a marble. */
+export function loose() {
+  const flat = (n: number, r: (i: number) => number, hole: number, deep: number) => { const s = new T.Shape(Array.from({ length: n }, (_, i) => new T.Vector2(Math.cos((i / n) * 6.28319) * r(i), Math.sin((i / n) * 6.28319) * r(i)))); if (hole) s.holes.push(new T.Path().absarc(0, 0, hole, 0, 6.28319, true)); const g = new T.ExtrudeGeometry(s, { depth: deep, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 3, curveSegments: 32 }); g.center(); return g; };
+  const one = (m: T.Material, ...geos: T.BufferGeometry[]) => { const g = new T.Group(); for (const x of geos) put(g, x, m); return g; }, coil = new T.CatmullRomCurve3(Array.from({ length: 80 }, (_, i) => new T.Vector3(Math.cos(i * 0.5) * 0.42, i / 40 - 1, Math.sin(i * 0.5) * 0.42)));
+  const button = flat(48, () => 0.9, 0, 0.16) as T.BufferGeometry, rim = new T.TorusGeometry(0.8, 0.12, 14, 48), pin = new T.CylinderGeometry(0.2, 0.14, 1.5, 24), head = lathe([[0.001, 1.0], [0.3, 0.98], [0.52, 0.86], [0.55, 0.72], [0.001, 0.7]], 40), thread = new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({ length: 90 }, (_, i) => new T.Vector3(Math.cos(i * 0.6) * 0.2, 0.5 - i / 72, Math.sin(i * 0.6) * 0.2))), 360, 0.045, 6);
+  const all = [one(steel(), flat(6, () => 0.95, 0.45, 0.5)), one(mat('#d79a6c', 0.24, { metalness: 1 }), flat(72, i => (i % 6 < 3 ? 1 : 0.76), 0.3, 0.26)), one(mat('#e4572e', 0.35), button, rim), one(steel(), new T.TubeGeometry(coil, 420, 0.075, 10)), one(mat('#d9b36a', 0.25, { metalness: 1 }), pin, head, thread), one(mat('#9ff3b4', 0.25), new T.TorusGeometry(0.7, 0.24, 24, 64)), one(mat('#c99a63', 0.75), new T.CylinderGeometry(0.55, 0.45, 1.1, 40)), one(mat('#2e86ab', 0.08, { clearcoat: 1 }), new T.SphereGeometry(0.75, 40, 28))];
+  return { all, end: () => all.forEach(drop) };
 }

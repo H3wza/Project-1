@@ -33,10 +33,10 @@ The server limits each visitor to 12 sets of ideas and 45 drawings an hour. That
 
 ## How the glass works
 
-The whole background is one 3D picture, made in four steps: soft light with the big headlines, then the glass ribbon and the objects, then the bubbles that bend it, then the panels of the page, which bend and frost all of that. The page tells the 3D where its panels and bubbles are, many times a second, so real text can lie on real glass. Slow devices get fewer pixels, and devices without 3D get frosted panels from the browser instead.
+The whole background is one 3D picture, made in four steps: soft light with the big headlines, then the ribbon and the objects, then the bubbles that bend it, then the panels of the page, which bend and frost all of that. The page tells the 3D where its panels and bubbles are, many times a second, so real text can lie on real glass. Slow devices get fewer pixels, and devices without 3D get frosted panels from the browser instead.
 
 **Only the intro scrolls.** Every other page fills the window. `src/lib/size.ts` says how much fits, `Flip.tsx` is the two arrows with "2 of 5", and `Leaves.tsx` cuts text of any length into pages. If you add something, check it at 360 by 600 and 1366 by 625 pixels.
 
 ## Credits
 
-The gliding text cursor, tooltip and scroll fade are adapted from the free version of [Skiper UI](https://skiper-ui.com), which asks for credit, and the way drawings become solid follows [Canvas UI](https://canvasui.dev). Keep the credit line and the file `THIRD-PARTY.md`. The font is Archivo (free, Open Font License).
+The gliding text cursor, tooltip and scroll fade are adapted from the free version of [Skiper UI](https://skiper-ui.com), which asks for credit, and the way drawings become solid follows [Canvas UI](https://canvasui.dev). Keep the credit line and the file `THIRD-PARTY.md`. The fonts are Michroma and Nunito Sans (free, Open Font License).

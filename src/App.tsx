@@ -3,13 +3,12 @@ import { useEffect } from 'react';
 import { NAME } from '../shared/brand';
 import { Frame } from './components/Frame';
 import { Notices } from './components/Notices';
-import { SoundToggle } from './components/SoundToggle';
+import { Rail } from './components/Rail';
 import { Tabs } from './components/Tabs';
-import { ThemeMenu } from './components/ThemeMenu';
 import { TipProvider } from './components/Tip';
 import { World } from './components/World';
 import { go, route } from './lib/nav';
-import { Home } from './pages/Home';
+import { begin, Home } from './pages/Home';
 import { Ideas } from './pages/Ideas';
 import { Intro } from './pages/Intro';
 import { Mine } from './pages/Mine';
@@ -28,10 +27,10 @@ export function App() {
       <TipProvider>
         <World />
         <Frame />
+        <Rail />
         <header className="top">
-          <button type="button" className="brand" onClick={() => go('')} aria-label={`${NAME}, back to the intro`}><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="18" r="10" /><circle cx="24" cy="8" r="4.500" /></svg><span>{NAME}</span></button>
           {view !== 'intro' && <Tabs />}
-          <div className="corner" data-notch="tr"><SoundToggle /><ThemeMenu /></div>
+          <div className="call" data-notch="tr"><button type="button" onClick={view === 'intro' ? () => go('home') : begin}>{view === 'intro' ? 'Open the app' : 'Start a project'}</button></div>
         </header>
         <Page key={view + id} />
         <Notices />

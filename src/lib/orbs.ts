@@ -4,7 +4,9 @@ import type { Idea } from '../../shared/types';
 import type { Want } from '../../shared/types';
 import { createStore } from './store';
 
-export type Inside = { thing: Want } | { idea: Pick<Idea, 'id' | 'pic'>; photo?: string; /** How much of it is built, 0 to 1. */ grown?: number };
+/** The five kinds, the gold ball of the home page and the glowing ball of the intro. */
+export type Shape = Want | 'ball' | 'core';
+export type Inside = { thing: Shape; /** How far it has burst into beads, 0 to 1. */ open?: number } | { idea: Pick<Idea, 'id' | 'pic'>; photo?: string; /** How much of it is built, 0 to 1. */ grown?: number };
 export interface Orb { key: string; el: HTMLElement; inside: Inside; /** Dragging turns what is inside. */ yaw: number; pitch: number; held: boolean; over: boolean; /** Goes up to make it turn round once, and send off small bubbles. */ cheer: number }
 
 export const orbs = new Map<string, Orb>();
