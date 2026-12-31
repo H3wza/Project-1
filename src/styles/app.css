@@ -1,6 +1,6 @@
 :root{color-scheme:light dark!important;
 /* The colours of the place you are in come from lib/colours.ts. These two never change. */
---ai:var(--act);--bad:light-dark(#9d1f12,#ffb3a0);
+--ai:var(--act);--off:light-dark(#c4161c,#ff7167);--offon:light-dark(#ffffff,#2b0806);--bad:light-dark(#9d1f12,#ffb3a0);
 --log:light-dark(#c99a64,#4a2e1d);--logs:light-dark(#b58450,#3a2316);--logl:light-dark(#dab480,#5b3a26);--floor:light-dark(#a06d42,#2e1c12);--gap:light-dark(#87572f,#1f120b);--mortar:light-dark(#8d7f70,#2d2723);
 --s0:light-dark(#b5a694,#51483f);--s1:light-dark(#a69684,#473f38);--s2:light-dark(#c3b5a2,#5c5248);--s3:light-dark(#988a7b,#3f3832);
 --sky1:light-dark(#8fbcd0,#14202e);--sky2:light-dark(#e6eee8,#33465a);--orb:light-dark(#fff3c9,#f3ecd6);--mt:light-dark(#7d95a0,#26343f);--snow:light-dark(#f5f8f6,#9fb0ba);--fir:light-dark(#3c6655,#16261f)}
@@ -41,7 +41,7 @@ label,legend,.label{display:block;font-weight:600;margin-bottom:10px;padding:0}i
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:22px}
 article{position:relative;display:flex;flex-direction:column;border-radius:16px;background:var(--panel);box-shadow:inset 0 1px 0 light-dark(#ffffff,#ffffff1f),0 4px 0 var(--edge),0 26px 60px #0009}
 .glare{position:absolute;inset:0;border-radius:inherit;pointer-events:none;mix-blend-mode:light-dark(multiply,screen);mix-blend-mode:screen}
-.made{display:flex;align-items:center;gap:8px;color:var(--ai);font-weight:700;font-size:15px}.made svg{width:24px;height:24px;flex:none}article>.marks{padding:11px 18px;justify-content:space-between}
+.made{display:flex;align-items:center;gap:8px;color:var(--ai);font-weight:700;font-size:15px}.made.off{color:var(--off)}.made svg{width:24px;height:24px;flex:none}article>.marks{padding:11px 18px;justify-content:space-between}
 .pic{position:relative;aspect-ratio:400/260;overflow:hidden;background:#46695b}.pic img{display:block;width:100%;height:100%;object-fit:cover}.model{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .4s}.model.drawn{opacity:1}.big .model{touch-action:pan-y;cursor:grab}.big .model:active{cursor:grabbing}.turn{position:absolute;right:12px;bottom:10px;padding:3px 11px;border-radius:7px;background:#1c0f08b8;color:#fff3df;font-size:14px;pointer-events:none}
 .pic-wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--cream);font-weight:600;background:var(--bar1);animation:p 1.1s ease-in-out infinite alternate}
 .body{display:flex;flex-direction:column;gap:10px;flex:1;padding:18px 18px 20px}
