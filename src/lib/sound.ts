@@ -3,7 +3,7 @@ import { fireLoop } from './noise';
 import { route } from './nav';
 import { den } from './places';
 import { ROOM_IDS, ROOMS, type RoomId, type Synth } from '../rooms';
-import { heard, place as where, raining } from './stage';
+import { heard, outside, place as where, raining } from './stage';
 import { createStore, disk } from './store';
 
 export const sound = createStore<boolean>(disk.get('sound', true));
@@ -90,6 +90,23 @@ export function play(name: Name) {
   if (name === 'land') { note(150, 62, 0.4, 0.2); brush(700, 0.16, 0.003, 0.09); note(392, 390, 0.045, 1.3, 0.1); note(587.3, 585, 0.035, 1.6, 0.22); }
 }
 
+/** The sounds of the street. `k` is how strong it is, or how far the handle has come. */
+const TOWN: Record<string, (k: number) => void> = {
+  crank: () => { brush(900, 0.05, 0.05, 0.8); whir(0.85, 74, 0.014); },
+  tick: k => { note(340 + k * 34, 250 + k * 30, 0.07, 0.045); brush(2600, 0.02, 0.002, 0.03); },
+  drop: () => { [0, 0.16, 0.27, 0.34].forEach((t, i) => note(300 - i * 14, 150, 0.12 / (i + 1), 0.07, t)); },
+  fly: () => { brush(1500, 0.06, 0.3, 0.5); note(260, 640, 0.03, 0.7); },
+  shake: () => { for (let i = 0; i < 7; i++) note(520 + (i % 2) * 90, 380, 0.045 + i * 0.006, 0.05, i * 0.085); },
+  pop: () => { note(190, 720, 0.16, 0.07); brush(3200, 0.16, 0.002, 0.16); [523.3, 659.3, 784, 1046.5, 1318.5].forEach((hz, i) => note(hz, hz * 0.998, 0.05, 0.9, 0.05 + i * 0.065)); },
+  rocket: () => brush(1900, 0.035, 0.5, 0.5),
+  boom: k => { note(92, 34, 0.32 * k, 0.55); brush(480, 0.3 * k, 0.004, 0.8); for (let i = 0; i < 9; i++) brush(3400, 0.028 * k, 0.002, 0.03, 0.35 + Math.random() * 0.8); },
+  balloon: () => { note(430, 620, 0.05, 0.12); note(560, 780, 0.035, 0.12, 0.09); },
+  paper: () => { brush(2400, 0.07, 0.03, 0.14); brush(1100, 0.05, 0.5, 1.5, 0.2); },
+  boing: () => { note(170, 420, 0.12, 0.16); note(210, 520, 0.1, 0.16, 0.5); brush(700, 0.07, 0.004, 0.09, 0.46); },
+  purr: () => { note(620, 880, 0.03, 0.12); note(880, 560, 0.03, 0.2, 0.11); for (let i = 0; i < 18; i++) brush(170, 0.4, 0.02, 0.05, 0.4 + i * 0.075); },
+};
+function inTown() { const now = outside.get(); if (now && sound.get() && ctx?.state === 'running' && !document.hidden) TOWN[now[0]]?.(now[1]); }
+
 export function startSound() {
   for (const e of ['pointerup', 'keydown', 'click']) addEventListener(e, () => { if (ctx?.state !== 'running') wake(); }, { capture: true, passive: true });
   let last = 0;
@@ -99,5 +116,5 @@ export function startSound() {
   }, true);
   document.addEventListener('visibilitychange', () => { if (document.hidden) sleep(0.05); else if (ctx) wake(); });
   addEventListener('pagehide', () => sleep(0.01));
-  route.follow(() => place()); where.follow(() => place()); raining.follow(() => place()); den.follow(() => place()); heard.follow(inRoom);
+  route.follow(() => place()); where.follow(() => place()); raining.follow(() => place()); den.follow(() => place()); heard.follow(inRoom); outside.follow(inTown);
 }

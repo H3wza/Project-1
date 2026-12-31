@@ -5,12 +5,12 @@ import { aside } from './places';
 import { season } from './season';
 
 /** Where each building is in the drawing: left, top, right, bottom, then the point its name sits on. */
-const SPOTS: Record<Stop, number[]> = { museum: [440, 220, 760, 610, 600, 322], lodge: [500, 250, 700, 520, 600, 300], decor: [130, 200, 310, 590, 220, 400], gift: [316, 270, 486, 570, 401, 405], useful: [714, 270, 884, 570, 799, 405], elec: [890, 200, 1070, 590, 980, 400] };
+const SPOTS: Record<Stop | 'machine', number[]> = { machine: [752, 560, 812, 690, 782, 560], museum: [440, 220, 760, 610, 600, 322], lodge: [500, 250, 700, 520, 600, 300], decor: [130, 200, 310, 590, 220, 400], gift: [316, 270, 486, 570, 401, 405], useful: [714, 270, 884, 570, 799, 405], elec: [890, 200, 1070, 590, 980, 400] };
 const fit = () => { const k = Math.max(innerWidth / 1200, innerHeight / 700); return { k, x: (innerWidth - 1200 * k) / 2, y: innerHeight - 700 * k }; };
 /** The museum is on the drawing to the side, and everything else is on the street. */
 const here = () => Object.entries(SPOTS).filter(([id]) => (id === 'museum') === aside.get());
 export const townTags = () => { const { k, x, y } = fit(); return Object.fromEntries(here().map(([id, s]) => [id, [x + s[4] * k, y + s[5] * k] as [number, number]])); };
-export function townPick(px: number, py: number) { const { k, x, y } = fit(), a = (px - x) / k, b = (py - y) / k; return (here().find(([, s]) => a > s[0] && a < s[2] && b > s[1] && b < s[3])?.[0] ?? null) as Stop | null; }
+export function townPick(px: number, py: number) { const { k, x, y } = fit(), a = (px - x) / k, b = (py - y) / k; return (here().find(([, s]) => a > s[0] && a < s[2] && b > s[1] && b < s[3])?.[0] ?? null) as Stop | 'machine' | null; }
 
 const win = (x: number, y: number, w: number, h: number) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="lit"/><path d="M${x + w / 2} ${y}v${h}M${x} ${y + h / 2}h${w}M${x} ${y}h${w}v${h}h-${w}z" class="sash"/><path d="M${x - 5} ${y + h + 2}h${w + 10}v6h-${w + 10}z" class="ledge"/>`;
 const lamp = (x: number, y: number, s: number) => `<g transform="translate(${x} ${y}) scale(${s})"><circle cy="-104" r="52" fill="url(#t-glow)"/><path d="M-3 0v-96h6V0zM-9 0h18v-6H-9z" class="ink"/><path d="M-9-96h18l3-20h-24z" class="lit"/><path d="M-14-116h28l-14-10z" class="ink"/></g>`;
@@ -38,6 +38,7 @@ export const TOWN = `<svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax s
 ${side('gift', ROOMS.ribbon, 318, 562, 166, 1, 'brick', '#6e2230', true)}${side('useful', ROOMS.wood, 716, 562, 166, 1, 'brick', '#274d40', false)}${side('decor', ROOMS.art, 132, 584, 178, 2, 'buff', '#27495c', true)}${side('elec', ROOMS.spark, 890, 584, 178, 2, 'buff', '#26373f', false)}
 <path d="M897 467h164v-20H897z" fill="#10181e"/><text x="979" y="463" text-anchor="middle" class="neon">The Spark Shop</text><path d="M1010 244v-56M992 196h36M998 206h24" stroke="#1f1e1e" stroke-width="3" fill="none"/><g transform="translate(990 558)"><path d="M-9-8h18v-14q0-6-9-6t-9 6zM-12-30h24v-14h-24z" fill="#efe9dd"/><path d="M-9-33h18v-8H-9z" fill="#10171b"/><path d="M-6-37h3M3-37h3" stroke="#a9ecff" stroke-width="3"/></g>
 ${tree(70, 650, 1.5)}${tree(1140, 650, 1.5)}${lamp(500, 590, 0.9)}${lamp(700, 590, 0.9)}${lamp(300, 680, 1.4)}${lamp(900, 680, 1.4)}
+<g transform="translate(782 684)"><path d="M-16 0h32l-6-10h-20zM-5-36H5v26H-5z" class="ink"/><path d="M-22-66h44v32h-44z" class="post"/><path d="M-24-70h48v5h-48z" fill="#c99a4b"/><circle cy="-90" r="24" fill="#dfeef0"/>${[['#c8402f', -10, -78], ['#e8a93a', 2, -76], ['#3f8a86', 12, -82], ['#3c5f8c', -3, -88], ['#d9734a', -14, -90], ['#e8a93a', 9, -94]].map(([c, x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="${c}"/>`).join('')}<path d="M-15-112h30l-6-8H-9z" class="post"/></g>
 ${season === 'winter' ? `<g transform="translate(440 672)"><circle cy="-22" r="24" class="man"/><circle cy="-58" r="18" class="man"/><circle cy="-88" r="13" class="man"/><path d="M0-88l17 4-17 3z" fill="#e07a2b"/><path d="M-13-102h26v-4h-6v-16H-7v16h-6z" class="ink"/><path d="M-14-74h28v7h-28z" class="post"/><circle cx="-4" cy="-92" r="1.6"/><circle cx="6" cy="-92" r="1.6"/></g><g class="snowing">${Array.from({ length: 34 }, (_, i) => `<circle cx="${(i * 353) % 1200}" cy="${(i * 137) % 700}" r="${1.6 + (i % 3) * 0.8}" style="animation-delay:-${(i * 0.7) % 9}s"/>`).join('')}</g>` : ''}
 </svg>`;
 

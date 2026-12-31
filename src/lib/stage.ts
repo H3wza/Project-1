@@ -80,7 +80,7 @@ export const aimStreet = (a: StreetSpot, k = 1) => go('street', 'street', a, k);
 /** The same on the other side, where the museum stands. The view turns round to it. */
 export const aimSide = (a: StreetSpot, k = 1) => go('street', 'side', a, k);
 /** Opens the door of a building. */
-export const look = (id: string) => { near = id; engine?.look(id); const door = INSIDE[id as Stop]; if (door) void engine?.prepare(door); };
+export const look = (id: string) => { near = id; engine?.look(id); const door = INSIDE[id as Stop] as Inner | undefined; if (door) void engine?.prepare(door); };
 /** What is behind each door. A room starts to build when someone points at its building, if it is not there yet. */
 const INSIDE: Record<Stop, Inner> = { lodge: 'lodge', museum: 'museum', elec: 'spark', useful: 'wood', decor: 'art', gift: 'ribbon' };
 /** Lets the picture stand still for a moment, on phones. */
@@ -89,6 +89,13 @@ export const setDark = (on: boolean) => { dark = on; engine?.dark(on); };
 export const setDrift = (y: number) => { drift = y; engine?.drift(y); };
 /** The building at this point on the screen. */
 export const pick = (x: number, y: number) => (stage.get() === 'flat' ? townPick(x, y) : engine?.pick(x, y) ?? null);
+
+/** What can be heard on the street: a handle that turns, a rocket, a purr. The number says how loud or how far along it is. */
+export const outside = createStore<[what: string, strength: number] | null>(null);
+/** Asks the street to do something: 'cat', 'post' or 'snowman' for its small characters, 'sky' for a firework or a balloon at a point from -1 to 1, 'cheer' for a celebration. */
+export const act = (what: string, data?: unknown) => (place.get() === 'street' && engine?.act(what, data)) || false;
+/** Turns the handle of the Surprise Machine, and waits until a capsule opens. */
+export const capsule = () => new Promise<void>(ok => { if (!act('machine', ok)) ok(); });
 
 /** Is it raining on the street? */
 export const raining = createStore(false);
@@ -126,7 +133,7 @@ export async function raise(canvas: HTMLCanvasElement) {
         museum: async (env, wake) => { const it = await (await import('../three/museum')).createMuseum(env, wake); if (over) return it; museum = it.museum; waiting.splice(0).forEach(f => f(it.museum)); return it; },
         spark: async (env, wake) => { const it = await (await import('../three/spark')).createSpark(env, wake, (...what) => heard.set(what), n => disk.set('robot', n)); if (over) return it; spark = it.spark; asked.splice(0).forEach(f => f(it.spark)); return it; },
         wood: another('wood'), art: another('art'), ribbon: another('ribbon'),
-        street: async env => { const [{ createStreet }, { season, rainNow }] = await Promise.all([import('../three/street'), import('./season')]); return createStreet(env, season, rainNow, on => raining.set(on)); },
+        street: async env => { const [{ createStreet }, { season, rainNow }] = await Promise.all([import('../three/street'), import('./season')]); return createStreet(env, season, rainNow, on => raining.set(on), (what, strength = 1) => outside.set([what, strength])); },
       },
       entered: name => { if (!over) around.set(name); },
       shown: name => { if (!over) { place.set(name); if (lately.delete(name)) rebuilt.set(rebuilt.get() + 1); } }, cleared: name => { forget(name); lately.add(name); }, lost, glow,

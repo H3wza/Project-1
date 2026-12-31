@@ -4,6 +4,7 @@ import { Facts } from '../components/IdeaCard';
 import { BookmarkIcon, CheckIcon, CopyIcon, IconButton, Marks, PrevIcon, Tick } from '../components/icons';
 import { Leaves } from '../components/Leaves';
 import { Picture } from '../components/Picture';
+import { capsuled } from '../lib/capsules';
 import { niceDay } from '../lib/days';
 import { go, route } from '../lib/nav';
 import { deletePhoto } from '../lib/photos';
@@ -17,11 +18,11 @@ type Part = 'about' | 'need' | 'steps' | 'stuck';
 export function Plan() {
   const { id, from } = route.use(), { ideas, live, drawing } = session.use(), kept = shelf.use().items.find(p => p.id === id);
   const [asking, setAsking] = useState(false), [undoing, setUndoing] = useState(false), [copied, setCopied] = useState('Copy the steps'), { w, h } = useSize(), low = h < 480, wide = w >= 900 || (low && w >= 640), [picked, setPicked] = useState<Part>(() => (kept?.ticks.length ? 'steps' : 'about'));
-  const idea = kept ?? ideas.find(i => i.id === id);
+  const idea = kept ?? ideas.find(i => i.id === id) ?? capsuled(id);
   if (!idea) return (
     <main className="page"><div className="sheet"><h1 tabIndex={-1}>This project is not here</h1><p className="lead">It may have been removed, or saved in another browser.</p><button type="button" className="main" onClick={() => go('start')}>Get new ideas</button></div></main>
   );
-  const back = from === 'mine' ? 'my projects' : from === 'ideas' ? 'your ideas' : 'saved ideas';
+  const back = from === 'mine' ? 'my projects' : from === 'street' ? 'the street' : from === 'ideas' ? 'your ideas' : 'saved ideas';
   const safety = safetyOf(idea), ticks = kept?.ticks ?? [], made = kept?.made;
   const tick = (n: number) => shelf.save(idea, { ticks: ticks.includes(n) ? ticks.filter(x => x !== n) : [...ticks, n] });
   const kit = ([['Find at home or outside', idea.gather], ['Buy', idea.buy], ['Tools you need', idea.tools]] as const).filter(([, a]) => a.length);

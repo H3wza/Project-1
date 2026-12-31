@@ -9,7 +9,7 @@ import { createStore, disk } from './store';
 
 export type View = 'intro' | 'street' | 'start' | 'ideas' | 'saved' | 'mine' | 'plan';
 /** On the page of saved ideas, `id` is their kind. */
-export interface Route { view: View; id: string; from: 'ideas' | 'mine' | `saved-${Want}` }
+export interface Route { view: View; id: string; from: 'ideas' | 'mine' | 'street' | `saved-${Want}` }
 
 const read = (from: Route['from']): Route => {
   const h = location.hash.slice(1);
@@ -53,7 +53,7 @@ addEventListener('hashchange', async () => {
   if (first.view === start.view && first.id === start.id) { document.querySelector('main')?.getAnimations().forEach(a => a.cancel()); if (!calm.matches && document.body.dataset.stage !== 'wait' && place.get() !== spot(start)) await arrive(mine, spot(start), true); return; } // came straight back
   const from = el?.getBoundingClientRect(), move = !calm.matches && !document.hidden;
   if (move) { await fade(document.querySelector('main'), 'out')?.finished.catch(() => {}); if (mine !== turn) return; } // a newer press takes over
-  const was = route.get(), next = read(was.view === 'mine' ? 'mine' : was.view === 'ideas' ? 'ideas' : was.view === 'saved' ? `saved-${was.id as Want}` : was.from);
+  const was = route.get(), next = read(was.view === 'mine' ? 'mine' : was.view === 'street' ? 'street' : was.view === 'ideas' ? 'ideas' : was.view === 'saved' ? `saved-${was.id as Want}` : was.from);
   if (was.view === 'intro') disk.set('met', true); // Skip counts too
   if (next.view === 'saved') den.set(denOf(next.id as Want)); // also when the Back button of the browser leads here
   flushSync(() => route.set(next));

@@ -3,7 +3,7 @@ import type { Answers, Idea, Nudge } from '../../shared/types';
 import list from './examples.json';
 
 type Example = Idea & { want: string; gift: boolean };
-const ALL = (list as unknown as Example[]).map(i => ({ ...i, ai: false }));
+export const ALL = (list as unknown as Example[]).map(i => ({ ...i, ai: false }));
 
 export function pickExamples(q: Answers, seen: string[], nudge: Nudge): Idea[] {
   const words = (q.stuff.toLowerCase().match(/[a-z]{4,}/g) ?? []).map(w => w.replace(/s$/, ''));

@@ -33,6 +33,8 @@ export interface World<S extends string = string> {
   parts?: Record<string, { box: T.Box3; tag: T.Vector3 }>;
   /** Something is being pointed at, or nothing is. */
   look?(id: string): void;
+  /** Something small was pressed, or the page asks for a show. Returns false when nothing happens. */
+  act?(what: string, data?: unknown): boolean;
   /** The camera has just come in through the door. */
   arrive?(from: Place | ''): void;
   /** The few things that keep moving in light mode. */
@@ -337,6 +339,8 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
     dark(on: boolean) { nightTo = on ? 1 : 0; if (set) wake(); },
     tags(f: typeof tags) { tags = f; if (set) { label(); wake(); } },
     look(id: string) { for (const it of Object.values(worlds)) it.look?.(id); if (set) wake(); },
+    /** Asks the place on the screen to do something. */
+    act(what: string, data?: unknown) { if (want !== here || walk) return false; const did = world.act?.(what, data) ?? false; if (did) wake(); return did; },
     /** What is at this point on the screen? */
     pick(x: number, y: number) {
       if (!world.parts || want !== here) return null;

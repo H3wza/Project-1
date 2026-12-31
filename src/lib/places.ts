@@ -20,7 +20,7 @@ export const glance = createStore(false);
 /** The question about the kind of idea, when it is on the screen: to look at saved ideas, or to get new ones. */
 export const asking = createStore<'' | 'saved' | 'new'>('');
 /** The building that was pressed, and the one under the mouse. */
-export const looking = createStore<Stop | ''>('');
-export const pointing = createStore<Stop | ''>('');
+export const looking = createStore<Stop | 'machine' | ''>('');
+export const pointing = createStore<Stop | 'machine' | ''>('');
 /** The room where you answer the questions and read your ideas. */
 export const den = createStore<Den>('lodge');
