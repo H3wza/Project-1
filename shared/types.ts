@@ -24,10 +24,11 @@ export interface Idea {
   pic?: string;
 }
 
-/** The two things the app asks Claude to do. The browser sends one of these, never a prompt of its own. */
+/** The three things the app asks Claude to do. The browser sends one of these, never a prompt of its own. */
 export type Task =
   | { task: 'ideas'; answers: Answers; seen: string[]; nudge: Nudge }
-  | { task: 'picture'; title: string; pitch: string; materials: string[] };
+  | { task: 'picture'; title: string; pitch: string; materials: string[] }
+  | { task: 'help'; title: string; step: string; before: string[]; have: string[]; question: string };
 
 export type AiError = 'no_key' | 'setup' | 'too_many' | 'busy' | 'refused' | 'slow' | 'offline' | 'not_allowed' | 'sign_in' | 'failed';
 

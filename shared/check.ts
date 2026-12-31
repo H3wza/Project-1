@@ -27,5 +27,9 @@ export function checkTask(raw: unknown): Task | null {
     const title = text(r.title, 120);
     return title ? { task: 'picture', title, pitch: text(r.pitch, 400), materials: list(r.materials, 8, 160) } : null;
   }
+  if (r.task === 'help') {
+    const title = text(r.title, 120), step = text(r.step, 600);
+    return title && step ? { task: 'help', title, step, before: list(r.before, 12, 600), have: list(r.have, 16, 160), question: text(r.question, 300) } : null;
+  }
   return null;
 }

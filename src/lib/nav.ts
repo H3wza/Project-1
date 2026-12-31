@@ -17,11 +17,14 @@ const read = (from: Route['from']): Route => {
   if (h.startsWith('saved-')) return { view: 'saved', id: h.slice(6) in WANTS ? h.slice(6) : 'any', from };
   return { view: h === 'ideas' || h === 'mine' || h === 'street' ? h : h ? 'start' : 'intro', id: '', from };
 };
+/** Remembers the page while this tab is open, so that a refresh in the middle of a project comes back to it. A new tab still starts on the street. */
+const tab = { get(): [string, Route['from']] | null { try { return JSON.parse(sessionStorage.getItem('hearthmade.page')!) as [string, Route['from']] | null; } catch { return null; } }, set(r: Route) { try { sessionStorage.setItem('hearthmade.page', JSON.stringify([r.view === 'plan' ? 'plan-' + r.id : r.view === 'mine' || r.view === 'ideas' ? r.view : 'street', r.from])); } catch { /* it opens on the street then */ } } }, kept = tab.get();
 // The first visit starts with the intro. After that the app always opens on the street, whatever page the address remembers.
 // Pressing the name at the top plays the intro again. If the browser cannot remember anything, the intro plays.
-const opening = disk.get('met', false) ? '#street' : '';
+const opening = disk.get('met', false) ? '#' + (kept?.[0] ?? 'street') : '';
 if (location.hash !== opening) { try { history.replaceState(null, '', location.pathname + location.search + opening); } catch { location.hash = opening; } }
-export const route = createStore<Route>(read('ideas'));
+export const route = createStore<Route>(read(kept?.[1] ?? 'ideas'));
+route.follow(() => tab.set(route.get()));
 export const calm = matchMedia('(prefers-reduced-motion:reduce)');
 
 let leaving: HTMLElement | null = null;

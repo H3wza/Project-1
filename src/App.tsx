@@ -9,6 +9,7 @@ import { Sparks } from './components/Sparks';
 import { Stage } from './components/Stage';
 import { Tabs } from './components/Tabs';
 import { ThemeMenu } from './components/ThemeMenu';
+import { TimerAlert } from './components/TimerAlert';
 import { TipProvider } from './components/Tip';
 import { go, route } from './lib/nav';
 import { Ideas } from './pages/Ideas';
@@ -39,7 +40,7 @@ export function App() {
         </header>
         <Page key={view + id} />
         {view === 'intro' && <footer className="foot"><Credits /></footer>}
-        <Ask /><HandGlow /><Sparks />
+        <Ask /><HandGlow /><Sparks /><TimerAlert />
       </TipProvider>
     </MotionConfig>
   );

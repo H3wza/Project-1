@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { DoneDialog } from '../components/DoneDialog';
 import { Facts } from '../components/IdeaCard';
-import { BookmarkIcon, CheckIcon, CopyIcon, IconButton, Marks, PrevIcon, Tick } from '../components/icons';
+import { Making } from '../components/Making';
+import { BookmarkIcon, CheckIcon, HammerIcon, CopyIcon, IconButton, Marks, PrevIcon, Tick } from '../components/icons';
 import { Leaves } from '../components/Leaves';
 import { Picture } from '../components/Picture';
 import { capsuled } from '../lib/capsules';
@@ -17,7 +18,7 @@ type Part = 'about' | 'need' | 'steps' | 'stuck';
 
 export function Plan() {
   const { id, from } = route.use(), { ideas, live, drawing } = session.use(), kept = shelf.use().items.find(p => p.id === id);
-  const [asking, setAsking] = useState(false), [undoing, setUndoing] = useState(false), [copied, setCopied] = useState('Copy the steps'), { w, h } = useSize(), low = h < 480, wide = w >= 900 || (low && w >= 640), [picked, setPicked] = useState<Part>(() => (kept?.ticks.length ? 'steps' : 'about'));
+  const [asking, setAsking] = useState(false), [making, setMaking] = useState(false), [undoing, setUndoing] = useState(false), [copied, setCopied] = useState('Copy the steps'), { w, h } = useSize(), low = h < 480, wide = w >= 900 || (low && w >= 640), [picked, setPicked] = useState<Part>(() => (kept?.ticks.length ? 'steps' : 'about'));
   const idea = kept ?? ideas.find(i => i.id === id) ?? capsuled(id);
   if (!idea) return (
     <main className="page"><div className="sheet"><h1 tabIndex={-1}>This project is not here</h1><p className="lead">It may have been removed, or saved in another browser.</p><button type="button" className="main" onClick={() => go('start')}>Get new ideas</button></div></main>
@@ -75,11 +76,12 @@ export function Plan() {
           {made && undoing && <p role="status">This takes back {made.points} points{made.photo ? ' and removes your photo' : ''}.</p>}
           <div className="more">
             {made ? undoing ? <><button type="button" className="second" onClick={undo}>Yes, take them back</button><button type="button" className="second" onClick={() => setUndoing(false)}>Keep it</button></> : <><button type="button" className="second" onClick={() => setAsking(true)}>{brief('Edit my answers', 'Edit')}</button><button type="button" className="second" onClick={() => setUndoing(true)}>{brief('I haven’t finished this', 'Not finished')}</button></>
-              : <><IconButton icon={<CheckIcon />} className="main" onClick={() => setAsking(true)}>{low ? 'Done' : 'Mark as done'}</IconButton><IconButton icon={<BookmarkIcon on={!!kept} />} className="second" aria-pressed={!!kept} aria-label={kept ? 'Saved' : 'Save for later'} onClick={() => (kept ? shelf.remove(id) : shelf.save(idea))}>{kept ? 'Saved' : brief('Save for later', 'Save')}</IconButton></>}
+              : <>{ticks.length < idea.steps.length && <IconButton icon={<HammerIcon />} className="main" onClick={() => setMaking(true)}>{ticks.length ? brief('Keep making', 'Continue') : brief('Start making', 'Start')}</IconButton>}<IconButton icon={<CheckIcon />} className={ticks.length < idea.steps.length ? 'second' : 'main'} aria-label="Mark as done" onClick={() => setAsking(true)}>{brief('Mark as done', 'Done')}</IconButton><IconButton icon={<BookmarkIcon on={!!kept} />} className="second" aria-pressed={!!kept} aria-label={kept ? 'Saved' : 'Save for later'} onClick={() => (kept ? shelf.remove(id) : shelf.save(idea))}>{kept ? 'Saved' : brief('Save for later', 'Save')}</IconButton></>}
             {!undoing && <IconButton icon={<CopyIcon done={copied === 'Copied'} />} className="second" aria-label={copied} onClick={() => void copy()}>{brief(copied, copied === 'Copy the steps' ? 'Copy' : copied === 'Copied' ? copied : 'Blocked')}</IconButton>}
           </div>
         </div>
       </div>
+      {making && <Making idea={idea} ticks={ticks} onTick={next => shelf.save(idea, { ticks: next })} onClose={done => { setMaking(false); if (done) setAsking(true); else if (ticks.length) setPicked('steps'); }} />}
       {asking && <DoneDialog idea={idea} onClose={first => { setAsking(false); if (first) go('mine'); }} />}
     </main>
   );

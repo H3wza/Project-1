@@ -8,7 +8,7 @@ import type { AiError, Line } from '../shared/types.js';
 
 const MODEL = process.env.CLAUDE_MODEL || 'claude-opus-5-6';
 const HOUR = 3_600_000;
-const LIMITS = { ideas: 12, picture: 45 }; // for each visitor, each hour
+const LIMITS = { ideas: 12, picture: 45, help: 30 }; // for each visitor, each hour
 
 // A light brake on heavy use. Each server copy counts on its own, so also set a monthly spend limit in the Claude Console.
 const visits = new Map<string, number[]>();
