@@ -27,7 +27,7 @@ export function Start() {
   useEffect(() => { if (moved.current) box.current?.focus({ preventScroll: true }); }, [n]);
   return (
     <main className="page split start">
-      <Orb id={'area-' + q.want} className="hero" turns inside={{ thing: q.want }} name={area.name} />
+      <Orb id="hero" className="hero" turns inside={{ thing: q.want }} name={area.name} />
       <section className="glass sheet">
         <button type="button" className="back" onClick={() => go('home')}><PrevIcon />Home</button>
         <h1 tabIndex={-1}>{area.name}</h1>

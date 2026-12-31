@@ -8,13 +8,15 @@ export const FULL = /* glsl */ `varying vec2 u; void main(){u=uv;gl_Position=vec
 
 /** Slow, wide light on a studio wall. */
 export const BACK = /* glsl */ `
-uniform vec3 ground,glow,warm; uniform float t,aspect,dark; varying vec2 u; ${NOISE}
+uniform vec3 ground,glow,warm,act; uniform float t,aspect,dark; varying vec2 u; ${NOISE}
 void main(){
   vec2 p=(u-.5)*vec2(aspect,1.);
   vec2 w=p+.22*vec2(noise(vec3(p*1.3,t*.05)),noise(vec3(p*1.3+7.,t*.05)));
   float a=smoothstep(1.05,0.,length((w-vec2(-.34*aspect,.36))*vec2(.8,1.))), b=smoothstep(.95,0.,length((w-vec2(.36*aspect,-.3))*vec2(.75,1.)));
   float fold=noise(vec3(w*vec2(1.1,2.1)+3.,t*.04)); fold=smoothstep(-.1,.55,fold);
   vec3 c=mix(ground,warm,b*.85); c=mix(c,glow,a*.9); c=mix(c,mix(glow,warm,.35),fold*.38);
+  float silk=noise(vec3(w*vec2(.7,1.5)+11.,t*.03)+.6*noise(vec3(w*1.1,t*.05))); silk=smoothstep(.02,.34,silk)*smoothstep(.62,.3,silk);
+  c=mix(c,mix(act,warm,.35),silk*mix(.13,.3,dark)*smoothstep(-.55,.35,w.x/aspect));
   c*=1.-.1*(1.+dark)*dot(p,p)/(aspect*.6);
   gl_FragColor=vec4(c,1.);
 }`;
@@ -51,6 +53,23 @@ void main(){
   col+=vec3(1.)*(win*mix(.8,.5,dark)+strip*mix(.4,.22,dark))*(1.-.55*c*clear);
   col=mix(col,col*mix(vec3(1.),act*1.6+.25,.5)+act*.05,smoothstep(.25,1.,f)*(1.-dark)*.55); col+=act*pow(f,2.)*.16*dark; col+=mix(glow,act,.35)*pow(max(dot(N,normalize(vec3(.35,-.8,.35))),0.),6.)*mix(.1,.3,dark);
   gl_FragColor=vec4(col,fade*smoothstep(0.,sqrt(3.4/max(r,4.)),c)); // a soft edge, about one and a half pixels wide
+}`;
+
+/** The long glass ribbon that flows through the window. `u` runs along it and `v` round it. */
+export const RIBBON_V = /* glsl */ `
+uniform float t,phase; uniform vec3 lie; uniform vec2 size; varying vec3 n,v; varying vec4 clip; varying vec2 k;
+vec3 mid(float a){float f=phase+a*4.6; return vec3((a-.5)*1.9*size.x*max(1.,.9*size.y/size.x),size.y*(lie.x+lie.y*sin(f+.32*sin(t*.16))-(a-.5)*lie.z+.05*sin(f*2.3-.6*sin(t*.13))),-330.+150.*sin(f*1.4+t*.13));}
+vec3 put(vec2 q){float a=q.x,e=.004; vec3 c=mid(a),d=normalize(mid(a+e)-c),s=normalize(cross(d,vec3(0.,0.,1.))),b=cross(s,d); float tw=a*5.2+.5*sin(t*.12)+phase*1.3,r=q.y*6.28318; float w=min(size.y*.23,size.x*.42)*(.72+.34*sin(a*7.+phase+t*.1)); vec2 o=vec2(cos(r)*w,sin(r)*w*.3); return c+s*(o.x*cos(tw)-o.y*sin(tw))+b*(o.x*sin(tw)+o.y*cos(tw));}
+void main(){vec3 p=put(uv),x=put(uv+vec2(.003,0.))-p,y=put(uv+vec2(0.,.006))-p; vec3 q=normalize(cross(x,y)); vec4 m=modelViewMatrix*vec4(p,1.); n=normalMatrix*q; v=-m.xyz; k=uv; clip=projectionMatrix*m; gl_Position=clip;}`;
+export const RIBBON_F = /* glsl */ `
+uniform sampler2D from; uniform vec3 glow,warm,act; uniform float dark; uniform vec2 size; varying vec3 n,v; varying vec4 clip; varying vec2 k;
+void main(){
+  vec3 V=normalize(v),N=normalize(n); if(dot(N,V)<0.)N=-N; float c=clamp(dot(N,V),0.,1.),f=1.-c; vec2 uv=clip.xy/clip.w*.5+.5, off=-N.xy*(9.+20.*f*f)/size;
+  vec3 back=vec3(texture2D(from,uv+off*.94).r,texture2D(from,uv+off).g,texture2D(from,uv+off*1.06).b), R=reflect(-V,N);
+  float sky=smoothstep(-.7,1.,R.y), strip=smoothstep(.16,.0,abs(R.y-.52))*smoothstep(-.9,.2,R.z), thin=smoothstep(.05,.0,abs(R.y+.34));
+  vec3 body=mix(mix(warm,act,mix(.1,.5,dark)),glow,sky);
+  vec3 col=mix(back,body,mix(.24,.34,dark)+.5*pow(f,1.6)); col+=mix(vec3(1.),glow+act*.5,.35*dark)*(strip*mix(.34,.42,dark)+thin*mix(.16,.2,dark)); col+=(.5+.5*cos(6.283*(vec3(0.,.33,.67)+f*1.1+k.x*2.)))*f*f*mix(.07,.12,dark);
+  col*=1.-mix(.16,.1,dark)*smoothstep(.2,-.9,N.y); gl_FragColor=vec4(col,1.);
 }`;
 
 export const PANELS = 16, DROPS = 18;

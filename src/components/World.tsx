@@ -4,6 +4,7 @@ import { areaOf, HALL, PLAIN, wantOf, type Tint } from '../areas';
 import { BoltIcon, BrushIcon, GiftIcon, HammerIcon, SparkleIcon } from './icons';
 import { burst, orbs, stage, type Inside, type Orb as Bubble } from '../lib/orbs';
 import { calm, route } from '../lib/nav';
+import { picked } from '../lib/picked';
 import { ideaOf, session } from '../lib/session';
 import { shelf } from '../lib/shelf';
 import { look } from '../lib/theme';
@@ -15,10 +16,10 @@ const night = matchMedia('(prefers-color-scheme:dark)');
 let real: Real | null = null;
 
 function useTint(): Tint {
-  const { view, id, from } = route.use(), { answers } = session.use(); shelf.use();
+  const { view, id, from } = route.use(), { answers } = session.use(), kind = picked.use(); shelf.use();
   if (view === 'mine') return HALL; if (view === 'start' || view === 'ideas') return areaOf(answers.want).tint;
   if (view === 'plan') { const i = ideaOf(id); return from === 'mine' ? HALL : i ? areaOf(wantOf(i)).tint : PLAIN; }
-  return PLAIN;
+  return view === 'saved' ? PLAIN : areaOf(kind).tint;
 }
 
 export function World() {

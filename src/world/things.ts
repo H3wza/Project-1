@@ -1,6 +1,7 @@
 // The object for each of the five kinds, made of simple rounded shapes, and an idea as a solid model. Everything fits in a ball of size 1.
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { MeshSurfaceSampler } from 'three/examples/jsm/math/MeshSurfaceSampler.js';
 import { BLANK } from '../lib/art';
 import type { Want } from '../../shared/types';
 import { solid } from './solid';
@@ -14,7 +15,9 @@ const lathe = (pts: [number, number][], n = 64) => new T.LatheGeometry(new T.Spl
 const MAKE: Record<Want, () => T.Group> = {
   elec() {
     const g = new T.Group(), metal = steel();
-    put(g, lathe([[0.001, 0.86], [0.24, 0.82], [0.48, 0.62], [0.56, 0.34], [0.47, 0.06], [0.29, -0.18], [0.23, -0.34], [0.22, -0.4]]), mat('#fff3d6', 0.28, { emissive: '#ffc86b', emissiveIntensity: 0.62 }));
+    const clear = put(g, lathe([[0.001, 0.86], [0.24, 0.82], [0.48, 0.62], [0.56, 0.34], [0.47, 0.06], [0.29, -0.18], [0.23, -0.34], [0.22, -0.4]]), mat('#ffffff', 0.04, { transparent: true, opacity: 0.12, clearcoat: 1, clearcoatRoughness: 0.02, depthWrite: false, envMapIntensity: 2.2 })); clear.castShadow = false; clear.renderOrder = 2;
+    const wire = new T.CatmullRomCurve3(Array.from({ length: 90 }, (_, i) => { const k = i / 89, a = k * Math.PI * 14; return new T.Vector3((k - 0.5) * 0.52, 0.36 + Math.sin(k * Math.PI) * 0.14 + Math.cos(a) * 0.045, Math.sin(a) * 0.045); })); put(g, new T.TubeGeometry(wire, 420, 0.014, 8), mat('#ffd9a0', 0.4, { emissive: '#ff9a2e', emissiveIntensity: 3.4 })).castShadow = false;
+    for (const s of [-1, 1]) put(g, new T.TubeGeometry(new T.CatmullRomCurve3([[s * 0.05, -0.42, 0], [s * 0.07, -0.05, 0], [s * 0.19, 0.16, 0], [s * 0.26, 0.36, 0]].map(p => new T.Vector3(...p as [number, number, number]))), 40, 0.013, 8), metal); put(g, lathe([[0.001, 0.02], [0.05, 0], [0.06, -0.2], [0.14, -0.42]]), mat('#eef4fa', 0.08, { transparent: true, opacity: 0.4, depthWrite: false })).castShadow = false;
     for (let i = 0; i < 4; i++) put(g, new T.TorusGeometry(0.215, 0.05, 16, 48), metal, [0, -0.45 - i * 0.085, 0], [Math.PI / 2 + 0.06, 0, 0]);
     put(g, new T.CylinderGeometry(0.21, 0.2, 0.34, 40), metal, [0, -0.57, 0]); put(g, lathe([[0.2, -0.74], [0.13, -0.82], [0.001, -0.86]]), mat('#22272d', 0.5));
     return g;
@@ -26,10 +29,12 @@ const MAKE: Record<Want, () => T.Group> = {
     put(g, new T.TorusGeometry(0.47, 0.035, 14, 64), steel(), [0, -0.27, 0], [Math.PI / 2, 0, 0]);
     return g;
   },
+  /** Loose parts: a flower of bent rods round a warm light, each with a glowing tip. */
   any() {
-    const g = new T.Group(); put(g, new RoundedBoxGeometry(0.68, 0.68, 0.68, 6, 0.1), mat('#f3b61f'), [-0.3, -0.36, 0.05], [0, 0.45, 0]);
-    put(g, new T.SphereGeometry(0.4, 48, 32), mat('#e4572e', 0.3), [0.44, -0.3, 0.12]); put(g, new T.ConeGeometry(0.36, 0.7, 64), mat('#2e86ab', 0.38), [-0.3, 0.34, 0.05]);
-    put(g, new T.TorusGeometry(0.25, 0.1, 24, 64), mat('#f4efe6', 0.34), [0.42, 0.3, 0.08], [0.2, -0.35, 0]); return g;
+    const g = new T.Group(), n = 190, rod = new T.TubeGeometry(new T.CatmullRomCurve3([[0, 0.12, 0], [0.02, 0.4, 0], [0.1, 0.66, 0.02], [0.27, 0.84, 0.06]].map(p => new T.Vector3(...p as [number, number, number]))), 22, 0.034, 10);
+    const rods = new T.InstancedMesh(rod, mat('#f1ece6', 0.34, { side: T.DoubleSide }), n), tips = new T.InstancedMesh(new T.SphereGeometry(0.05, 18, 14), mat('#ff9a3d', 0.3, { emissive: '#ff6a10', emissiveIntensity: 1.5 }), n), up = new T.Vector3(0, 1, 0), at = new T.Matrix4(), turn = new T.Quaternion(), roll = new T.Quaternion(), one = new T.Vector3(), tip = new T.Vector3(0.27, 0.84, 0.06);
+    for (let i = 0; i < n; i++) { const y = 1 - (2 * (i + 0.5)) / n, a = i * 2.39996, r = Math.sqrt(1 - y * y), long = 0.86 + ((i * 37) % 17) / 110; turn.setFromUnitVectors(up, one.set(Math.cos(a) * r, y, Math.sin(a) * r)).multiply(roll.setFromAxisAngle(up, -a + 0.9)); at.compose(new T.Vector3(), turn, one.setScalar(long)); rods.setMatrixAt(i, at); tips.setMatrixAt(i, at.multiply(new T.Matrix4().makeTranslation(tip))); }
+    rods.castShadow = rods.receiveShadow = true; g.add(rods, tips); put(g, new T.SphereGeometry(0.34, 48, 32), mat('#ff8a3a', 0.5, { emissive: '#ff5a08', emissiveIntensity: 1.1 })).castShadow = false; return g;
   },
   decor() {
     const g = new T.Group(), clay = mat('#e9dfd4', 0.55), stem = mat('#4f7d5b', 0.6);
@@ -75,4 +80,21 @@ export function photo(url: string, ready: () => void): Thing {
     const hold = new T.Group(); put(hold, back, rim, [0, 0, -0.05]); const m = new T.Mesh(face, new T.MeshStandardMaterial({ map, roughness: 0.6, emissive: '#fff', emissiveMap: map, emissiveIntensity: 0.35 })); m.position.z = 0.022; hold.add(m); root.add(hold); ready();
   });
   return { root, end() { over = true; drop(root); } };
+}
+
+/** A cloud of small beads. It can take the form of any object, and burst from one into the next. */
+export interface Pieces { root: T.Mesh; /** From the shape it has now to this one. With nothing before it, the beads come from all around. */ to(shape: T.Object3D): void; /** 0 is the old shape, 1 the new one, and between them they fly. */ at(k: number): void; end(): void }
+export function pieces(n: number): Pieces {
+  const beads = new T.InstancedMesh(new T.IcosahedronGeometry(1, 2), new T.MeshPhysicalMaterial({ roughness: 0.28, clearcoat: 0.6, clearcoatRoughness: 0.2 }), n); beads.frustumCulled = false; beads.castShadow = true;
+  const from = new Float32Array(n * 3), goal = new Float32Array(n * 3), was = new Float32Array(n * 3).fill(0.8), will = new Float32Array(n * 3), fly = new Float32Array(n * 3), size = new Float32Array(n), p = new T.Vector3(), c = new T.Color(), m = new T.Matrix4(), one = new T.Matrix4();
+  for (let i = 0; i < n; i++) { const y = 1 - (2 * (i + 0.5)) / n, a = i * 2.39996, r = Math.sqrt(1 - y * y), far = 0.35 + Math.random() * 0.85; fly.set([Math.cos(a) * r * far, y * far, Math.sin(a) * r * far], i * 3); goal.set([Math.cos(a) * r * 2.4, y * 2.4, Math.sin(a) * r * 2.4], i * 3); size[i] = 0.016 + Math.random() ** 3 * 0.05; } will.fill(0.8);
+  return { root: beads, to(shape) {
+    from.set(goal); was.set(will); shape.updateWorldMatrix(true, true); const back = new T.Matrix4().copy(shape.matrixWorld).invert(), parts: { s: MeshSurfaceSampler; o: T.Mesh; big: number }[] = []; let sum = 0;
+    shape.traverse(o => { const q = o as T.Mesh; if (!q.isMesh || !q.geometry) return; q.geometry.computeBoundingSphere(); const big = (q.geometry.boundingSphere!.radius * q.matrixWorld.getMaxScaleOnAxis() / shape.matrixWorld.getMaxScaleOnAxis()) ** 1.5 * ((q as T.InstancedMesh).isInstancedMesh ? 6 : 1); parts.push({ s: new MeshSurfaceSampler(q).build(), o: q, big }); sum += big; });
+    let k = 0, left = parts[0].big; for (let i = 0; i < n; i++) { while (k < parts.length - 1 && (i / n) * sum > left) left += parts[++k].big; const { s, o } = parts[k], many = o as T.InstancedMesh; s.sample(p); if (many.isInstancedMesh) { many.getMatrixAt(Math.floor(Math.random() * many.count), one); p.applyMatrix4(one); } p.applyMatrix4(m.multiplyMatrices(back, o.matrixWorld)).toArray(goal, i * 3); const x = o.material as T.MeshStandardMaterial; c.copy(x.color); if (x.emissiveIntensity > 1) c.lerp(x.emissive, 0.5); c.toArray(will, i * 3); }
+  }, at(k) {
+    const e = k * k * (3 - 2 * k), out = Math.sin(Math.PI * k), puff = Math.min(1, k / 0.12) * Math.min(1, (1 - k) / 0.14); beads.visible = puff > 0.01; if (!beads.visible) return;
+    for (let i = 0; i < n; i++) { const j = i * 3, a = out * (0.9 + (i % 7) * 0.12), x = from[j] + (goal[j] - from[j]) * e + fly[j] * out, y = from[j + 1] + (goal[j + 1] - from[j + 1]) * e + fly[j + 1] * out, z = from[j + 2] + (goal[j + 2] - from[j + 2]) * e + fly[j + 2] * out, s = size[i] * puff; m.makeScale(s, s, s).setPosition(x * Math.cos(a) + z * Math.sin(a), y, z * Math.cos(a) - x * Math.sin(a)); beads.setMatrixAt(i, m); beads.setColorAt(i, c.setRGB(was[j] + (will[j] - was[j]) * e, was[j + 1] + (will[j + 1] - was[j + 1]) * e, was[j + 2] + (will[j + 2] - was[j + 2]) * e)); }
+    beads.instanceMatrix.needsUpdate = true; beads.instanceColor!.needsUpdate = true;
+  }, end() { beads.geometry.dispose(); (beads.material as T.Material).dispose(); beads.dispose(); } };
 }

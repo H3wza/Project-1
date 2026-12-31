@@ -1,6 +1,7 @@
 import { MotionConfig } from 'motion/react';
 import { useEffect } from 'react';
 import { NAME } from '../shared/brand';
+import { Frame } from './components/Frame';
 import { Notices } from './components/Notices';
 import { SoundToggle } from './components/SoundToggle';
 import { Tabs } from './components/Tabs';
@@ -26,10 +27,11 @@ export function App() {
     <MotionConfig reducedMotion="user">
       <TipProvider>
         <World />
+        <Frame />
         <header className="top">
           <button type="button" className="brand" onClick={() => go('')} aria-label={`${NAME}, back to the intro`}><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="18" r="10" /><circle cx="24" cy="8" r="4.500" /></svg><span>{NAME}</span></button>
           {view !== 'intro' && <Tabs />}
-          <div className="corner"><SoundToggle /><ThemeMenu /></div>
+          <div className="corner" data-notch="tr"><SoundToggle /><ThemeMenu /></div>
         </header>
         <Page key={view + id} />
         <Notices />

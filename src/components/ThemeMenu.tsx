@@ -11,7 +11,7 @@ const NAMES: [Look, string][] = [['light', 'Light'], ['dark', 'Dark'], ['system'
 export function ThemeMenu() {
   const now = look.use(), next = NAMES[(NAMES.findIndex(n => n[0] === now) + 1) % 3][0], pic = (l: Look) => <svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[l]}</svg>;
   return <>
-    <div className="theme glass" role="group" aria-label="Light or dark">{NAMES.map(([l, name]) => <button key={l} type="button" aria-pressed={l === now} aria-label={name} title={name} onClick={() => setLook(l)}>{l === now && <motion.i layoutId="theme" className="blob" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}{pic(l)}</button>)}</div>
-    <button type="button" className="theme-one glass" aria-label={`${NAMES.find(n => n[0] === now)![1]}. Press to change`} onClick={() => setLook(next)}>{pic(now)}</button>
+    <div className="theme" role="group" aria-label="Light or dark">{NAMES.map(([l, name]) => <button key={l} type="button" aria-pressed={l === now} aria-label={name} title={name} onClick={() => setLook(l)}>{l === now && <motion.i layoutId="theme" className="blob" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}{pic(l)}</button>)}</div>
+    <button type="button" className="theme-one" aria-label={`${NAMES.find(n => n[0] === now)![1]}. Press to change`} onClick={() => setLook(next)}>{pic(now)}</button>
   </>;
 }
