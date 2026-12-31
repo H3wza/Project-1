@@ -5,13 +5,11 @@ import { KINDS } from '../shared/words';
 import type { Answers } from '../shared/types';
 import { pickExamples } from '../src/lib/examples';
 import { cleanIdea, objectsIn } from '../src/lib/parse';
-import { hardest, onShow, ROOM, started, WALK } from '../src/lib/museum';
 import { pointsFor, rankOf, RANKS } from '../src/lib/points';
 import { safetyOf } from '../src/lib/safety';
-import { electronic, robotLine } from '../src/lib/robot';
 import { nextOf } from '../src/lib/capsules';
 import { left, waitIn } from '../src/lib/waits';
-import { denOf, partsIn, roomFor, ROOMS } from '../src/rooms';
+import { AREAS, areaOf, HALL, PLAIN, told, wantOf } from '../src/areas';
 import examples from '../src/lib/examples.json';
 
 const q: Answers = { want: 'any', time: 2, stuff: '', about: '' };
@@ -83,15 +81,6 @@ describe('the server', () => {
   });
 });
 
-it('the season follows the date', async () => {
-  const { seasonOf } = await import('../src/lib/season');
-  const at = (m: number, d = 15) => seasonOf(new Date(2026, m - 1, d));
-  expect([12, 1, 2].map(m => at(m))).toEqual(['winter', 'winter', 'winter']);
-  expect([3, 4, 5].map(m => at(m))).toEqual(['spring', 'spring', 'spring']);
-  expect([6, 7, 8].map(m => at(m))).toEqual(['summer', 'summer', 'summer']);
-  expect([9, 10, 11].map(m => at(m))).toEqual(['autumn', 'autumn', 'autumn']);
-  expect([at(11, 30), at(12, 1), at(2, 28), at(3, 1)]).toEqual(['autumn', 'winter', 'winter', 'spring']);
-});
 
 describe('safety', () => {
   const base = { gather: [], buy: ['1 LED'], steps: [{ when: 'Hour 1', do: 'Glue.' }], safety: 'Mind the glue.' };
@@ -106,53 +95,20 @@ describe('safety', () => {
   });
 });
 
-describe('the museum', () => {
-  const made = (id: number, hard = 1, points = 20) => ({ id: String(id), ticks: [], made: { at: id, hard, points } }) as never;
-  it('shows the newest projects and keeps each one in its place', () => {
-    const all = Array.from({ length: 12 }, (_, i) => made(12 - i)); // newest first
-    expect(onShow(all).map(p => p.id)).toEqual(['4', '5', '6', '7', '8', '9', '10', '11', '12']);
-    expect(onShow(all.slice(-2)).map(p => p.id)).toEqual(['1', '2']);
-    expect(WALK.filter(x => x !== 'work').sort()).toEqual(Array.from({ length: ROOM }, (_, i) => i));
-  });
-  it('gives the gold stand to the hardest, once there are two', () => {
-    expect(hardest([made(1, 3)])).toBe('');
-    expect(hardest([made(3, 2, 75), made(2, 3, 40), made(1, 3, 240)])).toBe('1');
-  });
-  it('puts only started projects on the workbench', () => { expect(started([{ id: 'a', ticks: [] }, { id: 'b', ticks: [0] }] as never).map(p => p.id)).toEqual(['b']); });
-});
-
-describe('The Spark Shop', () => {
-  const thing = { title: 'Shelf', pitch: 'It holds jars.', gather: ['1 plank'], buy: [] as string[], tools: ['Saw'] };
-  it('knows which finished projects are electronics', () => {
-    for (const e of examples as unknown as (typeof thing & { id: string; want: string })[]) if (e.want === 'elec') expect(electronic(e), e.id).toBe(true);
-    expect(electronic(thing)).toBe(false);
-    expect(electronic({ ...thing, pitch: 'A path that led you home.' })).toBe(false);
-    expect(electronic({ ...thing, buy: ['2 LEDs'] })).toBe(true);
-    expect(partsIn('spark', Array(9).fill({ ...thing, buy: ['1 small motor'] }))).toBe(5);
-    expect(robotLine(5)).toContain('awake');
-  });
-  it('never suggests soldering to someone who has not done it', () => {
-    const elec = { ...q, want: 'elec' } as Answers;
-    for (let i = 0; i < 20; i++) expect(pickExamples({ ...elec, solder: 1 }, [], '').some(x => x.tools.some(t => /solder/i.test(t)))).toBe(false);
-    const ask = (solder?: number) => promptFor(checkTask({ task: 'ideas', answers: { ...elec, solder } })!);
-    expect(ask()).toContain('NEVER used a soldering iron'); expect(ask(9)).toContain('NEVER'); expect(ask(3)).not.toContain('NEVER used'); expect(ask(3)).toContain('eye protection');
-    expect(promptFor(checkTask({ task: 'ideas', answers: { ...q, solder: 1 } })!)).not.toContain('NEVER used');
-  });
-});
-
-describe('the rooms', () => {
-  const thing = { title: 'Shelf', pitch: 'It holds jars.', why: '', gather: ['1 plank'], buy: [], tools: ['Saw'], kind: 'storage' } as never;
-  it('send every kind of idea to its own room', () => expect(['any', 'elec', 'useful', 'decor', 'gift'].map(w => denOf(w as never))).toEqual(['lodge', 'spark', 'wood', 'art', 'ribbon'].map(id => (id === 'lodge' || ROOMS[id as 'spark'].open ? id : 'lodge'))));
-  it('know their own kind of idea', () => expect(['elec', 'useful', 'decor', 'gift'].map(w => roomFor(w as never))).toEqual(['spark', 'wood', 'art', 'ribbon']));
-  it('count what you asked for, and go by its type when you did not say', () => {
-    const p = (more: object) => ({ ...(thing as object), ...more }) as never;
-    expect(partsIn('wood', [thing])).toBe(1); expect(partsIn('art', [thing])).toBe(0); expect(partsIn('art', [p({ want: 'decor' })])).toBe(1); expect(partsIn('wood', [p({ want: 'decor' })])).toBe(0);
-    expect(partsIn('ribbon', [p({ want: 'gift' }), p({ want: 'any' })])).toBe(1); expect(partsIn('ribbon', [p({ title: 'Small gift box' })])).toBe(1);
-  });
-  it('pass on only their own answer, and are careful without one', () => {
-    const ask = (a: object) => promptFor(checkTask({ task: 'ideas', answers: { ...q, ...a } })!);
-    expect(ask({ want: 'useful', tools: 1 })).toContain('ONLY everyday things'); expect(ask({ want: 'useful' })).not.toContain('ONLY everyday things'); expect(ask({ want: 'useful', tools: 3 })).toContain('power tools'); expect(ask({ want: 'gift', who: 4 })).toContain('for a CHILD'); expect(ask({ want: 'gift', solder: 1 })).not.toContain('NEVER used'); expect(ask({ want: 'decor', colour: 2 })).toContain('cool colours'); expect(ask({ want: 'decor', colour: 'x' })).not.toContain('They like');
+describe('the five kinds', () => {
+  it('each have a place, and an odd one becomes anything', () => { expect(AREAS.map(a => areaOf(a.want))).toEqual(AREAS); expect(areaOf(undefined).want).toBe('any'); });
+  it('send only their own answer, and are careful without one', () => {
+    expect(told({ ...q, want: 'useful', tools: 3, solder: 2 })).toEqual({ ...q, want: 'useful', tools: 3 }); expect(told({ ...q, want: 'elec' })).toEqual({ ...q, want: 'elec', solder: 1 }); expect(told({ ...q, who: 4 })).toEqual(q);
+    expect(promptFor(checkTask({ task: 'ideas', answers: told({ ...q, want: 'gift', who: 4 }) })!)).toContain('for a CHILD');
     for (let i = 0; i < 10; i++) expect(pickExamples({ ...q, want: 'useful', tools: 1 }, [], '').some(x => x.tools.some(t => /drill|hand tools/i.test(t)))).toBe(false);
+  });
+  it('take in ideas that were saved before they knew their kind', () => {
+    const old = (p: object) => wantOf({ title: 'Thing', gather: [], buy: [], ...p } as never);
+    expect([old({ kind: 'decor' }), old({ kind: 'storage' }), old({ buy: ['1 LED'] }), old({ title: 'Small gift box' }), old({ kind: 'toy' }), old({ kind: 'decor', want: 'gift' })]).toEqual(['decor', 'useful', 'elec', 'gift', 'any', 'gift']);
+  });
+  it('have button colours that are easy to read', () => {
+    const lum = (h: string) => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }, ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+    for (const t of [PLAIN, HALL, ...AREAS.map(a => a.tint)]) for (const i of [0, 1] as const) { expect(ratio(t.act[i], t.on[i])).toBeGreaterThan(4.5); expect(ratio(t.act[i], t.ground[i])).toBeGreaterThan(4.5); }
   });
 });
 

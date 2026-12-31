@@ -3,9 +3,9 @@ import { COLOURS, SOLDER, TIMES, TOOLS, WANTS, WHO } from '../../shared/words';
 import type { AiError, Answers, Idea, Nudge } from '../../shared/types';
 import { AskError, findClaude, inClaude } from './ai';
 import { cleanArt } from './art';
+import { drawnOut } from './capsules';
 import { cleanIdea, objectsIn } from './parse';
-import { den } from './places';
-import { denOf, told } from '../rooms';
+import { told } from '../areas';
 import { shelf } from './shelf';
 import { play } from './sound';
 import { createStore, disk } from './store';
@@ -35,12 +35,11 @@ export const session = createStore<Session>({
   answers: savedAnswers(), ideas: disk.get<Idea[]>('ideas', []), live: null,
   waiting: 0, since: 0, from: 0, writing: false, note: '', canRetry: false, drawing: [],
 });
-den.set(denOf(session.get().answers.want));
 const { get, patch } = { get: session.get, patch: session.patch.bind(session) };
 
 export function setAnswers(part: Partial<Answers>) {
   const answers = { ...get().answers, ...part };
-  patch({ answers }); disk.set('answers', answers); den.set(denOf(answers.want));
+  patch({ answers }); disk.set('answers', answers);
 }
 function setIdeas(ideas: Idea[]) { patch({ ideas }); disk.set('ideas', ideas.slice(-12)); }
 
@@ -129,7 +128,7 @@ export async function find(nudge: Nudge, fresh = false) {
   setIdeas(ideas);
 }
 
-/** Draws one picture. If it fails, the idea keeps its plain parcel and the plan page offers another try. */
+/** Draws one picture. If it fails, the idea keeps its plain box and the plan page offers another try. */
 export async function draw(idea: Idea) {
   if (get().drawing.includes(idea.id)) return;
   patch({ drawing: [...get().drawing, idea.id] });
@@ -147,10 +146,13 @@ export async function draw(idea: Idea) {
     setIdeas(get().ideas.map(i => (i.id === idea.id ? { ...i, pic } : i)));
     const kept = shelf.get(idea.id);
     if (kept) shelf.save(kept, { pic });
-  } catch { /* the parcel stays */ } finally {
+  } catch { /* the plain box stays */ } finally {
     wait.done(); pen.signal.removeEventListener('abort', cancel);
     patch({ drawing: get().drawing.filter(id => id !== idea.id) });
   }
 }
+
+/** An idea by its id: saved, on the ideas page, or one that came as a surprise. */
+export const ideaOf = (id: string): Idea | undefined => shelf.get(id) ?? get().ideas.find(i => i.id === id) ?? drawnOut(id);
 
 void findClaude().then(ask => patch({ live: !!ask }));

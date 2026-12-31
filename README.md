@@ -1,6 +1,6 @@
 # What2Make
 
-An app for people who want to make something with their hands but need the idea. You answer a few short questions, and Claude suggests three real objects to build, each with a drawing, materials and steps. Finished projects earn points that grow the fire in your lodge.
+An app for people who want to make something with their hands but need the idea. You answer a few short questions, and Claude suggests three real objects to build, each with a drawing, materials and steps. Finished projects earn points and raise your level.
 
 To change the app's name everywhere on screen, edit the one line in `shared/brand.ts`.
 
@@ -29,32 +29,14 @@ The server limits each visitor to 12 sets of ideas and 45 drawings an hour. That
 
 ## Where things are
 
-| Folder | What it holds |
-|---|---|
-| `src/pages` | The screens: intro, street, start, ideas, plan, my projects |
-| `src/components` | The menu, theme switch, cards, museum frames and carousel, and other pieces |
-| `src/lib` | Points, saving, photos, the lodge drawing, talking to Claude |
-| `api` | The small server that holds the key |
-| `shared` | Words, prompts and checks used by both sides |
+`CLAUDE.md` has the map. `npm test` runs the checks, and `npm run build` makes the finished site in `dist`.
 
-`npm test` runs the checks, and `npm run build` makes the finished site in `dist`.
+## How the glass works
+
+The whole background is one 3D picture, made in three steps: soft light with the objects, then the bubbles that bend it, then the panels of the page, which bend and frost all of that. The page tells the 3D where its panels and bubbles are, many times a second, so real text can lie on real glass. Slow devices get fewer pixels, and devices without 3D get frosted panels from the browser instead.
+
+**Only the intro scrolls.** Every other page fills the window. `src/lib/size.ts` says how much fits, `Flip.tsx` is the two arrows with "2 of 5", and `Leaves.tsx` cuts text of any length into pages. If you add something, check it at 360 by 600 and 1366 by 625 pixels.
 
 ## Credits
 
-The app opens on `src/pages/Intro.tsx`, a short scroll through the clouds. Its button comes down onto the street, where each kind of idea has its own building. The building you pick decides what kind of ideas you get, so the form does not ask. The intro plays on the first visit only. After that the app always opens on the street, and pressing the What2Make name plays the intro again.
-
-The lodge, the museum and the street are real 3D, drawn with [three.js](https://threejs.org). In `src/three`, `engine.ts` runs the camera and moves from one place to the next, and builds a place only when it is needed. `furnish.ts` and `lodge.ts` make the lodge, `museum.ts` makes the museum, `sky.ts` makes the clouds of the intro, `street.ts` makes the street, `weather.ts` makes the sky and what falls from it, and `model.ts` turns each project drawing into a solid model. Pages fade with `src/lib/nav.ts` instead of the browser's page transitions, because those show live 3D as black. Phones and tablets get a lighter version: fewer pixels, smaller shadows and fewer pictures a second. When pictures come too slowly, the app draws fewer pixels, and goes back to sharp once the device keeps up. If that is not enough, it draws each place once, keeps that as a picture, and moves only the snow, rain or fire on top (see `keep` in `engine.ts`). `src/lib/sound.ts` and `noise.ts` make every sound in code, so there are no sound files. If a phone takes the graphics memory back, the drawn scene shows at once and the 3D is tried again a moment later. Devices without 3D get the drawings in `src/lib/scene.ts` and `town.ts`.
-
-**Only the intro scrolls.** Every page after it fills the window exactly, on computers and phones. A page asks `src/lib/size.ts` how much fits and shows the rest on a next page: `Flip.tsx` is the two arrows with "2 of 5", and `Leaves.tsx` cuts text of any length into pages. Swiping or turning the mouse wheel over them turns a page too. The form shows all questions in a big window and one at a time in a smaller one. Saved ideas, the level and the safe copy open inside My projects. If you add something to a page, check it at 360 by 600 and 1366 by 625 pixels.
-
-**The street.** `src/lib/season.ts` picks the season from today's date and decides when it rains. To see another one, add `?season=summer` (or `spring`, `autumn`, `winter`) and `&weather=rain` or `&weather=dry` to the address, before any `#`. Light mode is day and dark mode is night. The lodge and the museum can be entered so far. The other four buildings are plain placeholders: each is one call to `shop()` in `street.ts` and one line in `src/lib/places.ts`. Nearly everything on the street stands still, so `bake.ts` works out its light once, on the visitor's own device, and keeps it as one picture of how much sun, lamp light and sky reaches each spot. That makes each picture two to three times quicker to draw, and the same light picture works by day, by night and in the rain. A device that cannot do this keeps live light.
-
-**The Spark Shop.** Electronics ideas have a room of their own: `src/three/spark.ts` is the workshop, and `src/three/robots.ts` holds its two robots. The big one gets one part for every finished electronics project and wakes up after the fifth. `src/lib/robot.ts` decides what counts as electronics. The form asks one more question there, about soldering, so that beginners never get an idea that needs it. In `src/lib/places.ts`, `denOf` says which kind of idea belongs in which room.
-
-**Saved ideas.** On the street and in the museum, this button in the menu asks which room's saved ideas you want to see (`src/components/Ask.tsx`), and walks you there (`src/pages/Saved.tsx`). Inside a room it shows that room's saved ideas straight away. `roomOf` in `src/rooms/index.ts` says which room an idea belongs to. Get ideas in the museum asks the same way, but for new ideas. While you answer questions or read new ideas in a room, no button in the menu is chosen.
-
-**The museum.** My projects is the museum. It has its own square to the right of the street, out of sight. The Museum button at the side of the street, or the signpost, turns the whole view round to it, and another button turns it back (`aside` in `src/lib/places.ts`, `side` and `face` in `engine.ts`). My projects in the menu does the same turn and then walks in through the door, the same way as the lodge: the door opens, warm light fills the screen, and the room fades in. The room holds the nine newest projects, each with a frame on the wall (the photo, or the drawing as a model) and its model on a stand. Projects that have been started lie on the workbench, and the hardest one gets a gold stand. The strip under the room follows the walls in order, so it is the map, and it is also the way in for the keyboard and for screen readers. **Frames** and **Carousel** show every project, and are what devices without 3D start with. In the room you look around by dragging: `src/three/gaze.ts` moves the head, and `src/components/LookHint.tsx` is the small box in the corner that says how. The page is `src/pages/Mine.tsx`, and what is on show is decided in `src/lib/museum.ts`.
-
-The rolling words in the menu, gliding text cursor, tooltip, scroll fade, mouse light and the text lying back in space are adapted from the free version of [Skiper UI](https://skiper-ui.com), which asks for credit. The leaning cards, deep titles and click sparks are adapted from [React Bits](https://reactbits.dev), and the way drawings become solid follows [Canvas UI](https://canvasui.dev). Keep the line at the bottom of the site and the file `THIRD-PARTY.md`. The museum's frames and carousel are our own code after two Skiper UI ideas, Expand on hover and Inverted perspective carousel. The menu, rolling headline, icons, loading line and sideways text are our own. The headline font is Familjen Grotesk (free, Open Font License), found on [Fontshare](https://www.fontshare.com).
-
-The flat version from before the 3D room is commit `b99dba4`. The version with the lodge but no street is commit `ad5b8ea`.
+The gliding text cursor, tooltip and scroll fade are adapted from the free version of [Skiper UI](https://skiper-ui.com), which asks for credit, and the way drawings become solid follows [Canvas UI](https://canvasui.dev). Keep the credit line and the file `THIRD-PARTY.md`. The font is Instrument Sans (free, Open Font License).

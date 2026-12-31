@@ -1,35 +1,24 @@
-// The intro: scrolling takes you through the clouds, high above the town. No building is shown here, because the button at the end reveals the street.
-import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
-import { useEffect, useRef } from 'react';
-import { NAME } from '../../shared/brand';
-import { go } from '../lib/nav';
+// The intro: the only page that scrolls. One bubble follows you down while its contents change.
+import { useEffect, useRef, useState } from 'react';
+import type { Idea, Want } from '../../shared/types';
+import { AREAS } from '../areas';
+import { Credits } from '../components/Credits';
+import { NextIcon } from '../components/icons';
+import { Orb } from '../components/World';
+import { calm, go } from '../lib/nav';
 import { play } from '../lib/sound';
 
-const STEPS = ['Tell us what you have.', 'Pick one of 3 ideas.', 'Follow the steps.', 'Make it with your hands.'];
-const PROMISE = 'Every project you finish earns points and is kept for you.'.split(' ');
-
-function Word({ children, at, move }: { children: string; at: number; move: MotionValue<number> }) {
-  const x = useTransform(move, [at, at + 0.3], [260, 0]), opacity = useTransform(move, [at, at + 0.22], [0, 1]);
-  return <motion.span style={{ x, opacity }}>{children}&nbsp;</motion.span>;
-}
-
-const land = () => { play('dive'); go('street'); };
 export function Intro() {
-  const calm = useReducedMotion(), one = useRef<HTMLElement>(null), two = useRef<HTMLElement>(null);
-  const a = useScroll({ target: one, offset: ['start end', 'end start'] }).scrollYProgress, b = useScroll({ target: two, offset: ['start end', 'end end'] }).scrollYProgress;
-  const y = useTransform(a, [0.1, 0.9], ['62%', '-58%']), hint = useTransform(useScroll().scrollY, [0, 160], [1, 0]), skip = useTransform(b, [0.55, 0.75], [1, 0]), press = useTransform(skip, v => (v < 0.1 ? 'none' : 'auto'));
-  useEffect(() => { // a second visit starts from the beginning
-    history.scrollRestoration = 'manual'; return () => { history.scrollRestoration = 'auto'; };
-  }, []);
+  const [thing, setThing] = useState<Want>('elec'), [three, setThree] = useState<Idea[]>([]), build = useRef<HTMLElement>(null), [grown, setGrown] = useState(0), begin = () => { play('swell'); go('home'); };
+  useEffect(() => { history.scrollRestoration = 'manual'; void import('../lib/examples').then(({ ALL }) => setThree(['m-kaleido', 'm-marble', 'm-guitar', 'm-theatre'].map(id => ALL.find(i => i.id === id)!).filter(Boolean))); return () => { history.scrollRestoration = 'auto'; }; }, []);
+  useEffect(() => { if (calm.matches) return; const t = setInterval(() => { if (!document.hidden && scrollY < innerHeight * 0.7) setThing(w => AREAS[(AREAS.findIndex(a => a.want === w) + 1) % AREAS.length].want); }, 3200); return () => clearInterval(t); }, []);
+  useEffect(() => { const f = () => { const b = build.current?.getBoundingClientRect(); if (b) setGrown(Math.max(0, Math.min(1, Math.round(((innerHeight * 0.55 - b.top) / (b.height * 0.75)) * 24) / 24))); }; f(); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, []);
   return (
     <main className="intro">
-      <motion.button type="button" className="skip" style={{ opacity: skip, pointerEvents: press }} onClick={land}>Skip</motion.button>
-      <motion.p className="hint-down" style={{ opacity: hint }}>Scroll down<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6" /></svg></motion.p>
-      <div className="door"><h1 tabIndex={-1}>{NAME}</h1><p>Ideas you can make from what you already have.</p></div>
-      {/* Text lying back in space. Adapted from Skiper UI, skiper28 "3D perspective text" (free version, https://skiper-ui.com). */}
-      <section ref={one} className="walk floor-text" aria-label="How it works"><div><motion.ol style={calm ? undefined : { y, rotateX: 46 }}>{STEPS.map(s => <li key={s}>{s}</li>)}</motion.ol></div></section>
-      {/* Our own sideways reveal: each word slides in from the right as you scroll. */}
-      <section ref={two} className="walk side-text"><div><p aria-label={PROMISE.join(' ')}><span aria-hidden="true">{calm ? PROMISE.join(' ') : PROMISE.map((w, i) => <Word key={i} at={0.3 + i * 0.03} move={b}>{w}</Word>)}</span></p><button type="button" className="main" onClick={land}>Start making</button></div></section>
+      <section className="split first"><div className="words"><h1 tabIndex={-1}>Make something from what you already have.</h1><p>Say what is lying around and how long you have. You get three things you can build with your own hands.</p><button type="button" className="main big" onClick={begin}>Start<NextIcon /></button></div><Orb id="intro" className="hero" turns inside={{ thing }} name="A glass bubble with an object inside" /></section>
+      <section className="trio"><h2>Three ideas, made for your shelf of odds and ends.</h2><div>{three.slice(0, 3).map(i => <figure key={i.id}><Orb id={'idea-' + i.id} inside={{ idea: i }} /><figcaption><b>{i.title}</b><span>{i.pitch}</span></figcaption></figure>)}</div></section>
+      <section ref={build} className="tall"><div className="split"><div className="words"><h2>Then build it, one step at a time.</h2><p>The model comes together as you do. There is a timer, it can read aloud, and help is there when you get stuck.</p></div>{three[3] && <Orb id="build" className="hero" inside={{ idea: three[3], grown }} />}</div></section>
+      <section className="end"><h2>What will you make first?</h2><p>Everything you finish is kept for you, on this device.</p><button type="button" className="main big" onClick={begin}>Start<NextIcon /></button><footer className="fine"><Credits /></footer></section>
     </main>
   );
 }

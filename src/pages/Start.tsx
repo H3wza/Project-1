@@ -1,75 +1,42 @@
+// A few quick questions, one at a time, next to the bubble you picked.
+import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import type { Want } from '../../shared/types';
-import { COMMON, TIMES, WANTS } from '../../shared/words';
-import { HammerIcon, IconButton } from '../components/icons';
+import { COMMON, TIMES } from '../../shared/words';
+import { areaOf } from '../areas';
 import { Choice } from '../components/Choice';
-import { RollingText } from '../components/RollingText';
+import { NextIcon, PrevIcon } from '../components/icons';
 import { SmoothInput } from '../components/SmoothInput';
+import { Orb } from '../components/World';
 import { inClaude } from '../lib/ai';
 import { go } from '../lib/nav';
-import { answerOf, denOf, PARTS, partsIn, ROOMS } from '../rooms';
 import { find, session, setAnswers } from '../lib/session';
-import { madeOf, shelf } from '../lib/shelf';
-import { useSize } from '../lib/size';
-import { pick, place, poke, stage } from '../lib/stage';
-
-// Each one must finish the sentence "You could make". The last one stays on screen.
-const MAKES: Record<Want, string[]> = {
-  any: ['a jar lantern.', 'a phone stand.', 'a plant shelf.', 'a desk fan.', 'almost anything.'],
-  useful: ['a phone stand.', 'a hook rail.', 'a tool holder.', 'something useful.'],
-  decor: ['a jar lantern.', 'a paper garland.', 'a wall hanging.', 'a decoration.'],
-  elec: ['a night light.', 'a desk fan.', 'a drawer alarm.', 'something electronic.'],
-  gift: ['a light-up card.', 'a photo frame.', 'a small music box.', 'a great gift.'],
-};
 
 export function Start() {
-  const { answers: q, live, waiting, ideas } = session.use();
-  const id = denOf(q.want), shop = id === 'lodge' ? null : ROOMS[id], done = madeOf(shelf.use().items), built = id === 'lodge' ? 0 : partsIn(id, done), three = stage.use() === 'on', [over, setOver] = useState(false);
-  /** What in the room is under the mouse or finger, when nothing of the page is in front of it. */
-  const thing = (e: React.MouseEvent) => (shop && three && place.get() === id && !(e.target as Element).closest('.ask,.back') ? pick(e.clientX, e.clientY) : null);
+  const { answers: q, live, waiting, ideas } = session.use(), area = areaOf(q.want), ask = area.ask, [step, setStep] = useState(0), [way, setWay] = useState(1), box = useRef<HTMLDivElement>(null), moved = useRef(false);
   const parts = q.stuff.split(',').map(s => s.trim()).filter(Boolean);
   // Finds a material anywhere in the text, because people do not always type commas.
-  const spot = (t: string) => new RegExp(`(^|[^\\p{L}])${t}(?![\\p{L}])`, 'iu');
-  const has = (t: string) => spot(t).test(q.stuff);
-  const toggle = (t: string) => {
-    const stuff = has(t) ? q.stuff.replace(spot(t), '$1').split(',').map(s => s.trim().replace(/\s+/g, ' ')).filter(Boolean).join(', ') : [...parts, t].join(', ');
-    if (stuff.length <= 300) setAnswers({ stuff });
-  };
+  const spot = (t: string) => new RegExp(`(^|[^\\p{L}])${t}(?![\\p{L}])`, 'iu'), has = (t: string) => spot(t).test(q.stuff);
+  const toggle = (t: string) => { const stuff = has(t) ? q.stuff.replace(spot(t), '$1').split(',').map(s => s.trim().replace(/\s+/g, ' ')).filter(Boolean).join(', ') : [...parts, t].join(', '); if (stuff.length <= 300) setAnswers({ stuff }); };
   const questions = [
-    <div key="stuff">
-      <label htmlFor="stuff">What materials do you have?</label>
-      <SmoothInput id="stuff" maxLength={300} autoComplete="off" placeholder="Example: cardboard, glue, jars" value={q.stuff} onChange={e => setAnswers({ stuff: e.target.value })} />
-      <div className="add">{COMMON.map(t => <button key={t} type="button" aria-pressed={has(t)} onClick={() => toggle(t)}>{t}</button>)}</div>
-    </div>,
+    <div key="stuff"><label className="ask-title" htmlFor="stuff">What materials do you have?</label><SmoothInput id="stuff" maxLength={300} autoComplete="off" placeholder="Example: cardboard, glue, jars" value={q.stuff} onChange={e => setAnswers({ stuff: e.target.value })} /><div className="pick small">{COMMON.map(t => <button key={t} type="button" aria-pressed={has(t)} onClick={() => toggle(t)}>{t}</button>)}</div></div>,
     <Choice key="time" title="How much time do you have?" options={TIMES} value={q.time} onPick={time => setAnswers({ time })} />,
-    shop && id !== 'lodge' && <Choice key="room" title={shop.ask.title} options={shop.ask.options} value={answerOf(id, q)} onPick={k => setAnswers({ [shop.ask.key]: k })} />,
-    (live !== false || q.about) && <div key="about">
-      <label htmlFor="about">Anything else you want to add?</label>
-      <SmoothInput id="about" maxLength={300} autoComplete="off" placeholder="Example: it’s a gift for my sister" value={q.about} onChange={e => setAnswers({ about: e.target.value })} />
-    </div>,
-  ].filter(x => x !== false && x !== null && x !== '');
-  // A big window shows every question at once. Otherwise they come one by one, so that nothing has to scroll.
-  const { w, h } = useSize(), all = w >= 900 && h >= 920, last = questions.length - 1, [step, setStep] = useState(0), n = Math.min(step, last), end = all || n === last;
-  const asked = useRef<HTMLDivElement>(null), was = useRef(n);
-  useEffect(() => { if (was.current !== n) { was.current = n; asked.current?.focus({ preventScroll: true }); } }, [n]);
+    ask && <Choice key="own" title={ask.title} options={ask.options} value={q[ask.key] ?? ask.first} onPick={k => setAnswers({ [ask.key]: k })} />,
+    (live !== false || q.about) && <div key="about"><label className="ask-title" htmlFor="about">Anything else we should know?</label><SmoothInput id="about" maxLength={300} autoComplete="off" placeholder="Example: it’s for my sister" value={q.about} onChange={e => setAnswers({ about: e.target.value })} /></div>,
+  ].filter(x => !!x), last = questions.length - 1, n = Math.min(step, last), end = n === last;
+  const to = (i: number) => { moved.current = true; setWay(i > n ? 1 : -1); setStep(i); };
+  useEffect(() => { if (moved.current) box.current?.focus({ preventScroll: true }); }, [n]);
   return (
-    <main className="start" style={{ cursor: over ? 'pointer' : undefined }} onClick={e => poke(thing(e))} onPointerMove={shop ? e => { if (e.pointerType === 'mouse') setOver(!!thing(e)); } : undefined}>
-      <div className="hello"><button type="button" className="back" onClick={() => go('street')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5m6-6-6 6 6 6" /></svg>Back to the street</button><div className="ask">
-        <p className="making">Making: <b>{WANTS[q.want].toLowerCase()}</b><button type="button" className="link" aria-label="Change what you are making" onClick={() => go('street')}>Change</button></p>
-        <h1 tabIndex={-1}>You could make <RollingText words={MAKES[q.want]} /></h1>
-        {(all || n === 0) && <p className="lead">Answer {questions.length} quick questions and we’ll suggest things you can make by hand, with step-by-step instructions.</p>}
-        {shop && (all || n === 0) && <p className="built"><span aria-hidden="true">{Array.from({ length: PARTS }, (_, i) => <i key={i} className={i < built ? 'on' : ''} />)}</span>{shop.line(built)}</p>}
-        <form onSubmit={e => { e.preventDefault(); if (!end) { setStep(n + 1); return; } void find('', true); go('ideas'); }}>
-          {all ? questions : <div key={n} ref={asked} className="asked" tabIndex={-1} role="group" aria-label={`Question ${n + 1} of ${last + 1}`}>{questions[n]}</div>}
-          {end && live === false && inClaude() && <p className="fine">Sign in to Claude to get ideas made for you. Without it, you get ready-made examples.</p>}
-          <div className="ask-foot">
-            {!all && n > 0 && <button type="button" className="second" onClick={() => setStep(n - 1)}>Back</button>}
-            {end ? <IconButton key="go" icon={<HammerIcon />} type="submit" className="main" disabled={waiting > 0}>Get 3 ideas</IconButton> : <button key="next" type="submit" className="main">Next</button>}
-            {!all && <span className="beads" aria-hidden="true">{questions.map((_, i) => <i key={i} className={i === n ? 'on' : ''} />)}</span>}
-            {(ideas.length > 0 || waiting > 0) && (all || n === 0) && <button type="button" className="link" onClick={() => go('ideas')}>Back to your ideas</button>}
-          </div>
+    <main className="page split start">
+      <Orb id={'area-' + q.want} className="hero" turns inside={{ thing: q.want }} name={area.name} />
+      <section className="glass sheet">
+        <button type="button" className="back" onClick={() => go('home')}><PrevIcon />Home</button>
+        <h1 tabIndex={-1}>{area.name}</h1>
+        <div className="marks-row" role="img" aria-label={`Question ${n + 1} of ${last + 1}`}>{questions.map((_, i) => <i key={i} className={i < n ? 'on' : i === n ? 'now' : ''} />)}</div>
+        <form onSubmit={e => { e.preventDefault(); if (!end) { to(n + 1); return; } void find('', true); go('ideas'); }}>
+          <div className="asked"><AnimatePresence mode="popLayout" initial={false} custom={way}><motion.div key={n} ref={box} tabIndex={-1} custom={way} variants={{ in: (w: number) => ({ opacity: 0, x: w * 50 }), on: { opacity: 1, x: 0 }, out: (w: number) => ({ opacity: 0, x: w * -50 }) }} initial="in" animate="on" exit="out" transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}>{questions[n]}{end && live === false && inClaude() && <p className="fine">Sign in to Claude to get ideas made for you. Without it, you get ready-made examples.</p>}</motion.div></AnimatePresence></div>
+          <div className="acts">{n > 0 && <button type="button" className="second" onClick={() => to(n - 1)}>Back</button>}<button type="submit" className="main" disabled={end && waiting > 0}>{end ? 'Get 3 ideas' : 'Next'}<NextIcon /></button>{n === 0 && (ideas.length > 0 || waiting > 0) && <button type="button" className="second" onClick={() => go('ideas')}>Last ideas</button>}</div>
         </form>
-      </div>{shop && three && <p className="pokes">{shop.pokes.map(([thing, label]) => <button key={thing} type="button" onClick={() => poke(thing)}>{label}</button>)}</p>}</div>
+      </section>
     </main>
   );
 }

@@ -3,43 +3,33 @@
 Read this first, then open only the files you need. `README.md` explains the why; where the two differ, trust the code.
 If you move something listed here, update its line. Keep this file short, because every thread reads it.
 
+This branch is a playful copy of the real app, fully redesigned with liquid glass. The real app looks different: see the repository's default branch.
 Stack: React 19, TypeScript, Vite, three.js. No picture or sound files: everything is drawn or made in code.
 
-## Places
+## Map (paths inside `src/`)
 
-| Place | Page | 3D inside | Outside | Texts, colours, sounds |
-|---|---|---|---|---|
-| Intro (clouds) | `pages/Intro.tsx` | `three/sky.ts` | | |
-| Street | `pages/Street.tsx` | `three/street.ts`, `weather.ts`, `lib/season.ts`; fireworks and balloons `skyshow.ts`, cat, snowman and paper plane `antics.ts` | | `lib/places.ts` (buildings) |
-| Surprise Machine (on the street) | `components/Surprise.tsx` | `three/machine.ts`, `lib/capsules.ts` (which idea comes out) | | |
-| Lodge (any idea) | `pages/Start.tsx` | `three/lodge.ts` (light, fire), `furnish.ts` (objects) | `street.ts` | |
-| The Spark Shop, `spark` (electronics) | `Start.tsx` | `three/spark.ts`, `robots.ts` | `street.ts` | `rooms/spark.ts` |
-| The Workshop, `wood` (useful things) | `Start.tsx` | `three/workshop.ts`, `three/wood/` | `three/fronts/wood.ts`, `woodcogs.ts` | `rooms/wood.ts` |
-| The Art Studio, `art` (decorations) | `Start.tsx` | `three/studio.ts`, `cat.ts`, `landscape.ts`, `paint.ts` | `three/fronts/art.ts` | `rooms/art.ts` |
-| The Ribbon Room, `ribbon` (gifts) | `Start.tsx` | `three/ribbon.ts`, `teddy.ts`, `train.ts`, `bow.ts`, `papers.ts` | `three/fronts/ribbon.ts` | `rooms/ribbon.ts` |
-| Museum (My projects) | `pages/Mine.tsx` | `three/museum.ts`, `lib/museum.ts` (what is on show) | `street.ts` | |
+| Page | File |
+|---|---|
+| Intro, the only page that scrolls | `pages/Intro.tsx` |
+| Home: five bubbles, Surprise me | `pages/Home.tsx`, `lib/capsules.ts` (which surprise) |
+| Questions, then ideas | `pages/Start.tsx`, `pages/Ideas.tsx`, `components/IdeaCard.tsx` |
+| One idea, and making it step by step | `pages/Plan.tsx`, `components/Making.tsx`, `lib/making.ts`, `lib/waits.ts`; finishing: `DoneDialog.tsx`, `lib/points.ts` |
+| Saved ideas, My projects | `pages/Saved.tsx`, `pages/Mine.tsx`, `lib/shelf.ts`, `lib/photos.ts`, `lib/backup.ts` |
 
-Paths are inside `src/`. The Workshop and The Art Studio share `three/room.ts`. To add a room, read `src/rooms/README.md`.
-Devices without 3D get drawings: `lib/town.ts` (street), `lib/scene.ts` (lodge), `rooms/*-drawn.ts` (rooms).
-
-## Everything else
-
-- **Pages and moving between them:** `App.tsx`, `lib/nav.ts` (`go`, `route`; `spot` says which place a page is in).
-- **Main menu** (Town, Saved ideas, My projects): `components/Tabs.tsx`. The "which room?" question: `Ask.tsx`. Icons: `icons.tsx`.
-- **Light, Dark, Auto:** `components/ThemeMenu.tsx`, `lib/theme.ts`. Sound: `SoundToggle.tsx`, `lib/sound.ts`.
-- **Colours and door glow:** `rooms/colours.ts` holds street and menus (`PLAIN`), lodge and museum; the other rooms keep theirs in `rooms/<id>.ts`. `lib/colours.ts` puts them on the page. Each colour is a pair: light, dark.
-- **Camera:** `three/engine.ts` moves it and walks through doors. Each place's `SPOTS`, near the top of its 3D file, say where it stands. Dragging to look around: `three/gaze.ts`, only where a place sets `turns` (the museum). Pages talk to the 3D through `lib/stage.ts` and `components/Stage.tsx`.
-- **Speed:** `three/bake.ts` (light worked out once), `keep` and `pace` in `engine.ts`.
-- **Ideas:** `pages/Ideas.tsx`, `lib/session.ts` (answers, asking), `lib/ai.ts` (Claude or server), `shared/prompts.ts`, `api/claude.ts` (server), `lib/examples.json` (no AI).
-- **One idea and its steps:** `pages/Plan.tsx`; finishing it: `DoneDialog.tsx`, `lib/points.ts`.
-- **Start making** (one step at a time): `components/Making.tsx`, `lib/making.ts` (timer, reading aloud, help), `lib/waits.ts`; the model that builds itself: `grown` in `three/model.ts`. Messages on any page: `Notices.tsx`.
-- **Saved ideas and projects:** `lib/shelf.ts` (kept in the browser), `pages/Saved.tsx`, `lib/photos.ts`, `lib/backup.ts`. `roomOf` in `rooms/index.ts` picks an idea's room.
+- **The five kinds** (names, colours, own question): `areas.ts`. Each colour is a pair: light, dark. `PLAIN` is home and saved ideas, `HALL` is My projects.
+- **3D world:** `world/world.ts` (moves everything), `world/shaders.ts` (light, bubbles, glass), `world/things.ts` (objects inside), `world/solid.ts` (drawing to model). It starts in `components/World.tsx`.
+- **A bubble on a page:** put `<Orb id inside />` where it should float. The same `id` on the next page makes it fly there.
+- **A glass panel:** give any element the class `glass`. The 3D draws the glass behind it, at most 16 at once. Only one layer: buttons inside a panel are plain CSS.
+- **No 3D on this device:** `data-stage=flat` on the body, and CSS draws the glass and bubbles.
+- **Menu, theme, sound:** `components/Tabs.tsx`, `ThemeMenu.tsx`, `lib/sound.ts`. Moving between pages: `lib/nav.ts`.
+- **Ideas from Claude:** `lib/session.ts`, `lib/ai.ts`, `shared/prompts.ts`, `api/claude.ts`; without AI `lib/examples.json`.
 - **Styles:** all in `styles/app.css`. **App name:** `shared/brand.ts`.
+- `old/` holds the town, rooms and museum from before the redesign. Nothing uses it.
 
 ## Check
 
 `npm install` once, `npm test` (logic, colour contrast), `npm run build` (types, then `dist/`), `npm run dev` to look.
-Only the intro scrolls. Check changed pages at 360x600 and 1366x625, light and dark. `?season=winter&weather=rain` forces the weather.
+Only the intro scrolls. Check changed pages at 360x600 and 1366x625, light and dark. `?3d=on` keeps the 3D on when the test computer is slow.
 
 ## Publish live
 

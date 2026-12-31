@@ -4,7 +4,7 @@ import { TIMES } from '../../shared/words';
 import { useScrollFade } from '../lib/fade';
 import { today } from '../lib/days';
 import { deletePhoto, savePhoto, shrinkPhoto, usePhotos } from '../lib/photos';
-import { outdoors, party } from '../lib/party';
+import { party } from '../lib/party';
 import { HARD, PHOTO_POINTS, pointsFor } from '../lib/points';
 import { shelf, type Project } from '../lib/shelf';
 import type { Idea } from '../../shared/types';
@@ -36,7 +36,7 @@ export function DoneDialog({ idea, onClose }: { idea: Idea | Project; onClose(fi
     setBusy(true); let photo = kept;
     if (fresh) try { photo = await savePhoto(fresh.blob); } catch { setBusy(false); setProblem('This browser could not keep the photo. Remove it to finish without one.'); return; }
     if (was?.photo && was.photo !== photo) void deletePhoto(was.photo);
-    if (!was) { party.set(idea.id); outdoors.set(true); } // first, so the room waits for the celebration
+    if (!was) party.set(idea.id); // first, so My projects celebrates it
     shelf.save(idea, { made: { on: was?.on ?? today(), at: was?.at ?? Date.now(), time, hard, points: points.total, photo } });
     onClose(!was);
   }

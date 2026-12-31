@@ -3,29 +3,27 @@ import { COSTS, LEVELS, TIMES } from '../../shared/words';
 import { go } from '../lib/nav';
 import { gone, shelf, type Project } from '../lib/shelf';
 import { BinIcon, BookmarkIcon, IconButton, Marks } from './icons';
-import { Picture } from './Picture';
-import { Tilt } from './Tilt';
+import { Orb } from './World';
 
-export const Facts = ({ idea }: { idea: Idea }) => (
-  <p className="facts">{LEVELS[idea.level]}, takes {TIMES[idea.time].toLowerCase()}, {COSTS[idea.cost].toLowerCase()}</p>
-);
+export const Facts = ({ idea }: { idea: Idea }) => <p className="facts"><span>{LEVELS[idea.level]}</span><span>{TIMES[idea.time]}</span><span>{COSTS[idea.cost]}</span></p>;
 
-export function IdeaCard({ idea, place = 0, slides, ref }: { idea: Idea | Project; place?: number; /** The others move up when one is removed, and a card that goes fades away. */ slides?: boolean; ref?: React.Ref<HTMLElement> }) {
-  const saved = shelf.use().items.find(p => p.id === idea.id), mine = 'ticks' in idea;
+/** An idea: its model in a bubble, and the words on a slab of glass under it. `kept` is for the pages of saved ideas and projects. */
+export function IdeaCard({ idea, kept }: { idea: Idea | Project; kept?: boolean }) {
+  const saved = shelf.use().items.find(p => p.id === idea.id), done = 'ticks' in idea ? idea.ticks.length : 0;
   return (
-    <Tilt ref={ref} layout={slides ? 'position' : undefined} exit={slides ? { opacity: 0, scale: 0.88, transition: { duration: 0.22 } } : undefined} data-id={idea.id} initial={{ opacity: 0, y: 90, z: -420 }} animate={{ opacity: 1, y: 0, z: 0 }} transition={{ duration: 0.8, delay: (place % 3) * 0.12, ease: [0.2, 0.8, 0.2, 1] }}>
-      <Marks idea={idea} />
-      <Picture idea={idea} />
-      <div className="body">
-        <h3>{idea.title}</h3>
-        <p>{idea.pitch}</p>
-        {mine ? <p className="facts">{idea.ticks.length} of {idea.steps.length} steps done</p> : <Facts idea={idea} />}
+    <article className="idea">
+      <Orb id={'idea-' + idea.id} inside={{ idea }} name={`3D model of ${idea.title}`} />
+      <div className="card glass">
+        <Marks idea={idea} />
+        <h2>{idea.title}</h2>
+        <p className="pitch">{idea.pitch}</p>
+        {done ? <div className="progress" role="img" aria-label={`${done} of ${idea.steps.length} steps done`}><i style={{ width: `${(done / idea.steps.length) * 100}%` }} /></div> : <Facts idea={idea} />}
         <div className="acts">
-          <button type="button" className="main" onClick={e => go('plan-' + idea.id, e.currentTarget.closest('article')!.querySelector<HTMLElement>('.pic'))}>{mine && idea.ticks.length ? 'Continue' : 'How to make it'}</button>
-          {mine ? <IconButton icon={<BinIcon />} className="second" onClick={() => { gone.set(idea); shelf.remove(idea.id); }}>Remove</IconButton>
-            : <IconButton icon={<BookmarkIcon on={!!saved} />} className="second" aria-pressed={!!saved} disabled={!!saved?.made} onClick={() => (saved ? shelf.remove(idea.id) : shelf.save(idea))}>{saved?.made ? 'Made' : saved ? 'Saved' : 'Save'}</IconButton>}
+          <button type="button" className="main" onClick={() => go('plan-' + idea.id)}>{done ? 'Continue' : 'How to make it'}</button>
+          {kept ? <IconButton icon={<BinIcon />} className="second round" aria-label={`Remove ${idea.title}`} title="Remove" onClick={() => { gone.set(idea as Project); shelf.remove(idea.id); }}>{''}</IconButton>
+            : <IconButton icon={<BookmarkIcon on={!!saved} />} className="second round" aria-label={saved ? 'Saved' : 'Save'} title={saved ? 'Saved' : 'Save'} aria-pressed={!!saved} disabled={!!saved?.made} onClick={() => (saved ? shelf.remove(idea.id) : shelf.save(idea))}>{''}</IconButton>}
         </div>
       </div>
-    </Tilt>
+    </article>
   );
 }
