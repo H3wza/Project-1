@@ -1,4 +1,4 @@
-import type { Kind, Size, Want } from './types.js';
+import type { Kind, Size, Time, Want } from './types.js';
 export const WANTS: Record<Want, string> = { any: 'Anything', useful: 'Something useful', decor: 'A decoration', elec: 'Something electronic', gift: 'A gift' };
 /** The label on every idea. Claude picks one, using the hint to choose, and people see the hint after the words "This type". Add or rename labels here. */
 export const KINDS: Record<Kind, { label: string; hint: string }> = {
@@ -16,7 +16,7 @@ export const KINDS: Record<Kind, { label: string; hint: string }> = {
   music: { label: 'Music and sound', hint: 'makes sound or makes it louder' },
   paper: { label: 'Paper and desk', hint: 'covers cards, notebooks and desk things' },
 };
-export const TIMES: Record<Size, string> = { 1: 'An afternoon', 2: 'A weekend', 3: 'A few weeks' };
+export const TIMES: Record<Time, string> = { 0: 'About an\u00a0hour', 1: 'An afternoon', 2: 'A weekend', 3: 'A few weeks' };
 export const SOLDER: Record<Size, string> = { 1: 'No', 2: 'A little', 3: 'Yes' };
 export const TOOLS: Record<Size, string> = { 1: 'Scissors and glue', 2: 'Hand tools', 3: 'Power tools too' };
 export const COLOURS: Record<1 | 2 | 3 | 4, string> = { 1: 'Warm', 2: 'Cool', 3: 'Natural', 4: 'Bright' };

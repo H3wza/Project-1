@@ -22,7 +22,7 @@ export function IdeaCard({ idea, place = 0, slides, ref }: { idea: Idea | Projec
         {mine ? <p className="facts">{idea.ticks.length} of {idea.steps.length} steps done</p> : <Facts idea={idea} />}
         <div className="acts">
           <button type="button" className="main" onClick={e => go('plan-' + idea.id, e.currentTarget.closest('article')!.querySelector<HTMLElement>('.pic'))}>{mine && idea.ticks.length ? 'Continue' : 'How to make it'}</button>
-          {mine ? <IconButton icon={<BinIcon />} className="second" onClick={() => shelf.remove(idea.id)}>Remove</IconButton>
+          {mine ? <IconButton icon={<BinIcon />} className="second" onClick={() => shelf.remove(idea.id, true)}>Remove</IconButton>
             : <IconButton icon={<BookmarkIcon on={!!saved} />} className="second" aria-pressed={!!saved} disabled={!!saved?.made} onClick={() => (saved ? shelf.remove(idea.id) : shelf.save(idea))}>{saved?.made ? 'Made' : saved ? 'Saved' : 'Save'}</IconButton>}
         </div>
       </div>

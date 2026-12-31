@@ -12,9 +12,9 @@ import { TextRoll } from './TextRoll';
 
 /** Where each button goes. */
 const TABS = [
-  { view: 'street', name: 'Town', Icon: HouseIcon },
+  { view: 'street', name: 'Street', Icon: HouseIcon },
   { view: 'saved', name: 'Saved ideas', Icon: BulbIcon },
-  { view: 'mine', name: 'My projects', Icon: FrameIcon },
+  { view: 'mine', name: 'My museum', Icon: FrameIcon },
 ] as const;
 const spring = { type: 'spring', stiffness: 420, damping: 36 } as const;
 
@@ -47,7 +47,7 @@ function Ember({ at }: { at: number }) {
     transition={{ x: place, width: place, opacity: { duration: 0.28 }, scale: at >= 0 ? { type: 'spring', stiffness: 420, damping: 24 } : { duration: 0.28, ease: 'easeIn' } }} />;
 }
 
-/** The button that belongs to where you are. Inside a room there is none, because a room is neither the town nor the museum. */
+/** The button that belongs to where you are. Inside a room there is none, because a room is neither the street nor the museum. */
 const chosen = ({ view, from }: Route): View | '' => (view === 'plan' ? (from === 'mine' ? 'mine' : from === 'ideas' ? '' : 'saved') : view === 'start' || view === 'ideas' ? '' : view);
 /** Inside a room, Saved ideas shows what you have saved there. On the street and in the museum it asks first which room's ideas you want to see. */
 const press = (v: View) => { const at = spot(route.get()); if (v !== 'saved') go(v); else if (at === 'street' || at === 'museum' || at === 'sky') asking.set('saved'); else go(`saved-${wantOf(at)}`); };

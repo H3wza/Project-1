@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { DoneDialog } from '../components/DoneDialog';
 import { Facts } from '../components/IdeaCard';
-import { BookmarkIcon, CheckIcon, CopyIcon, IconButton, Marks, PrevIcon, Tick } from '../components/icons';
+import { BookmarkIcon, CheckIcon, CopyIcon, HammerIcon, IconButton, Marks, NextIcon, PrevIcon, Tick } from '../components/icons';
 import { Leaves } from '../components/Leaves';
 import { Picture } from '../components/Picture';
 import { niceDay } from '../lib/days';
@@ -16,12 +16,12 @@ type Part = 'about' | 'need' | 'steps' | 'stuck';
 
 export function Plan() {
   const { id, from } = route.use(), { ideas, live, drawing } = session.use(), kept = shelf.use().items.find(p => p.id === id);
-  const [asking, setAsking] = useState(false), [undoing, setUndoing] = useState(false), [copied, setCopied] = useState('Copy the steps'), { w, h } = useSize(), low = h < 480, wide = w >= 900 || (low && w >= 640), [picked, setPicked] = useState<Part>(() => (kept?.ticks.length ? 'steps' : 'about'));
+  const [asking, setAsking] = useState(false), [undoing, setUndoing] = useState(false), [warned, setWarned] = useState(false), [copied, setCopied] = useState('Copy the steps'), { w, h } = useSize(), low = h < 480, wide = w >= 900 || (low && w >= 640), [picked, setPicked] = useState<Part>(() => (kept?.ticks.length ? 'steps' : 'about'));
   const idea = kept ?? ideas.find(i => i.id === id);
   if (!idea) return (
     <main className="page"><div className="sheet"><h1 tabIndex={-1}>This project is not here</h1><p className="lead">It may have been removed, or saved in another browser.</p><button type="button" className="main" onClick={() => go('start')}>Get new ideas</button></div></main>
   );
-  const back = from === 'mine' ? 'my projects' : from === 'ideas' ? 'your ideas' : 'saved ideas';
+  const back = from === 'mine' ? 'my museum' : from === 'ideas' ? 'your ideas' : 'saved ideas';
   const safety = safetyOf(idea), ticks = kept?.ticks ?? [], made = kept?.made;
   const tick = (n: number) => shelf.save(idea, { ticks: ticks.includes(n) ? ticks.filter(x => x !== n) : [...ticks, n] });
   const kit = ([['Find at home or outside', idea.gather], ['Buy', idea.buy], ['Tools you need', idea.tools]] as const).filter(([, a]) => a.length);
@@ -62,7 +62,8 @@ export function Plan() {
           {part === 'about' && about}
           {part === 'need' && <Leaves key="need" className="kit">{kit.map(([t, a]) => <section key={t}><h2>{t}</h2><ul>{a.map(x => <li key={x}>{x}</li>)}</ul></section>)}</Leaves>}
           {part === 'steps' && <Leaves key="steps" what="steps">
-            {safety && <section className="safe"><h2>Stay safe</h2><p>{safety}</p></section>}
+            {safety && (wide ? <section className="safe"><h2>Stay safe</h2><p>{safety}</p></section>
+              : <button type="button" className={`safe ${warned ? '' : 'brief'}`} aria-expanded={warned} onClick={() => setWarned(!warned)}><span><b>Stay safe:</b> {safety}</span><NextIcon /></button>)}
             <ol className="steps">
               {idea.steps.map((s, n) => (
                 <li key={n}><label><input type="checkbox" checked={ticks.includes(n)} onChange={() => tick(n)} /><Tick on={ticks.includes(n)} /><b>{s.when}</b><span>{s.do}{s.warn && <em className="warn"><b>Careful:</b> {s.warn}</em>}</span></label></li>
@@ -74,8 +75,8 @@ export function Plan() {
           {made && undoing && <p role="status">This takes back {made.points} points{made.photo ? ' and removes your photo' : ''}.</p>}
           <div className="more">
             {made ? undoing ? <><button type="button" className="second" onClick={undo}>Yes, take them back</button><button type="button" className="second" onClick={() => setUndoing(false)}>Keep it</button></> : <><button type="button" className="second" onClick={() => setAsking(true)}>{brief('Edit my answers', 'Edit')}</button><button type="button" className="second" onClick={() => setUndoing(true)}>{brief('I haven’t finished this', 'Not finished')}</button></>
-              : <><IconButton icon={<CheckIcon />} className="main" onClick={() => setAsking(true)}>{low ? 'Done' : 'Mark as done'}</IconButton><IconButton icon={<BookmarkIcon on={!!kept} />} className="second" aria-pressed={!!kept} aria-label={kept ? 'Saved' : 'Save for later'} onClick={() => (kept ? shelf.remove(id) : shelf.save(idea))}>{kept ? 'Saved' : brief('Save for later', 'Save')}</IconButton></>}
-            {!undoing && <IconButton icon={<CopyIcon done={copied === 'Copied'} />} className="second" aria-label={copied} onClick={() => void copy()}>{brief(copied, copied === 'Copy the steps' ? 'Copy' : copied === 'Copied' ? copied : 'Blocked')}</IconButton>}
+              : <>{part === 'steps' || ticks.length >= idea.steps.length ? <IconButton key="done" icon={<CheckIcon />} className={ticks.length ? 'main' : 'second'} onClick={() => setAsking(true)}>Mark as done</IconButton> : <IconButton key="start" icon={<HammerIcon />} className="main" onClick={() => setPicked('steps')}>{ticks.length ? 'Keep making' : 'Start making'}</IconButton>}<IconButton icon={<BookmarkIcon on={!!kept} />} className={`second ${wide && !low ? '' : 'mini'}`} aria-pressed={!!kept} aria-label={kept ? 'Saved' : 'Save for later'} onClick={() => (kept ? shelf.remove(id) : shelf.save(idea))}>{kept ? 'Saved' : brief('Save for later', 'Save')}</IconButton></>}
+            {!undoing && <IconButton icon={<CopyIcon done={copied === 'Copied'} />} className={`second ${made || (wide && !low) || copied.includes('blocked') ? '' : 'mini'}`} aria-label={copied} onClick={() => void copy()}>{brief(copied, copied === 'Copy the steps' ? 'Copy' : copied === 'Copied' ? copied : 'Blocked')}</IconButton>}
           </div>
         </div>
       </div>

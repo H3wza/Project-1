@@ -1,9 +1,9 @@
 // Everything a person keeps: saved ideas, ticked steps, finished projects and points. It lives in this browser.
-import type { Idea, Size } from '../../shared/types';
+import type { Idea, Size, Time } from '../../shared/types';
 import { createStore, disk } from './store';
 import { deletePhoto } from './photos';
 
-export interface Made { on: string; at: number; time: Size; hard: Size; points: number; photo?: string }
+export interface Made { on: string; at: number; time: Time; hard: Size; points: number; photo?: string }
 export interface Project extends Idea { ticks: number[]; at: number; made?: Made }
 
 const read = () => disk.get<Project[]>('projects', []).filter(p => p?.id && p.title && Array.isArray(p.steps));
@@ -19,6 +19,9 @@ addEventListener('storage', e => { if (e.key === 'hearthmade.projects') store.pa
 
 const dropped = new Map<string, Project>(); // so pressing Saved by mistake, then Save, brings the ticked steps back
 
+/** The saved idea that was just taken away, while it can still be brought back. */
+export const gone = createStore<Project | null>(null);
+
 export const shelf = {
   use: store.use,
   all: () => store.get().items,
@@ -32,12 +35,14 @@ export const shelf = {
   save(idea: Idea, change: Partial<Project> = {}): Project {
     const { items } = store.get(), old = items.find(p => p.id === idea.id);
     const next: Project = { ticks: [], at: Date.now(), ...idea, ...(old ?? dropped.get(idea.id)), ...change };
+    if (gone.get()?.id === idea.id) gone.set(null);
     write(old ? items.map(p => (p.id === idea.id ? next : p)) : [next, ...items]); if (!old || change.made) hold();
     return next;
   },
-  remove(id: string) {
+  /** Offers an Undo when `undo` is set, or when ticked steps would go with it. */
+  remove(id: string, undo = false) {
     const was = shelf.get(id), photo = was?.made?.photo;
-    if (was && !was.made) dropped.set(id, was);
+    if (was && !was.made) { dropped.set(id, was); if (undo || was.ticks.length) gone.set(was); }
     write(store.get().items.filter(p => p.id !== id));
     if (photo) void deletePhoto(photo);
   },

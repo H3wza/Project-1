@@ -5,6 +5,9 @@ import list from './examples.json';
 type Example = Idea & { want: string; gift: boolean };
 const ALL = (list as unknown as Example[]).map(i => ({ ...i, ai: false }));
 
+/** The picture of an example, for one that was saved before examples had pictures. */
+export const pictureOf = (id: string) => ALL.find(i => i.id === id)?.pic;
+
 export function pickExamples(q: Answers, seen: string[], nudge: Nudge): Idea[] {
   const words = (q.stuff.toLowerCase().match(/[a-z]{4,}/g) ?? []).map(w => w.replace(/s$/, ''));
   const score = (i: Example) => {

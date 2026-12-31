@@ -40,13 +40,13 @@ function Count({ from, to }: { from: number; to: number }) {
 }
 
 /** The level and the bar towards the next one. `from` is the total to count up from. */
-function Level({ points, from = points }: { points: number; from?: number }) {
+function Level({ points, from = points, brief }: { points: number; from?: number; /** Only the level and its bar. */ brief?: boolean }) {
   const rank = rankOf(points), next = RANKS[rank + 1], part = (p: number) => (next ? Math.max(0, p - RANKS[rank].at) / (next.at - RANKS[rank].at) : 1);
   return (<>
     <p className="big">Level {rank + 1}: {RANKS[rank].name}</p>
-    <p><b className="num"><Count from={from} to={points} /></b> point{points === 1 ? '' : 's'}</p>
+    {!brief && <p><b className="num"><Count from={from} to={points} /></b> point{points === 1 ? '' : 's'}</p>}
     <div className="meter"><motion.b initial={{ width: `${part(from) * 100}%` }} animate={{ width: `${Math.round(part(points) * 100)}%` }} transition={{ duration: 1.4, ease: [0.2, 0.8, 0.2, 1] }} /></div>
-    <p className="fine">{next ? `${next.at - points} more to unlock ${next.gift} for the lodge.` : 'You have unlocked everything for the lodge.'}</p>
+    {!brief && <p className="fine">{next ? `${next.at - points} more to unlock ${next.gift} for the lodge.` : 'You have unlocked everything for the lodge.'}</p>}
   </>);
 }
 
@@ -62,7 +62,7 @@ function Saved({ items }: { items: Project[] }) {
   const per = cardsIn(useSize()), [at, setAt] = useState(kept), pages = Math.max(1, Math.ceil(items.length / per)), page = Math.min(pages - 1, Math.floor(at / per));
   const turn = (n: number) => { if (n >= 0 && n < pages) setAt(kept = n * per); }, cards = useTurn<HTMLDivElement>(by => turn(page + by));
   if (!items.length) return <div className="about"><h2>Nothing saved yet</h2><p>Press Save on any idea to keep it here.</p><button type="button" className="main" onClick={() => asking.set('new')}>Get ideas</button></div>;
-  return <><div className="bar"><h2>Saved for later</h2><Flip page={page} pages={pages} onPage={turn} what="ideas" /></div><div ref={cards} className="cards" style={{ '--per': per } as React.CSSProperties}>{items.slice(page * per, page * per + per).map((p, i) => <IdeaCard key={p.id} idea={p} place={i} />)}</div></>;
+  return <><div className="bar"><h2>Saved ideas</h2><Flip page={page} pages={pages} onPage={turn} what="ideas" /></div><div ref={cards} className="cards" style={{ '--per': per } as React.CSSProperties}>{items.slice(page * per, page * per + per).map((p, i) => <IdeaCard key={p.id} idea={p} place={i} />)}</div></>;
 }
 
 const Going = ({ item }: { item: Project }) => (
@@ -73,9 +73,9 @@ export function Mine() {
   const { items } = shelf.use(), made = madeOf(items), todo = waitingOf(items), going = started(todo), points = totalOf(items), best = hardest(made), calm = useReducedMotion();
   const mode = stage.use(), picked = way.use(), near = facing.use(), [over, setOver] = useState('');
   const [fresh] = useState(() => made.find(p => p.id === party.get())), [seen, setSeen] = useState(false), [first, setFirst] = useState(!!fresh); // a finished project is always shown in the room first
-  const extra = aside.use(), { w, h } = useSize(), roomy = w >= 900 && h >= 600, view = first ? 'room' : extra || picked || (mode === 'flat' ? 'frames' : 'room');
+  const extra = aside.use(), { w, h } = useSize(), roomy = w >= 900 && h >= 600, narrow = w <= 640, view = first ? 'room' : extra || picked || (mode === 'flat' ? 'frames' : 'room');
   const shown = onShow(made), stops = WALK.flatMap((i): Stop[] => (i === 'work' ? (going.length ? [{ id: 'work', name: 'In progress' }] : []) : shown[i] ? [{ id: shown[i].id, name: shown[i].title, item: shown[i] }] : []));
-  const n = stops.findIndex(s => s.id === near), at = n < 0 ? '' : near, one = stops[n]?.item, step = (d: number) => { if (stops.length) facing.set(stops[n < 0 ? (d > 0 ? 0 : stops.length - 1) : (n + d + stops.length) % stops.length].id); };
+  const n = stops.findIndex(s => s.id === near), at = n < 0 ? '' : near, one = stops[n]?.item, arriving = narrow && mode === 'on' && first && !!fresh && !seen /* on a phone you first see it arrive, with nothing in front */, step = (d: number) => { if (stops.length) facing.set(stops[n < 0 ? (d > 0 ? 0 : stops.length - 1) : (n + d + stops.length) % stops.length].id); };
 
   // A finished project: you come in, walk to its stand, it comes down onto it, and the points count up.
   useEffect(() => {
@@ -133,20 +133,20 @@ export function Mine() {
   const safe = <><Backup /><div className="fine credits"><Credits /></div></>;
   return (
     <main className="page mine" data-view={view} style={{ cursor: view !== 'room' ? undefined : held ? 'grabbing' : over ? 'pointer' : live ? 'grab' : 'default' }} {...press}>
-      <section className={`hall by-${view} ${view === 'room' && at ? 'near' : ''}`}>
+      <section className={`hall by-${view} ${view === 'room' && at ? 'near' : ''} ${arriving ? 'arriving' : ''}`}>
         <div className="hall-top">
-          <button type="button" className="back" onClick={() => (view === 'room' && at ? facing.set('') : !first && extra ? aside.set('') : go('street'))}><PrevIcon /><span>{view === 'room' && at ? 'Whole room' : !first && extra ? 'Museum' : 'Street'}</span></button>
-          <div className="hall-name"><h1 tabIndex={-1}>My projects</h1><p>Level {now + 1}, {points} point{points === 1 ? '' : 's'}</p></div>
+          <button type="button" className="back" onClick={() => (view === 'room' && at ? facing.set('') : !first && extra ? aside.set('') : go('street'))}><PrevIcon /><span>{view === 'room' && at ? 'Whole room' : !first && extra ? 'My museum' : 'Street'}</span></button>
+          <div className="hall-name"><h1 tabIndex={-1}>My museum</h1><p>Level {now + 1}, {points} point{points === 1 ? '' : 's'}</p></div>
           <div className="ways" role="group" aria-label="Ways to look">{WAYS.map(([id, name]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => show(id)}>{view === id && <motion.span layoutId="way" className="ember" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}<span>{name}</span></button>)}</div>
         </div>
         {view === 'room' ? <>
           {live && <LookHint projects={stops.length > 0} />}
           <motion.div key={at || 'all'} className="card" role="status" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ ...quick, delay: at ? 0.35 : 0 }}>
-            {one ? <div className="about">
+            {arriving ? null : one ? <div className="about">
               {one.id === best && <p className="best">Your hardest project</p>}
               {mode === 'flat' && <Picture idea={one} />}
               <h2>{one.title}</h2>
-              {fresh?.id === one.id && seen ? <div className="cheer"><p><b>You earned {fresh.made!.points} points.</b>{now > was ? ` You unlocked ${giftsBetween(was, now)} for the lodge.` : ''}{OPEN.filter(id => ROOMS[id].counts(fresh) && partsIn(id, made.filter(p => p.id !== fresh.id)) < PARTS).slice(0, 2).map(id => ' ' + ROOMS[id].cheer(partsIn(id, made) === PARTS)).join('')}</p><Level points={points} from={points - fresh.made!.points} /></div>
+              {fresh?.id === one.id && seen ? <div className="cheer"><p><b>You earned {fresh.made!.points} points.</b>{now > was ? ` You unlocked ${giftsBetween(was, now)} for the lodge.` : ''}{!narrow && OPEN.filter(id => ROOMS[id].counts(fresh) && partsIn(id, made.filter(p => p.id !== fresh.id)) < PARTS).slice(0, 2).map(id => ' ' + ROOMS[id].cheer(partsIn(id, made) === PARTS)).join('')}</p><Level points={points} from={points - fresh.made!.points} brief={narrow} /></div>
                 : <p className="facts">{niceDay(one.made!.on)}<br />{TIMES[one.made!.time]}, {HARD[one.made!.hard].toLowerCase()}, {one.made!.points} points</p>}
               <div className="more"><button type="button" className="main" onClick={() => go('plan-' + one.id)}>Open project</button>{stops.length > 1 && <><button type="button" className="round" aria-label="Previous" onClick={() => step(-1)}><PrevIcon /></button><button type="button" className="round" aria-label="Next" onClick={() => step(1)}><NextIcon /></button></>}</div>
             </div> : at === 'work' ? <Bench items={going} />
@@ -156,7 +156,7 @@ export function Mine() {
           </motion.div>
           {stops.length > 0 && <Guide stops={stops} at={at} over={over} onGo={id => { facing.set(id); centre(); }} />}
         </> : <motion.div key={view} className="hall-view" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={quick}>{view === 'frames' ? <Frames items={made} /> : view === 'carousel' ? <Carousel items={made} /> : view === 'saved' ? <Saved items={todo} /> : <div className="sheet care">{roomy ? <div className="two"><div>{level}</div><div>{safe}</div></div> : <Leaves>{level}{safe}</Leaves>}</div>}</motion.div>}
-        <div className="downs"><button type="button" className="down" aria-pressed={view === 'saved'} onClick={() => open('saved')}>Saved for later{todo.length ? ` (${todo.length})` : ''}</button><button type="button" className="down" aria-pressed={view === 'care'} onClick={() => open('care')}>Level and safe copy</button></div>
+        <div className="downs"><button type="button" className="down" aria-pressed={view === 'saved'} onClick={() => open('saved')}>Saved ideas{todo.length ? ` (${todo.length})` : ''}</button><button type="button" className="down" aria-pressed={view === 'care'} onClick={() => open('care')}>Level and backup</button></div>
       </section>
     </main>
   );

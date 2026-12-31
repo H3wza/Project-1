@@ -35,7 +35,7 @@ export function Ideas() {
             <button type="button" className="second" aria-label="3 easier ideas" onClick={() => void find('easier')}><span className="long">3 </span>easier<span className="long"> ideas</span></button>
             <button type="button" className="second" aria-label="3 cheaper ideas" onClick={() => void find('cheaper')}><span className="long">3 </span>cheaper<span className="long"> ideas</span></button>
           </>}
-          <button type="button" className="second" onClick={() => go('start')}>{empty ? 'Answer the questions' : <><span className="long">Change my answers</span><span className="brief">Answers</span></>}</button>
+          <button type="button" className="second" onClick={() => go('start')}>{empty ? 'Answer the questions' : <><span className="long">Change my answers</span><span className="brief">Change answers</span></>}</button>
         </div>
         <div className="status">
           <div><p role="status">{note || (empty ? 'Answer a few quick questions to get your first 3 ideas.' : '')}</p>{waiting > 0 && <Clock since={since} writing={writing} />}</div>

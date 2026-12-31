@@ -26,7 +26,7 @@ export function cleanIdea(raw: unknown, q: Answers, id: string): Idea | null {
     .map((x, n) => { const warn = s(x?.warn, 200); return { when: s(x?.when, 40) || `Step ${n + 1}`, do: s(x?.do ?? x), ...(warn && { warn }) }; }).filter(x => x.do).slice(0, 8);
   const idea: Idea = {
     id, ai: true, want: q.want, title: s(r.title, 120), pitch: s(r.what) || s(r.pitch), kind: Object.hasOwn(KINDS, String(r.type)) ? (r.type as Kind) : 'useful', why: s(r.why),
-    level: num(r.level, 1, 3, 1) as Idea['level'], time: num(r.time, 1, 3, q.time) as Idea['time'], cost: num(r.cost, 0, 3, 1) as Idea['cost'],
+    level: num(r.level, 1, 3, 1) as Idea['level'], time: num(r.time, 0, 3, q.time) as Idea['time'], cost: num(r.cost, 0, 3, 1) as Idea['cost'],
     gather: items(r.gather), buy: items(r.buy), tools: items(r.tools), steps, stuck: s(r.stuck), safety: s(r.safety),
   };
   return idea.title && idea.pitch && steps.length >= 3 && idea.gather.length + idea.buy.length ? idea : null;
