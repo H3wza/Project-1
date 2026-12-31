@@ -2,8 +2,8 @@
 import { ROOMS } from './index';
 import type { Glow, Palette } from './types';
 
-/** Colours that stay the same everywhere: warnings and safety notes. They are also in app.css. */
-export const BAD = ['#9d1f12', '#ffb3a0'] as const, WARN = ['#8a2c10', '#ffb68c'] as const;
+/** Colours that stay the same everywhere: warnings, safety notes and the red badge on ready-made examples. They are also in app.css. */
+export const BAD = ['#9d1f12', '#ffb3a0'] as const, WARN = ['#8a2c10', '#ffb68c'] as const, OFF = ['#c4161c', '#ff7167'] as const;
 export const PLAIN: Palette = {
   bg: ['#eceef0', '#111315'], panel: ['#fcfcfd', '#212427'], edge: ['#b0b6bc', '#090a0b'], tint: ['#e9ecee', '#30353a'], ink: ['#1c2024', '#f0f2f4'], soft: ['#555d65', '#b3bac1'], line: ['#c9ced3', '#4a5057'],
   act: ['#2b3a4a', '#dbe2e9'], btn: ['#2a323a', '#e9edf1'], on: ['#ffffff', '#181c20'], press: ['#0f1317', '#9099a2'], pick: ['#3b4753', '#ccd4dc'], pickon: ['#ffffff', '#181c20'],

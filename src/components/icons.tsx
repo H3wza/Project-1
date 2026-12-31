@@ -94,7 +94,11 @@ export const Tick = ({ on }: { on: boolean }) => (
 );
 /** The strip above every idea: who made it, and what sort of thing it is. */
 export const Marks = ({ idea }: { idea: Idea }) => (
-  <div className="marks">{idea.ai && <AiMark />}{idea.kind && KINDS[idea.kind] && <span className="kind">{KINDS[idea.kind].label}</span>}</div>
+  <div className="marks">{idea.ai ? <AiMark /> : idea.ai === false && <ExampleMark />}{idea.kind && KINDS[idea.kind] && <span className="kind">{KINDS[idea.kind].label}</span>}</div>
+);
+/** On the ready-made examples, which show when live AI cannot be reached. */
+const ExampleMark = () => (
+  <Tip tap text="This is a ready-made example. It was not written live for you."><button type="button" className="made off"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="var(--off)" /><path d="m7.8 7.8 8.4 8.4m0-8.4-8.4 8.4" fill="none" stroke="var(--offon)" strokeWidth="2.6" strokeLinecap="round" /></svg>Not live AI</button></Tip>
 );
 const AiMark = () => (
   <Tip tap text="Claude, an AI, wrote this idea and draws its picture. Check anything that looks unsafe."><button type="button" className="made"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="var(--ai)" /><path d="M12 4.500l1.900 5.600 5.600 1.900-5.600 1.900L12 19.500l-1.900-5.600L4.500 12l5.600-1.900z" fill="var(--aion)" /></svg>Made by AI</button></Tip>
