@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkTask } from '../shared/check';
 import { KINDS } from '../shared/words';
-import { allHere, pictureOf } from '../src/lib/examples';
+import { loadAll, pictureOf } from '../src/lib/examples';
 import { cleanItems } from '../src/lib/parse';
 import { safetyOf } from '../src/lib/safety';
 import { fixFor, inStep, swapFor } from '../src/lib/tips';
@@ -11,8 +11,8 @@ Object.assign(globalThis, { localStorage: { getItem: () => null, setItem() {} },
 const { cleanProject } = await import('../src/lib/backup');
 
 describe('all ready-made ideas', async () => {
-  const all = await allHere, words = (i: (typeof all)[number]) => [...i.gather, ...i.buy, ...i.tools].join(' ');
-  it('are about 160, and no two are the same', () => {
+  const all = await loadAll(), words = (i: (typeof all)[number]) => [...i.gather, ...i.buy, ...i.tools].join(' ');
+  it('are many, and no two are the same', () => {
     expect(all.length).toBeGreaterThanOrEqual(150);
     for (const k of ['id', 'title', 'pic'] as const) expect(new Set(all.map(i => i[k])).size, k).toBe(all.length);
     for (const want of ['elec', 'useful', 'decor'] as const) expect(all.filter(i => i.want === want).length, want).toBeGreaterThanOrEqual(25);

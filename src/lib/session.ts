@@ -144,8 +144,8 @@ export function takeAnswer(text: string): boolean {
 export const READY = 'Live ideas are not available here right now, so these are ready-made ones.';
 /** Ready-made ideas that fit, or what to say when there are none. */
 async function examplesFor(answers: Answers, before: Idea[], nudge: Nudge): Promise<{ got: Idea[]; note: string }> {
-  const lib = await import('./examples').catch(() => null); if (!lib) return { got: [], note: LOST };
-  return { got: lib.pickExamples(answers, before.map(i => i.id), nudge), note: 'That is every ready-made idea we have for those answers. Try changing them.' };
+  const got = await import('./examples').then(lib => lib.readyFor(answers, before.map(i => i.id), nudge)).catch(() => null); if (!got) return { got: [], note: LOST };
+  return { got, note: 'That is every ready-made idea we have for those answers. Try changing them.' };
 }
 const LOST = 'The ready-made ideas could not be loaded. Check your internet and try again.';
 /** Puts ideas on the page that did not come from Claude, and turns to them. */
@@ -160,8 +160,8 @@ export async function readyMade() {
 /** One ready-made idea of any kind. It is there at once, and its room becomes the one you are in. Your last ideas stay. */
 export async function surpriseMe() {
   if (get().waiting) return;
-  const { ideas } = get(), had = [...ideas, ...shelf.all()].map(i => i.id), lib = await import('./examples').catch(() => null); if (get().waiting) return;
-  const fresh = lib?.surprise(had), idea = fresh ?? lib?.surprise(ideas.map(i => i.id)) ?? lib?.surprise([]); if (!idea) { add([], LOST); return; }
+  const { ideas } = get(), had = [...ideas, ...shelf.all()].map(i => i.id), idea = await import('./examples').then(lib => lib.surpriseFrom(had, ideas.map(i => i.id))).catch(() => null); if (get().waiting) return;
+  if (!idea) { add([], LOST); return; }
   setAnswers({ want: idea.want }); add([idea], 'A surprise for you. This is a ready-made idea.', ideas.filter(i => i.id !== idea.id));
 }
 /** Goes back to the room where the newest ideas were made, so that they are shown there. */
@@ -199,7 +199,8 @@ void findClaude().then(ask => patch({ live: !!ask }));
 
 // Examples that were kept before they had pictures get theirs now.
 const bare = (i: Idea) => i.id.startsWith('m-') && !i.pic;
-if (get().ideas.some(bare) || shelf.all().some(bare)) void import('./examples').then(({ pictureOf }) => {
+if (get().ideas.some(bare) || shelf.all().some(bare)) void import('./examples').then(async ({ loadAll, pictureOf }) => {
+  await loadAll();
   for (const p of shelf.all().filter(bare)) { const pic = pictureOf(p.id); if (pic) shelf.save(p, { pic }); }
   if (get().ideas.some(bare)) setIdeas(get().ideas.map(i => (bare(i) ? { ...i, pic: pictureOf(i.id) } : i)));
 }).catch(() => {});
