@@ -4,6 +4,7 @@ import { COMMON, MENDS, TIMES, WANTS } from '../../shared/words';
 import { HammerIcon, IconButton } from '../components/icons';
 import { Choice } from '../components/Choice';
 import { RollingText } from '../components/RollingText';
+import { SignIn } from '../components/SignIn';
 import { SmoothInput } from '../components/SmoothInput';
 import { Snap } from '../components/Snap';
 import { inClaude } from '../lib/ai';
@@ -68,6 +69,7 @@ export function Start() {
         <form onSubmit={e => { e.preventDefault(); if (!end) { setStep(n + 1); return; } void find('', true); go('ideas'); }}>
           {all ? questions : <div key={n} ref={asked} className="asked" tabIndex={-1} role="group" aria-label={`Question ${n + 1} of ${last + 1}`}>{questions[n]}</div>}
           {end && live === false && inClaude() && <p className="fine">Live ideas are not available here right now, so you will get ready-made ones.</p>}
+          {end && <SignIn line />}
           <div className="ask-foot">
             {!all && n > 0 && <button type="button" className="second" onClick={() => setStep(n - 1)}>Back</button>}
             {end ? <IconButton key="go" icon={<HammerIcon />} type="submit" className="main" disabled={waiting > 0}>Get 3 ideas</IconButton> : <button key="next" type="submit" className="main">Next</button>}
