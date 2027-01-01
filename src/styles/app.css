@@ -235,7 +235,7 @@ dialog{width:min(540px,100% - 24px);max-height:calc(100dvh - 24px);padding:0;bor
 #root>.top{flex:none}#root>main.page:not(.mine){padding-top:4px}
 .long+.brief,.brief{display:none}.long{white-space:pre}
 .flip{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;white-space:nowrap}.flip .round{width:44px;height:44px}.flip .round:enabled{cursor:pointer}:is(.bar,.hall-view)>.flip{color:var(--cream);text-shadow:0 1px 8px #000c}
-.leaves{display:flex;flex-direction:column;flex:1 1 0;min-height:0;gap:8px}.leaf-box{flex:1 1 0;min-height:0;overflow:clip;overflow-clip-margin:4px;overflow-y:clip}.leaf-flow{height:100%;columns:1;column-fill:auto;transition:transform .35s cubic-bezier(.2,.8,.2,1)}.leaves>.flip{flex:none;justify-content:center}
+.leaves{display:flex;flex-direction:column;flex:1 1 0;min-height:0;gap:8px}.leaf-box{flex:1 1 0;min-height:0;overflow:clip;overflow-clip-margin:4px;overflow-y:clip}.leaf-flow{height:100%;columns:1 100vw;column-fill:auto;transition:transform .35s cubic-bezier(.2,.8,.2,1)}.leaves>.flip{flex:none;justify-content:center}
 .leaf-flow :is(li,.won,.marks,.facts,.meter,.more,dl>div){break-inside:avoid}.leaf-flow :is(h1,h2){break-after:avoid;break-inside:avoid}
 /* a room and its questions */
 .hello>.back{align-self:flex-start}.hello{flex:1 1 0;display:flex;flex-direction:column;justify-content:center;width:100%;min-height:0}.asked{min-height:128px;outline:0}.ask form{gap:18px}.ask-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ask-foot .second{min-height:54px}.beads{display:flex;gap:7px;margin-left:auto}.beads i{width:9px;height:9px;border-radius:50%;background:var(--line)}.beads i.on{background:var(--act)}

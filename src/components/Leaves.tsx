@@ -1,4 +1,4 @@
-// Text of any length that never scrolls. The browser flows it into columns as wide and as high as the box, and each column is a page to turn.
+// Text of any length that never scrolls. The browser flows it into columns as wide and as high as the box, and each column is a page to turn. The width in `columns` (app.css) is for Safari, which makes no columns from a count of 1 alone.
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useSize, useTurn } from '../lib/size';
 import { Flip } from './Flip';
