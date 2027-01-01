@@ -1,4 +1,4 @@
 User-agent: *
 Disallow: /api/
 
-Sitemap: https://what2make-xi.vercel.app/sitemap.xml
+Sitemap: https://what2make-ideas.vercel.app/sitemap.xml
