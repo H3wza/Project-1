@@ -51,11 +51,21 @@ const fits = (i: Example, q: Answers) => (q.want === 'any' && q.mend === 2 ? i.w
 
 export function pickExamples(q: Answers, seen: string[], nudge: Nudge, from = ALL): Idea[] {
   const mending = q.want === 'any' && q.mend === 2;
-  // Something that takes longer than they have is worse than something that is done early.
-  const score = (i: Example) => 4 * matches(mending ? `${q.stuff} ${q.about}` : q.stuff, i) - 6 * Math.max(0, i.time - q.time) - 2 * Math.max(0, q.time - i.time) - (nudge ? 0 : i.level) + 2 * Math.random();
-  return from.filter(i => !seen.includes(i.id) && fits(i, q) && canMake(i, q))
+  // What they have comes first: their things, then their time. Something that takes longer than they have is worse than something that is done early.
+  const fit = (i: Example) => 4 * matches(mending ? `${q.stuff} ${q.about}` : q.stuff, i) - 6 * Math.max(0, i.time - q.time), early = (i: Example) => 2 * Math.max(0, q.time - i.time);
+  const left = from.filter(i => !seen.includes(i.id) && fits(i, q) && canMake(i, q))
     .filter(i => (nudge === 'easier' ? i.level === 1 : nudge === 'cheaper' ? i.cost === 0 : true))
-    .map(i => [score(i), i] as const).sort((a, b) => b[0] - a[0]).slice(0, 3).map(x => ({ ...x[1], want: q.want }));
+    .map(i => ({ i, fit: fit(i), score: fit(i) - early(i), luck: Math.random() }));
+  // Of those that fit equally well: an easy one, then harder ones.
+  const three: typeof left = [], had = (level: number) => three.filter(x => x.i.level === level).length;
+  while (three.length < 3 && left.length) {
+    left.sort((a, b) => b.score - a.score || had(a.i.level) - had(b.i.level) || a.i.level - b.i.level || b.luck - a.luck);
+    three.push(left.shift()!);
+  }
+  // Always an easy one, if it suits their things and is done in time.
+  const easy = left.find(x => x.i.level === 1 && x.fit >= (three[2]?.fit ?? 0));
+  if (easy && !had(1)) three[2] = easy;
+  return three.map(x => ({ ...x.i, want: q.want }));
 }
 
 /** Three ideas from the room they are in. The lodge and the gift room can also show ideas from the others. Those follow quietly, and only when the room's own do not fit are they waited for. Null when nothing could be fetched. */
