@@ -1,4 +1,4 @@
-// My projects is the museum. You can walk around the 3D room, or look at a wall of frames. Saved ideas, and the level with the safe copy, open in its place, so the page never scrolls.
+// My museum. You can walk around the 3D room, or look at a wall of frames. Saved ideas, and the level with the safe copy, open in its place, so the page never scrolls.
 import { animate, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { TIMES } from '../../shared/words';

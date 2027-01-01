@@ -1,6 +1,6 @@
 # What2Make: code map
 
-Read this first, then open only the files you need. `README.md` explains the why; where the two differ, trust the code.
+Read this first, then open only the files you need. Where it differs from the code, trust the code.
 If you move something listed here, update its line. Keep this file short, because every thread reads it.
 
 Stack: React 19, TypeScript, Vite, three.js. No picture or sound files: everything is drawn or made in code. The two fonts are in `src/fonts/`.
@@ -56,4 +56,4 @@ Only the intro scrolls. Check changed pages at 360x600 and 1366x625, light and d
 - The live page must declare these capabilities before the new files go live: `downloads: {}`, `sample: {"images": true}`, `db: {}`, `user: {}`. Without the last three, the photo button and the sync stay hidden and the rest works.
 - The live `index.html` has a `claude:search` description that the repository does not. Read the live page first and carry it over.
 - `/mnt/project-files/what2make/live-build/` is an older build than the live one. Do not publish from it.
-- There is no `main` branch. Start from the repository's default branch and merge back through a pull request.
+- Start from the repository's default branch and merge back through a pull request.

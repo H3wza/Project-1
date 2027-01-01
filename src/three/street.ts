@@ -1,5 +1,5 @@
-// A small English town street that ends at the lodge. Four plain shops stand near it, one for each kind of idea.
-// They are placeholders: each is one call to shop(), so any of them can be swapped for a building of its own.
+// A small English town street that ends at the lodge. Four shops stand near it, one for each kind of idea.
+// Each is one call to shop(). The Spark Shop is dressed here, and the others in fronts/.
 // The season comes from the date, and rain comes and goes. Sizes are in metres.
 import * as T from 'three';
 import { records } from '../lib/arcade';
