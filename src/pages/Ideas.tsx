@@ -4,7 +4,7 @@ import { Flip } from '../components/Flip';
 import { IdeaCard } from '../components/IdeaCard';
 import { DiceIcon, IconButton } from '../components/icons';
 import { go } from '../lib/nav';
-import { find, retry, session, stop } from '../lib/session';
+import { drawShown, find, readyMade, retry, session, stop } from '../lib/session';
 import { cardsIn, useSize, useTurn } from '../lib/size';
 import { createStore } from '../lib/store';
 
@@ -20,14 +20,17 @@ function Clock({ since, writing }: { since: number; writing: boolean }) {
 const shown = createStore({ at: 0, search: 0 });
 
 export function Ideas() {
-  const { ideas, waiting, note, canRetry, since, writing, from } = session.use(), { at, search } = shown.use(), per = cardsIn(useSize());
+  const { ideas, waiting, note, canRetry, offer, live, since, writing, from } = session.use(), { at, search } = shown.use(), per = cardsIn(useSize());
   const empty = !ideas.length && !waiting, pages = Math.ceil(ideas.length / per), page = Math.max(0, Math.min(pages - 1, Math.floor(at / per)));
   const turn = (n: number) => { if (n >= 0 && n < pages) shown.patch({ at: n * per }); }, cards = useTurn<HTMLDivElement>(by => turn(page + by));
   useEffect(() => { if (since !== search && ideas.length > from) shown.set({ at: from, search: since }); }, [since, search, ideas.length, from]); // turns to the new ideas once, when the first one is there
+  // A picture is drawn only for a card that you can see, and not while you are quickly turning past it.
+  const here = ideas.slice(page * per, page * per + per), bare = here.filter(i => i.ai && !i.pic).map(i => i.id).join();
+  useEffect(() => { if (!live || !bare) return; const t = setTimeout(() => here.forEach(drawShown), 700); return () => clearTimeout(t); }, [live, bare]); // eslint-disable-line react-hooks/exhaustive-deps -- `bare` says which cards these are
   return (
     <main className={`page ideas ${ideas.length ? '' : 'blank'} ${waiting ? 'busy' : ''}`}>
       <div className="bar"><DepthTitle>{empty ? 'No ideas yet' : 'Your ideas'}</DepthTitle><Flip page={page} pages={pages} onPage={turn} what="ideas" /></div>
-      <div ref={cards} className="cards" style={{ '--per': per } as React.CSSProperties}>{ideas.slice(page * per, page * per + per).map((i, n) => <IdeaCard key={i.id} idea={i} place={n} />)}</div>
+      <div ref={cards} className="cards" style={{ '--per': per } as React.CSSProperties}>{here.map((i, n) => <IdeaCard key={i.id} idea={i} place={n} />)}</div>
       <div className="under">
         <div className="more float">
           {!waiting && ideas.length > 0 && <>
@@ -42,6 +45,7 @@ export function Ideas() {
           {waiting > 0 && <button type="button" className="second" onClick={stop}>Stop</button>}
           {waiting > 0 && <i className="loading" aria-hidden="true" />}
           {canRetry && <button type="button" className="main" onClick={() => void retry()}>Try again</button>}
+          {offer && !waiting && <button type="button" className={canRetry ? 'second' : 'main'} onClick={() => void readyMade()}>Show ready-made ideas</button>}
         </div>
       </div>
     </main>

@@ -13,7 +13,7 @@ import { Choice } from './Choice';
 export function DoneDialog({ idea, onClose }: { idea: Idea | Project; onClose(firstTime: boolean): void }) {
   const was = 'made' in idea ? idea.made : undefined;
   const body = useScrollFade<HTMLDivElement>(), box = useRef<HTMLDialogElement>(null), file = useRef<HTMLInputElement>(null);
-  const [time, setTime] = useState<Time>(was?.time ?? idea.time), [hard, setHard] = useState<Size>(was?.hard ?? 2);
+  const [time, setTime] = useState<Time>(was?.time ?? idea.time), [hard, setHard] = useState<Size>(was?.hard ?? idea.level);
   const [fresh, setFresh] = useState<{ blob: Blob; url: string } | null>(null), [kept, setKept] = useState(was?.photo);
   const [busy, setBusy] = useState(false), [problem, setProblem] = useState('');
   const [keptUrl] = usePhotos([kept]);

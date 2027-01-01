@@ -2,12 +2,12 @@
 // The museum is not on the street itself: a button turns the whole view round to it, and another one turns it back.
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import { MuseumIcon } from '../components/icons';
+import { BulbIcon, DiceIcon, IconButton, MuseumIcon } from '../components/icons';
 import { nudge } from '../lib/eggs';
 import { go } from '../lib/nav';
 import { records, sfx } from '../lib/arcade';
 import { aside, BUILDINGS, glance, looking, MUSEUM, pointing, SECRET, type Building } from '../lib/places';
-import { setAnswers } from '../lib/session';
+import { backToIdeas, session, setAnswers, surpriseMe } from '../lib/session';
 import { pick, place, stage, watchTags } from '../lib/stage';
 
 export function Street() {
@@ -21,6 +21,8 @@ export function Street() {
     for (const { li, x, y, half } of tags) { li.style.setProperty('--x', `${Math.max(half + 8, Math.min(innerWidth - half - 8, x)).toFixed(1)}px`); li.style.setProperty('--y', `${y.toFixed(1)}px`); }
   }), [mode, beside, key]);
   useEffect(() => { const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { if (looking.get()) looking.set(''); else if (aside.get()) turn(false); } }; addEventListener('keydown', esc); return () => { removeEventListener('keydown', esc); looking.set(''); pointing.set(''); glance.set(false); }; }, []);
+  const { ideas, waiting } = session.use(), [rolling, setRolling] = useState(false);
+  const surprise = async () => { if (rolling) return; setRolling(true); await surpriseMe(); go('ideas'); };
   const knocked = useRef(0), door = !beside && (over === 'arcade' || now === 'arcade'); useEffect(() => { if (!door || performance.now() - knocked.current < 4000) return; knocked.current = performance.now(); sfx.knock(); }, [door]);
   /** Turns the view to the museum, or back to the street. */
   const turn = (on: boolean) => { looking.set(''); pointing.set(''); glance.set(false); setTurned(true); aside.set(on); };
@@ -31,12 +33,16 @@ export function Street() {
   const press = (b: Building | undefined, touch: boolean) => { if (b?.open && (!touch || b.id === now || b === MUSEUM)) enter(b); else looking.set(!b || (b.id === now && !b.open) ? '' : b.id); };
   /** Small things on the street that do something when they are poked. */
   const poke = (id: string) => { if (id === 'arcade' && !key) { sfx.rap(); nudge('knock', 3); } else if (id === 'post') { sfx.rap(); nudge('post', 3); } else if (id === 'bench' || id === 'snow') { sfx.step(); nudge(id, 3); } };
-  const under = (e: React.MouseEvent) => { const t = e.target as Element, tag = t.closest<HTMLElement>('.places li')?.dataset.id; return tag ?? (t.closest('.soon,.swing-round') ? undefined : pick(e.clientX, e.clientY) ?? ''); };
+  const under = (e: React.MouseEvent) => { const t = e.target as Element, tag = t.closest<HTMLElement>('.places li')?.dataset.id; return tag ?? (t.closest('.soon,.swing-round,.quick') ? undefined : pick(e.clientX, e.clientY) ?? ''); };
   return (
     <main className={`street ${here === 'street' ? 'here' : ''} ${over ? 'over-building' : ''} ${one ? 'picked' : ''} ${beside ? 'beside' : ''} ${turned ? 'turned' : ''}`} style={{ cursor: over || peek ? 'pointer' : undefined }}
       onClick={e => { const id = under(e), how = (e.nativeEvent as PointerEvent).pointerType; if (id === 'sign') turn(true); else if (id !== undefined) { poke(id); press(all.find(b => b.id === id), how === 'touch' || how === 'pen'); } }}
       onPointerMove={e => { if (e.pointerType !== 'mouse') return; const id = under(e) ?? '', sign = id === 'sign' || !!(e.target as Element).closest('.swing-round'); glance.set(sign); pointing.set(all.some(b => b.id === id) ? id as Building['id'] : ''); }} onPointerLeave={() => { pointing.set(''); glance.set(false); }}>
       <div className="say" key={beside ? 'side' : 'street'}>{beside ? <><h1 tabIndex={-1}>My museum</h1><p>Everything you have made is inside.</p></> : <><h1 tabIndex={-1}>What do you want to make?</h1><p>Pick a building.</p></>}</div>
+      {here === 'street' && !beside && <div className={`quick ${now ? 'off' : ''}`}>
+        {!waiting && <IconButton icon={<DiceIcon />} disabled={rolling} onClick={() => void surprise()}>Surprise me</IconButton>}
+        {(waiting > 0 || ideas.length > 0) && <IconButton icon={<BulbIcon />} onClick={() => { backToIdeas(); go('ideas'); }}>{waiting ? 'Ideas being made' : 'Your last ideas'}</IconButton>}
+      </div>}
       <AnimatePresence initial={false}>
         {here === 'street' && <motion.button key={beside ? 'back' : 'museum'} ref={swing} type="button" className={`swing-round ${beside ? 'left' : 'right'}`} aria-label={beside ? 'Turn back to the street' : 'Turn to the museum'} onClick={() => turn(!beside)}
           initial={{ opacity: 0, x: beside ? -60 : 60 }} animate={{ opacity: 1, x: 0, transition: { delay: turned ? 0.95 : 0.6, duration: 0.5, ease: [0.2, 0.8, 0.2, 1] } }} exit={{ opacity: 0, x: beside ? 160 : -160, transition: { duration: 0.4, ease: 'easeIn' } }}

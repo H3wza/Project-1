@@ -25,7 +25,7 @@ export async function saveCopy(): Promise<string> {
   const said = `Copy saved, with ${projects.length} project${projects.length === 1 ? '' : 's'}. Keep the file somewhere safe.${lost ? ` ${lost} photo${lost === 1 ? '' : 's'} could not be read, so ${lost === 1 ? 'it is' : 'they are'} not in it.` : ''}`;
   if (inClaude()) {
     const d = await Promise.race([window.claude!.use!('downloads').catch(() => null), new Promise<null>(no => setTimeout(no, 12_000, null))]) as Downloads | null;
-    if (!d) return 'Files cannot be saved from here. Sign in to Claude and open this page again, then try once more.';
+    if (!d) return 'A copy cannot be saved from here. Your projects are still kept in this browser.';
     try { await d.save({ filename, data }); return said; } catch (e) { return (e as { code?: string })?.code === 'declined' ? 'No copy was saved.' : 'The copy could not be saved here. Try again, or open this page in a browser on a computer.'; }
   }
   const url = URL.createObjectURL(data), a = document.createElement('a'); a.href = url; a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60_000);

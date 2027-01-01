@@ -3,7 +3,7 @@
 Read this first, then open only the files you need. `README.md` explains the why; where the two differ, trust the code.
 If you move something listed here, update its line. Keep this file short, because every thread reads it.
 
-Stack: React 19, TypeScript, Vite, three.js. No picture or sound files: everything is drawn or made in code.
+Stack: React 19, TypeScript, Vite, three.js. No picture or sound files: everything is drawn or made in code. The two fonts are in `src/fonts/`.
 
 ## Places
 
@@ -32,9 +32,10 @@ Devices without 3D get drawings: `lib/town.ts` (street), `lib/scene.ts` (lodge),
 - **Games:** `games/list.ts` lists all 15. Each one is a file in `games/classic`, `modern` or `ours`, drawn on 360x480. `kit.ts` is what a game gets, `runner.ts` passes on keys and touch, `sounds.ts` and `art.ts` hold sounds and pixel pictures. `tests/games.test.ts` plays them all.
 - **Easter eggs:** `lib/eggs.ts` (what each one says, how often to poke), `components/Eggs.tsx` (what crosses the screen). The cat in The Art Studio has the key of the red door.
 - **Speed:** `three/bake.ts` (light worked out once), `keep` and `pace` in `engine.ts`.
-- **Ideas:** `pages/Ideas.tsx`, `lib/session.ts` (answers, asking), `lib/ai.ts` (Claude or server), `shared/prompts.ts`, `api/claude.ts` (server), `lib/examples.json` (no AI).
+- **Ideas:** `pages/Ideas.tsx`, `lib/session.ts` (answers, asking), `lib/ai.ts` (Claude or server), `shared/prompts.ts`, `api/claude.ts` (server), `lib/examples.json` (no AI, picked by `lib/examples.ts`; `"want":"mend"` marks a repair, shown after "Mend something" in the lodge).
 - **One idea and its steps:** `pages/Plan.tsx`; finishing it: `DoneDialog.tsx`, `lib/points.ts`.
 - **Saved ideas and projects:** `lib/shelf.ts` (kept in the browser), `pages/Saved.tsx`, `lib/photos.ts`, `lib/backup.ts`. `roomOf` in `rooms/index.ts` picks an idea's room.
+- **Slow or broken:** `components/Loading.tsx` and `.opening` in `index.html` (words while something loads), `Rescue.tsx` (a page that breaks), `lib/whole.ts` (damaged saved data).
 - **Styles:** all in `styles/app.css`. **App name:** `shared/brand.ts`.
 
 ## Check

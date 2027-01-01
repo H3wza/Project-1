@@ -2,11 +2,12 @@
 import type { Idea, Size, Time } from '../../shared/types';
 import { createStore, disk } from './store';
 import { deletePhoto } from './photos';
+import { wholeList, wholeProject } from './whole';
 
 export interface Made { on: string; at: number; time: Time; hard: Size; points: number; photo?: string }
 export interface Project extends Idea { ticks: number[]; at: number; made?: Made }
 
-const read = () => disk.get<Project[]>('projects', []).filter(p => p?.id && p.title && Array.isArray(p.steps));
+const read = () => wholeList<Project>(disk.get('projects', []), wholeProject);
 const store = createStore<{ items: Project[]; kept: boolean }>({ items: read(), kept: true });
 const write = (items: Project[]) => { const kept = disk.set('projects', items); store.set({ items, kept }); return kept; };
 
