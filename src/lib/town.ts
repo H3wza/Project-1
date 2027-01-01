@@ -61,6 +61,8 @@ export const SKY = `<svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid sl
 <rect width="1200" height="700" fill="url(#h-sky)"/><g class="stars">${Array.from({ length: 90 }, (_, i) => `<circle cx="${(i * 271) % 1200}" cy="${(i * 97) % 520}" r="${0.8 + (i % 3) * 0.5}"/>`).join('')}</g><circle cx="860" cy="130" r="38" class="moon"/>
 <g class="cloud back">${cloud(220, 420, 1.3)}${cloud(980, 380, 1.5)}${cloud(620, 520, 1.7)}</g><g class="cloud mid">${cloud(60, 580, 2.4)}${cloud(1130, 600, 2.5)}${cloud(560, 690, 2.6)}</g><g class="cloud near">${cloud(290, 760, 3)}${cloud(900, 770, 3.1)}</g>
 ${season === 'winter' ? `<g class="snowing">${Array.from({ length: 34 }, (_, i) => `<circle cx="${(i * 353) % 1200}" cy="${(i * 137) % 700}" r="${1.6 + (i % 3) * 0.8}" style="animation-delay:-${(i * 0.7) % 9}s"/>`).join('')}</g>` : ''}
+<g class="first-look"><rect width="1200" height="700"/><g class="rings" transform="translate(90 -24) scale(.85)"><ellipse cx="600" cy="345" rx="262" ry="112" transform="rotate(-20 600 345)"/><ellipse cx="600" cy="345" rx="238" ry="80" transform="rotate(54 600 345)"/></g>
+<g transform="translate(90 -24) scale(.85) rotate(11 600 345)"><circle cx="600" cy="312" r="46" class="lit"/><g class="wire"><path d="M566 436C562 396 500 372 500 296a100 100 0 0 1 200 0c0 76-62 100-66 140"/><path d="M590 436C588 390 552 360 552 292q0-94 48-96 48 2 48 96c0 68-36 98-38 144"/><path d="M566 438q34 20 68 2M566 462q34 20 68 2M566 486q34 20 68 2M580 508q20 14 40 1"/></g></g></g>
 </svg>`;
 
 /** The drawn museum room, seen from its door. The frames themselves are on the page. */
