@@ -39,8 +39,8 @@ export function loadPuter(): Promise<Puter | null> {
 }
 
 /** Opens Puter's sign-in window. Call it straight from a click, or the browser blocks the window. Someone new gets an account without filling anything in, if Puter allows it. */
-export async function signIn(): Promise<boolean> {
-  try { await window.puter!.auth.signIn({ attempt_temp_user_creation: true }); disk.set('puter', true); return true; } catch { return false; }
+export async function signIn(): Promise<'yes' | 'blocked' | 'no'> {
+  try { await window.puter!.auth.signIn({ attempt_temp_user_creation: true }); disk.set('puter', true); return 'yes'; } catch (e) { return (e as { error?: string } | null)?.error === 'popup_blocked' ? 'blocked' : 'no'; }
 }
 /** The visitor signed in on this device, now or on an earlier visit. */
 export async function signedIn(): Promise<boolean> { return disk.get('puter', false) && !!(await loadPuter())?.auth.isSignedIn(); }

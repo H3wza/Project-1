@@ -405,5 +405,5 @@ dialog.workbench{position:fixed;inset:0;width:100%;max-width:none;height:100dvh;
 .puter-ask li{line-height:1.45}.puter-ask li+li{margin-top:8px}
 .info-links{display:flex;flex-wrap:wrap;gap:0 18px}.info-links .link{min-height:24px;color:var(--ring);font-size:inherit;font-weight:400}
 #root:has(.playing) .info-open{display:none}@media(max-width:400px){.corner .sound{width:34px!important}}
-@media(max-width:640px){.corner{gap:0}.corner .sound{width:40px}.info-list button{padding:4px 11px;font-size:15px}.puter-ask .popup-in{gap:10px;padding:18px 18px 16px}.puter-ask li{font-size:15px;line-height:1.35}.puter-ask li+li{margin-top:5px}.info .popup-in{padding:18px 18px 12px}}
+@media(max-width:640px){.corner{gap:0}.puter-ask .more{flex-wrap:nowrap;gap:8px}.puter-ask .more>button{padding-inline:13px;font-size:16px;white-space:nowrap}.corner .sound{width:40px}.info-list button{padding:4px 11px;font-size:15px}.puter-ask .popup-in{gap:10px;padding:18px 18px 16px}.puter-ask li{font-size:15px;line-height:1.35}.puter-ask li+li{margin-top:5px}.info .popup-in{padding:18px 18px 12px}}
 @media(max-height:479px){.info .popup-in{gap:6px;padding:10px 20px 8px}.info-list{grid-template-columns:repeat(3,1fr)}.info-list button{min-height:44px}.puter-ask li{font-size:14px;line-height:1.3}.puter-ask li+li{margin-top:2px}.info .draft{padding:4px 12px;font-size:14px}}
