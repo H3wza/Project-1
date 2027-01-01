@@ -1,5 +1,5 @@
 // On our own website: the free sign-in that turns on live ideas (lib/puter.ts). Shows nothing where it is not needed or cannot work.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { NAME } from '../../shared/brand';
 import { inClaude } from '../lib/ai';
@@ -23,9 +23,11 @@ export function SignIn({ line, onDone }: { line?: boolean; onDone?(): void }) {
 
 /** Nothing goes to Puter before its button is pressed. The button needs the script to be there already, or the browser blocks Puter's own window. */
 function PuterAsk({ onClose }: { onClose(signedIn: boolean): void }) {
-  const { ready } = puter.use(), [state, setState] = useState<'' | 'busy' | 'bad'>(''), [down, setDown] = useState(false), leave = () => { if (down) puter.patch({ down }); onClose(false); };
+  const { ready } = puter.use(), [state, setState] = useState<'' | 'busy' | 'wait' | 'bad' | 'blocked'>(''), tries = useRef(0), [down, setDown] = useState(false), leave = () => { if (down) puter.patch({ down }); onClose(false); };
   useEffect(() => { void loadPuter().then(p => setDown(!p)); }, []);
-  const start = () => { setState('busy'); void signIn().then(async yes => { if (!yes) { setState('bad'); return; } await peek(); onClose(true); }); };
+  // Puter's window can end up behind this one, and then nothing tells us. So after a moment it can be opened again. An older window that fails late changes nothing, but it may still succeed.
+  useEffect(() => { if (state !== 'busy') return; const t = setTimeout(() => setState('wait'), 3000); return () => clearTimeout(t); }, [state]);
+  const start = () => { const n = ++tries.current; setState('busy'); void signIn().then(async how => { if (how === 'yes') { await peek(); if (session.get().live) { onClose(true); return; } } if (n === tries.current) setState(how === 'blocked' ? 'blocked' : 'bad'); }); };
   const to = (page: string, name: string) => <a href={`https://puter.com/${page}`} target="_blank" rel="noreferrer">{name}</a>;
   // Outside the form that the question stands in, so that no button here can send the answers.
   return createPortal(<Popup title="Live ideas with Puter" className="puter-ask" onClose={leave}>
@@ -35,9 +37,9 @@ function PuterAsk({ onClose }: { onClose(signedIn: boolean): void }) {
       <li><b>What is sent.</b> Your answers, questions and photos of your things. Write nothing private.</li>
       <li><b>Account.</b> Puter needs one, and may make a temporary one for you. You must be 13 or older. Under 18, ask a parent first.</li>
     </ul>
-    <p className="fine">Read Puter’s {to('terms', 'terms')} and {to('privacy', 'privacy policy')}. Ready-made ideas need none of this.</p>
-    <div className="more"><button type="button" className="main" disabled={!ready || state === 'busy'} onClick={start}>{state === 'busy' ? 'Signing in…' : down ? 'Not reachable' : !ready ? 'Loading…' : state === 'bad' ? 'Try again' : 'Agree and continue'}</button><button type="button" className="second" onClick={leave}>Not now</button></div>
-    <p role="status" className="said">{down ? 'Puter cannot be reached right now. Ready-made ideas still work.' : state === 'bad' ? 'The sign-in did not finish. Ready-made ideas still work.' : ''}</p>
+    <p className="fine">Read Puter’s {to('terms', 'terms')} and {to('privacy', 'privacy policy')}.{state || down ? '' : ' Ready-made ideas need none of this.'}</p>
+    <div className="more"><button type="button" className="main" disabled={!ready || state === 'busy'} onClick={start}>{state === 'busy' ? 'Signing in…' : down ? 'Not reachable' : !ready ? 'Loading…' : state === 'wait' ? 'Open it again' : state ? 'Try again' : 'Agree and continue'}</button><button type="button" className="second" onClick={leave}>Not now</button></div>
+    <p role="status" className="said">{down ? 'Puter cannot be reached right now. Ready-made ideas still work.' : state === 'blocked' ? 'Your browser blocked Puter’s window. Allow pop-ups here and try again.' : state === 'bad' ? 'The sign-in did not finish. Ready-made ideas still work.' : state ? 'Finish in Puter’s window. If you cannot see it, look behind this one.' : ''}</p>
   </Popup>, document.body);
 }
 
