@@ -1,4 +1,4 @@
-// The intro: scrolling takes you through the clouds, high above the town. No building is shown here, because the button at the end reveals the street.
+// The intro. It opens on one calm screen: the name in front of a bulb made of wire (three/idea.ts). Scrolling takes you through the clouds, high above the town. No building is shown here, because the button reveals the street.
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
 import { useEffect, useRef } from 'react';
 import { NAME } from '../../shared/brand';
@@ -17,15 +17,18 @@ const land = () => { play('dive'); go('street'); };
 export function Intro() {
   const calm = useReducedMotion(), one = useRef<HTMLElement>(null), two = useRef<HTMLElement>(null);
   const a = useScroll({ target: one, offset: ['start end', 'end start'] }).scrollYProgress, b = useScroll({ target: two, offset: ['start end', 'end end'] }).scrollYProgress;
-  const y = useTransform(a, [0.1, 0.9], ['62%', '-58%']), seen = useTransform(a, [0.7, 0.84], [1, 0]), hint = useTransform(useScroll().scrollY, [0, 160], [1, 0]), skip = useTransform(b, [0.55, 0.75], [1, 0]), press = useTransform(skip, v => (v < 0.1 ? 'none' : 'auto'));
+  const y = useTransform(a, [0.1, 0.9], ['62%', '-58%']), seen = useTransform(a, [0.7, 0.84], [1, 0]), down = useScroll().scrollY, skip = useTransform([down, b], ([d, e]: number[]) => Math.min(Math.max(0, Math.min(1, (d - innerHeight * 0.35) / (innerHeight * 0.3))), Math.max(0, Math.min(1, (0.75 - e) / 0.2)))), press = useTransform(skip, v => (v < 0.1 ? 'none' : 'auto'));
   useEffect(() => { // a second visit starts from the beginning
     history.scrollRestoration = 'manual'; return () => { history.scrollRestoration = 'auto'; };
   }, []);
   return (
     <main className="intro">
       <motion.button type="button" className="skip" style={{ opacity: skip, pointerEvents: press }} onClick={land}>Skip</motion.button>
-      <motion.p className="hint-down" style={{ opacity: hint }}>Scroll down<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6" /></svg></motion.p>
-      <div className="door"><h1 tabIndex={-1}>{NAME}</h1><p>Ideas you can make from what you already have.</p></div>
+      <div className="door">
+        <h1 tabIndex={-1} aria-label={NAME}>{NAME.split(/(\d)/).map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part))}</h1>
+        <p>Ideas you can make from what you already have.</p>
+        <div className="base"><span className="hint-down">Scroll to see how<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6" /></svg></span><button type="button" className="main" onClick={land}>Start making</button><span className="slow">Take your time.</span></div>
+      </div>
       {/* Text lying back in space. Adapted from Skiper UI, skiper28 "3D perspective text" (free version, https://skiper-ui.com). */}
       <section ref={one} className="walk floor-text" aria-label="How it works"><div><motion.ol style={calm ? undefined : { y, rotateX: 46, opacity: seen }}>{STEPS.map(s => <li key={s}>{s}</li>)}</motion.ol></div></section>
       {/* Our own sideways reveal: each word slides in from the right as you scroll. */}

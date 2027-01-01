@@ -43,7 +43,7 @@ export function Stage() {
       if (view === 'arcade') { aimArcade(infoOf(at.id)?.wall ?? games); setDrift(0); return; }
       if (inside) { const i = show.findIndex(p => p.id === near); aimMuseum(view === 'plan' ? 'plan' : near === 'work' ? 'work' : i < 0 ? 'hall' : `p${i}`); setDrift(0); return; }
       if (view !== 'intro') { const to = (view === 'saved' ? 'ideas' : view) as 'start'; if (room === 'lodge') aim(to); else aimRoom(room, to); setDrift(0); return; }
-      const [one, two] = document.querySelectorAll('.walk'), far = (el: Element | undefined) => (el ? Math.max(0, Math.min(1, (innerHeight * 0.92 - el.getBoundingClientRect().top) / (innerHeight * 0.85))) : 0), a = one ? Math.max(0, Math.min(1, (innerHeight * 0.46 - one.getBoundingClientRect().top) / (innerHeight * 0.6))) : 0, b = far(two);
+      const [one, two] = document.querySelectorAll('.walk'), far = (el: Element | undefined) => (el ? Math.max(0, Math.min(1, (innerHeight * 0.92 - el.getBoundingClientRect().top) / (innerHeight * 0.85))) : 0), a = one ? Math.max(0, Math.min(1, (innerHeight * 0.94 - one.getBoundingClientRect().top) / (innerHeight * 1.08))) : 0, b = far(two);
       setDrift(0); if (b > 0) aimSky('among', 'deep', b); else aimSky('high', 'among', a);
       frame.current?.style.setProperty('--far', String(a + b));
     };
@@ -78,7 +78,7 @@ export function Stage() {
   useEffect(() => { if (!inside) facing.set(''); }, [inside]);
 
   return (<>
-    <div ref={frame} className={`stage ${view === 'intro' || view === 'street' ? 'open-air' : ''}`} aria-hidden="true">
+    <div ref={frame} className={`stage ${view === 'intro' || view === 'street' ? 'open-air' : ''} ${view === 'intro' ? 'first' : ''}`} aria-hidden="true">
       {(mode === 'flat' || under) && <>{seen && <Room box="0 0 1200 700" />}<div className={`whole ${beside ? 'beside' : ''}`}><div className={`town ${shown === 'street' ? 'on' : ''}`} dangerouslySetInnerHTML={town} /><div className={`town side ${shown === 'street' ? 'on' : ''}`} dangerouslySetInnerHTML={side} /></div><div className={`town museum-hall ${shown === 'museum' ? 'on' : ''}`} dangerouslySetInnerHTML={hall} /><div className={`town museum-hall ${shown === 'arcade' ? 'on' : ''}`} dangerouslySetInnerHTML={den2} />{drawn.map(d => <div key={d.id} className={`town museum-hall ${shown === d.id ? 'on' : ''}`} dangerouslySetInnerHTML={d.html} />)}<div className={`heights ${view === 'intro' ? 'on' : ''}`} dangerouslySetInnerHTML={sky} /></>}
       {(mode !== 'flat' || tries > 0) && <canvas key={tries} ref={canvas} className={mode} />}
     </div>

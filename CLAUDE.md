@@ -9,7 +9,7 @@ Stack: React 19, TypeScript, Vite, three.js. No picture or sound files: everythi
 
 | Place | Page | 3D inside | Outside | Texts, colours, sounds |
 |---|---|---|---|---|
-| Intro (clouds) | `pages/Intro.tsx` | `three/sky.ts` | | |
+| Intro (opening screen, then clouds) | `pages/Intro.tsx` | `three/idea.ts` (the wire bulb), `three/sky.ts` | | |
 | Street | `pages/Street.tsx` | `three/street.ts`, `weather.ts`, `lib/season.ts` | | `lib/places.ts` (buildings) |
 | Lodge (any idea) | `pages/Start.tsx` | `three/lodge.ts` (light, fire), `furnish.ts` (objects) | `street.ts` | |
 | The Spark Shop, `spark` (electronics) | `Start.tsx` | `three/spark.ts`, `robots.ts` | `street.ts` | `rooms/spark.ts` |
