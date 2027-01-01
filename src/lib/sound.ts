@@ -7,7 +7,7 @@ import { heard, place as where, raining } from './stage';
 import { createStore, disk } from './store';
 
 export const sound = createStore<boolean>(disk.get('sound', true));
-type Name = 'tap' | 'tick' | 'idea' | 'roar' | 'count' | 'land' | 'dive' | 'purr';
+type Name = 'tap' | 'tick' | 'idea' | 'roar' | 'count' | 'land' | 'dive' | 'purr' | 'build' | 'ready';
 
 let ctx: AudioContext | null = null, all: GainNode, hearth: GainNode, wet: GainNode, wind: GainNode, shop: GainNode, air: BiquadFilterNode, hush: AudioBuffer, rest = 0;
 
@@ -90,7 +90,11 @@ export function play(name: Name) {
   if (name === 'purr') for (let i = 0; i < 14; i++) brush(170, 0.5, 0.02, 0.05, i * 0.075);
   if (name === 'roar') brush(850, 0.5, 0.45, 2);
   if (name === 'land') { note(150, 62, 0.4, 0.2); brush(700, 0.16, 0.003, 0.09); note(392, 390, 0.045, 1.3, 0.1); note(587.3, 585, 0.035, 1.6, 0.22); }
+  if (name === 'build') { note(262, 130, 0.12, 0.09); [392, 523.3, 659.3].forEach((hz, i) => note(hz, hz * 0.999, 0.05, 0.6, 0.12 + i * 0.09)); }
+  if (name === 'ready') [392, 523.3, 659.3, 784, 1046.5, 1318.5].forEach((hz, i) => { note(hz, hz * 0.998, 0.075, 1.4, i * 0.1); note(hz / 2, hz / 2, 0.04, 1.2, i * 0.1); });
 }
+/** A kitchen timer that goes off. */
+export const ring = () => { if (!sound.get() || !ctx || document.hidden) return; for (let j = 0; j < 3; j++) [784, 987.8, 1174.7].forEach((hz, i) => note(hz, hz * 0.998, 0.11, 0.7, j * 0.85 + i * 0.14)); };
 
 export function startSound() {
   for (const e of ['pointerup', 'keydown', 'click']) addEventListener(e, () => { if (ctx?.state !== 'running') wake(); }, { capture: true, passive: true });

@@ -19,12 +19,18 @@ addEventListener('storage', e => { if (e.key === 'hearthmade.projects') store.pa
 
 const dropped = new Map<string, Project>(); // so pressing Saved by mistake, then Save, brings the ticked steps back
 
+/** Ids that were removed on this device and that the account does not know about yet. See lib/sync.ts. */
+export const removals = { all: () => Object.keys(disk.get<Record<string, 1>>('removed', {})), add(id: string) { disk.set('removed', { ...disk.get<Record<string, 1>>('removed', {}), [id]: 1 }); }, done(ids: string[]) { if (ids.length) disk.set('removed', Object.fromEntries(removals.all().filter(x => !ids.includes(x)).map(x => [x, 1]))); } };
+
 /** The saved idea that was just taken away, while it can still be brought back. */
 export const gone = createStore<Project | null>(null);
 
 export const shelf = {
   use: store.use,
   all: () => store.get().items,
+  follow: store.follow,
+  /** Puts the whole list in its place, after it was joined with the one from the account. */
+  replace: (items: Project[]) => write(items),
   /** Adds projects from a saved copy. One with the same id is replaced. Returns false, and changes nothing, if the browser cannot keep them. */
   add(more: Project[]): boolean {
     const now = store.get().items, ids = new Set(more.map(p => p.id)), items = [...more, ...now.filter(p => !ids.has(p.id))];
@@ -35,7 +41,7 @@ export const shelf = {
   save(idea: Idea, change: Partial<Project> = {}): Project {
     const { items } = store.get(), old = items.find(p => p.id === idea.id);
     const next: Project = { ticks: [], at: Date.now(), ...idea, ...(old ?? dropped.get(idea.id)), ...change };
-    if (gone.get()?.id === idea.id) gone.set(null);
+    if (gone.get()?.id === idea.id) gone.set(null); removals.done([idea.id]);
     write(old ? items.map(p => (p.id === idea.id ? next : p)) : [next, ...items]); if (!old || change.made) hold();
     return next;
   },
@@ -43,7 +49,7 @@ export const shelf = {
   remove(id: string, undo = false) {
     const was = shelf.get(id), photo = was?.made?.photo;
     if (was && !was.made) { dropped.set(id, was); if (undo || was.ticks.length) gone.set(was); }
-    write(store.get().items.filter(p => p.id !== id));
+    write(store.get().items.filter(p => p.id !== id)); if (was) removals.add(id);
     if (photo) void deletePhoto(photo);
   },
 };

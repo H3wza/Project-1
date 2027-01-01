@@ -7,6 +7,7 @@ import { deletePhoto, savePhoto, shrinkPhoto, usePhotos } from '../lib/photos';
 import { party } from '../lib/party';
 import { HARD, PHOTO_POINTS, pointsFor } from '../lib/points';
 import { shelf, type Project } from '../lib/shelf';
+import { sync } from '../lib/sync';
 import type { Idea } from '../../shared/types';
 import { Choice } from './Choice';
 
@@ -16,7 +17,7 @@ export function DoneDialog({ idea, onClose }: { idea: Idea | Project; onClose(fi
   const [time, setTime] = useState<Time>(was?.time ?? idea.time), [hard, setHard] = useState<Size>(was?.hard ?? 2);
   const [fresh, setFresh] = useState<{ blob: Blob; url: string } | null>(null), [kept, setKept] = useState(was?.photo);
   const [busy, setBusy] = useState(false), [problem, setProblem] = useState('');
-  const [keptUrl] = usePhotos([kept]);
+  const [keptUrl] = usePhotos([kept]), now = sync.use(), alone = now === 'none' || now === 'off' || now === 'other';
   const shown = fresh?.url || keptUrl, points = pointsFor(time, hard, !!(fresh || kept));
 
   useEffect(() => { box.current!.showModal(); }, []);
@@ -52,7 +53,7 @@ export function DoneDialog({ idea, onClose }: { idea: Idea | Project; onClose(fi
             {shown && <img src={shown} alt="What you made" className="shot" />}
             <div className="more"><input ref={file} type="file" id="photo" className="sr" accept="image/*" onChange={e => void choose(e.target.files?.[0])} /><label htmlFor="photo" className="second">{shown ? 'Change photo' : 'Choose a photo'}</label>
             {shown && <button type="button" className="link" onClick={() => { setFresh(null); setKept(undefined); setProblem(''); }}>Remove photo</button>}</div>
-            <p className="fine">Your photo stays in this browser. It is not uploaded.</p>
+            <p className="fine">{alone ? 'Your photo stays in this browser. It is not uploaded.' : 'Only you can see your photo. It is also kept for your other devices.'}</p>
           </div>
         </div>
         {problem && <p className="bad" role="alert">{problem}</p>}

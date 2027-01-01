@@ -8,13 +8,13 @@ import { promptFor } from '../../shared/prompts';
 export class AskError extends Error { constructor(public code: AiError) { super(code); } }
 type Listen = { signal: AbortSignal; onText(all: string): void };
 type Ask = (task: Task, listen: Listen) => Promise<string>;
-type Sample = (prompt: string, options: object) => Promise<{ text: string }>;
+type Sample = ((prompt: string, options: object) => Promise<{ text: string }>) & { limits?(): Promise<{ images?: object }> };
 declare global { interface Window { claude?: { use?(name: string): Promise<unknown> } } }
 
 const HOST_CODES: Record<string, AiError> = { not_granted: 'not_allowed', rate_limited: 'too_many', session_expired: 'sign_in', refused: 'refused' };
 
 const insideClaude = (sample: Sample): Ask => async (task, { signal, onText }) => {
-  try { return (await sample(promptFor(task), { cache: false, effort: 'low', signal, onText: (u: { text: string }) => onText(u.text) })).text; }
+  try { return (await sample(promptFor(task), { cache: false, effort: 'low', ...(task.task === 'photo' && { images: new Blob([Uint8Array.from(atob(task.image), c => c.charCodeAt(0))], { type: 'image/jpeg' }) }), signal, onText: (u: { text: string }) => onText(u.text) })).text; }
   catch (e) { throw new AskError(HOST_CODES[(e as { code?: string })?.code ?? ''] ?? 'failed'); }
 };
 
@@ -60,4 +60,9 @@ export async function findClaude(): Promise<Ask | null> {
   const ask = await (found ??= connect());
   if (!ask) found = null;
   return ask;
+}
+/** Can Claude look at a photo here? Inside Claude that depends on what the page has declared and on who is looking. */
+export async function canSee(): Promise<boolean> {
+  if (!(await findClaude())) return false; if (!inClaude()) return true;
+  try { return !!(await (await asked)?.limits?.())?.images; } catch { return false; }
 }

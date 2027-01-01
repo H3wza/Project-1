@@ -1,4 +1,4 @@
-// Photos of finished projects. They stay in this browser and are never uploaded.
+// Photos of finished projects. They stay in this browser. Only lib/sync.ts copies them, to the person's own private place in their account.
 import { useEffect, useState } from 'react';
 
 let opening: Promise<IDBDatabase> | null = null;
@@ -25,6 +25,8 @@ export async function savePhoto(photo: Blob): Promise<string> {
   await run('readwrite', s => s.put(photo, id));
   return id;
 }
+/** Keeps a photo that came from another device, under the name it already has. */
+export async function putPhoto(id: string, photo: Blob) { await run('readwrite', s => s.put(photo, id)); urls.delete(id); }
 /** The photo itself, or nothing if it is not there. */
 export const readPhoto = (id: string) => run<Blob | undefined>('readonly', s => s.get(id)).catch(() => undefined);
 export async function deletePhoto(id: string) {
@@ -52,12 +54,12 @@ export function useAlbum(ids: (string | undefined)[]): { urls: string[]; ready: 
 }
 
 /** Shrinks a photo before it is kept, and turns it the right way up. */
-export async function shrinkPhoto(file: File): Promise<Blob> {
+export async function shrinkPhoto(file: Blob, most = 1400, quality = 0.85): Promise<Blob> {
   const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
-  const k = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
+  const k = Math.min(1, most / Math.max(bmp.width, bmp.height));
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
   const x = c.getContext('2d')!;
   x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
-  return new Promise((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error('blank'))), 'image/jpeg', 0.85));
+  return new Promise((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error('blank'))), 'image/jpeg', quality));
 }
