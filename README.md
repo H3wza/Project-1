@@ -42,6 +42,9 @@ The server limits each visitor to 12 sets of ideas, 45 drawings, 40 questions ab
 
 - Projects, points and photos live in the visitor's browser. On your own server there are no accounts, so they do not follow people to another device, and clearing the browser's data removes them. Inside Claude, the app's owner gets the same projects on every device (`src/lib/sync.ts`). The app asks the browser to keep them, and **Save a copy** in My museum puts everything in one file that **Bring back a copy** can read (`src/lib/backup.ts`).
 
+- The small "i" at the top opens the legal pages and **Your data**, where a visitor can delete everything. Before you run your own copy, fill in who you are in `shared/brand.ts`, or the pages keep saying that they are a draft. They are written with care, but a lawyer has not read them.
+- On Vercel, `vercel.json` sends security headers that let only our own code and Puter's run. If you change the small script in `index.html`, `npm test` tells you the new hash to put there.
+
 ## Where things are
 
 | Folder | What it holds |

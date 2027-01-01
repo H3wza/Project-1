@@ -3,7 +3,7 @@
 Read this first, then open only the files you need. Where it differs from the code, trust the code.
 If you move something listed here, update its line. Keep this file short, because every thread reads it.
 
-Stack: React 19, TypeScript, Vite, three.js. No picture or sound files: everything is drawn or made in code. The two fonts are in `src/fonts/`.
+Stack: React 19, TypeScript, Vite, three.js. No picture or sound files: everything is drawn or made in code (only `public/share.jpg`, for links in chats, is a picture). The two fonts are in `src/fonts/`.
 
 ## Places
 
@@ -35,12 +35,15 @@ Devices without 3D get drawings: `lib/town.ts` (street), `lib/scene.ts` (lodge),
 - **Ideas:** `pages/Ideas.tsx`, `lib/session.ts` (answers, asking), `lib/ai.ts` (Claude or server), `shared/prompts.ts`, `api/claude.ts` (server), `lib/ready/<room>/*.json` (ready-made ideas for when there is no AI, picked by `lib/examples.ts`, which fetches one room at a time; a new file in a room's folder is found by itself. `want` is `elec` in `spark`, `useful` in `wood`, `decor` in `art`, `craft` with `"gift":true` in `ribbon`, and `craft` or `mend` (a repair, shown after "Mend something") in `lodge`).
 - **One idea and its steps:** `pages/Plan.tsx`; finishing it: `DoneDialog.tsx`, `lib/points.ts`; picture to share: `ShareDialog.tsx`, `lib/share.ts`.
 - **Making mode** (one big step at a time): `components/Making.tsx`, with the timer and reading aloud in `lib/making.ts`, `TimerAlert.tsx`, `lib/waits.ts`. Its Help button: `lib/tips.ts` (swaps and fixes without AI), then Claude.
-- **Live ideas on our own website:** `lib/puter.ts` (the visitor's own free Puter account pays, so no key is needed), `components/SignIn.tsx` (the sign-in, and the line with costs that shows with `?test` in the address). Never runs inside Claude.
+- **Live ideas on our own website:** `lib/puter.ts` (the visitor's own free Puter account pays, so no key is needed), `components/SignIn.tsx` (the window that explains Puter before its script is loaded, the sign-in, and the line with costs that shows with `?test` in the address). Never runs inside Claude.
 - **Photo of my things:** `components/Snap.tsx`, `lib/look.ts`.
 - **Same projects on every device:** `lib/sync.ts` (talks to the Claude account), `lib/merge.ts` (joins two lists, loses nothing), `SyncLine.tsx`. Only the app's owner has it. Anyone else keeps projects in the browser.
 - **Small windows and messages:** `Popup.tsx` (any window over the page), `Notices.tsx` (undo, "When will you make it?", the reminder; days in `lib/plans.ts`).
 - **When Claude blocks something:** `lib/files.ts` copies text and saves files. Without live ideas: `AskYourself.tsx`. Backup as text: `TextBackup.tsx`.
 - **Saved ideas and projects:** `lib/shelf.ts` (kept in the browser), `pages/Saved.tsx`, `lib/photos.ts`, `lib/backup.ts`. `roomOf` in `rooms/index.ts` picks an idea's room.
+- **Legal pages and your data** (the "i" at the top, or an address such as `#privacy`): `lib/info.ts` (names), `components/Info.tsx` (window), `Papers.tsx` (the texts, which must match what the app really does), `YourData.tsx` and `lib/reset.ts` (deleting). Who runs the app is in `shared/brand.ts`. While that is empty, the pages say "Draft". Never name the arcade there.
+- **Safety of ideas:** `lib/safety.ts` adds warnings that an idea forgot, and `tooDangerous` drops live and pasted ideas that could badly hurt someone.
+- **Website settings:** `vercel.json` (security headers; the hash in it belongs to the small script in `index.html`, and `tests/launch.test.ts` checks it), `public/` (robots, sitemap, 404). `licenses.txt` is made by the build (`vite.config.ts`).
 - **Slow or broken:** `components/Loading.tsx` and `.opening` in `index.html` (words while something loads), `Rescue.tsx` (a page that breaks), `lib/whole.ts` (damaged saved data).
 - **Styles:** all in `styles/app.css`. **App name:** `shared/brand.ts`.
 
@@ -52,7 +55,7 @@ Only the intro scrolls. Check changed pages at 360x600 and 1366x625, light and d
 ## Publish live
 
 - The live app is the public artifact [What2Make](https://claude.ai/artifact/CuYzn7Eq3gRURq7tWCTNWm). Update that one, never make a new one, and only when the user wants the change live.
-- Run `npm run build` and publish everything in `dist/`, removing old `assets/` files that the new build no longer has. Saved projects live in visitors' browsers, so never rename storage keys (`lib/store.ts`).
+- Run `npm run build` and publish everything in `dist/` except `404.html`, `robots.txt` and `sitemap.xml`, with the title What2Make, removing old `assets/` files that the new build no longer has. Saved projects live in visitors' browsers, so never rename storage keys (`lib/store.ts`).
 - The live page must declare these capabilities before the new files go live: `downloads: {}`, `sample: {"images": true}`, `db: {}`, `user: {}`. Without the last three, the photo button and the sync stay hidden and the rest works.
 - The live `index.html` has a `claude:search` description that the repository does not. Read the live page first and carry it over.
 - `/mnt/project-files/what2make/live-build/` is an older build than the live one. Do not publish from it.

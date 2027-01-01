@@ -53,6 +53,13 @@ export const shelf = {
     write(store.get().items.filter(p => p.id !== id)); if (was) removals.add(id);
     if (photo) void deletePhoto(photo);
   },
+  /** Takes many away at once, for good: there is no Undo. Only after someone said yes to it. */
+  async clear(which: (p: Project) => boolean) {
+    const all = store.get().items, out = all.filter(which); if (!out.length) return;
+    gone.set(null); dropped.clear(); write(all.filter(p => !which(p)));
+    disk.set('removed', { ...disk.get<Record<string, 1>>('removed', {}), ...Object.fromEntries(out.map(p => [p.id, 1])) });
+    await Promise.all(out.map(p => p.made?.photo && deletePhoto(p.made.photo)));
+  },
 };
 
 export const madeOf = (items: Project[]) => items.filter(p => p.made).sort((a, b) => b.made!.at - a.made!.at);

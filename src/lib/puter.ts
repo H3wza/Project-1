@@ -1,5 +1,5 @@
 // Live ideas for visitors of our own website, for free: each visitor signs in to Puter (puter.com), and their own account pays for the AI.
-// Nothing of Puter is loaded before someone could use it, and never inside Claude.
+// Nothing of Puter is loaded before someone opens the window about it (components/SignIn.tsx) or has signed in on an earlier visit, and never inside Claude.
 import type { AiError, Task } from '../../shared/types';
 import { promptFor } from '../../shared/prompts';
 import { createStore, disk } from './store';
@@ -8,6 +8,7 @@ type Chunk = { type?: string; text?: string; stopReason?: string; message?: stri
 interface Puter {
   auth: {
     isSignedIn(): boolean;
+    signOut(): void;
     signIn(o: { attempt_temp_user_creation: boolean }): Promise<unknown>;
     getMonthlyUsage(): Promise<{ allowanceInfo?: { monthUsageAllowance?: number; remaining?: number } }>;
   };
@@ -19,8 +20,8 @@ export const MODELS = { quick: 'claude-haiku-5-5', best: 'claude-sonnet-5-6' };
 // The most an answer may cost, in tokens, so that a runaway answer cannot eat a visitor's free amount.
 const ROOM: Record<Task['task'], number> = { ideas: 12_000, picture: 8000, help: 4000, photo: 4000 };
 
-/** `ready`: the visitor can sign in. `model` and `cost` are only for the test line, which shows when the address has ?test in it. */
-export const puter = createStore({ ready: false, model: 'quick' as keyof typeof MODELS, cost: null as Cost | null });
+/** `ready`: the visitor can sign in. `down`: Puter could not be reached, and the visitor has been told. `model` and `cost` are only for the test line, which shows when the address has ?test in it. */
+export const puter = createStore({ ready: false, down: false, model: 'quick' as keyof typeof MODELS, cost: null as Cost | null });
 /** In dollars. */
 export interface Cost { last: number; left: number; all: number }
 export const TESTING = typeof location !== 'undefined' && new URLSearchParams(location.search).has('test');
@@ -43,6 +44,12 @@ export async function signIn(): Promise<boolean> {
 }
 /** The visitor signed in on this device, now or on an earlier visit. */
 export async function signedIn(): Promise<boolean> { return disk.get('puter', false) && !!(await loadPuter())?.auth.isSignedIn(); }
+
+/** Ends it on this device: the sign-in is forgotten and everything that Puter keeps in this browser is removed. The account at Puter itself stays. Load the page again after this, so that Puter's script is gone too. */
+export function leavePuter() {
+  try { window.puter?.auth.signOut(); } catch { /* the keys go anyway */ }
+  disk.drop('puter'); disk.clear(k => /^puter\b/.test(k));
+}
 
 /** What went wrong, from any of the shapes in which Puter reports it. */
 export function whyPuter(e: unknown): AiError {

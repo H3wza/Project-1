@@ -28,7 +28,7 @@ describe('all ready-made ideas', async () => {
   it('have a picture of plain shapes', () => { for (const i of all) { const pic = pictureOf(i.id)!; expect(pic.length, i.id).toBeLessThan(14000); expect(pic, i.id).toMatch(/^(<(path|rect|circle|ellipse|g|line|polygon)( [\w-]+="[^"<>]*")*\/?>|<\/g>){5,}$/); expect(pic, i.id).not.toMatch(/NaN|undefined|None/); } });
   it('say what can hurt, in the step where it happens', () => {
     for (const i of all) {
-      const warn = i.steps.map(s => s.warn ?? '').join(' '); expect(warn.trim(), i.id).not.toBe(''); expect(safetyOf(i as never), i.id).toBe(i.safety);
+      const warn = i.steps.map(s => s.warn ?? '').join(' '); expect(warn.trim(), i.id).not.toBe(''); expect(safetyOf(i as never).startsWith(i.safety), i.id).toBe(true);
       if (/glue gun/i.test(words(i))) expect(warn, i.id).toMatch(/hot/i);
       expect(words(i), i.id).not.toMatch(/coin (cell|battery)|CR20\d\d|button cell/i);
     }

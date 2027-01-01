@@ -1,4 +1,5 @@
 import { KINDS } from '../../shared/words';
+import { tooDangerous } from './safety';
 import type { Answers, Idea, Kind } from '../../shared/types';
 
 /** Finds every finished {...} in text that may still be arriving. A broken one comes back as null. */
@@ -25,7 +26,7 @@ export function pastedIdeas(text: string, q: Answers, name: string): Idea[] {
   return [];
 }
 
-/** Never trust the reply's shape: keep only what the page can show, or return null. */
+/** Never trust the reply's shape: keep only what the page can show, or return null. An idea that asks for something very dangerous is dropped too. */
 export function cleanIdea(raw: unknown, q: Answers, id: string): Idea | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
@@ -39,7 +40,7 @@ export function cleanIdea(raw: unknown, q: Answers, id: string): Idea | null {
     level: num(r.level, 1, 3, 1) as Idea['level'], time: num(r.time, 0, 3, q.time) as Idea['time'], cost: num(r.cost, 0, 3, 1) as Idea['cost'],
     gather: items(r.gather), buy: items(r.buy), tools: items(r.tools), steps, stuck: s(r.stuck), safety: s(r.safety),
   };
-  return idea.title && idea.pitch && steps.length >= 3 && idea.gather.length + idea.buy.length ? idea : null;
+  return idea.title && idea.pitch && steps.length >= 3 && idea.gather.length + idea.buy.length && !tooDangerous(idea) ? idea : null;
 }
 
 /** What Claude saw in a photo. Never trust the reply: short plain names only, each one once. */

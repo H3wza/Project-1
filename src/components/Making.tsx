@@ -62,7 +62,7 @@ function Help({ idea, at, start, onClose }: { idea: Idea; /** -1 is before the f
     try { await askHelp(idea, Math.max(0, at), question, c.signal, setSaid); if (!c.signal.aborted) setState('done'); } catch (x) { if (!c.signal.aborted) { setSaid((x as Error).message); setState('bad'); } }
   }
   const without = (t: string) => `I do not have this: ${t}. What can I use instead?`, pickThing = (t: string) => { clear(); setThing(t); if (live && !swapFor(t)) void ask(without(t)); };
-  const answer = state === 'busy' && !said ? <p role="status" className="asking">Claude is thinking…</p> : said && <p role="status" className={state === 'bad' ? 'bad' : 'answer'}>{said}</p>;
+  const answer = state === 'busy' && !said ? <p role="status" className="asking">Claude is thinking…</p> : said && <><p role="status" className={state === 'bad' ? 'bad' : 'answer'}>{said}</p>{state === 'done' && <p className="fine">Claude is an AI and can be wrong. Stop if something feels unsafe.</p>}</>;
   const fix = fixFor(step), things = inStep([...idea.gather, ...idea.buy, ...idea.tools], step);
   return (
     <motion.div className="help" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.22 }}>

@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { niceWhen } from '../lib/days';
 import { go, route } from '../lib/nav';
+import { aside } from '../lib/museum';
 import { askDay, daysFrom, dueIn, planFor } from '../lib/plans';
 import { gone, shelf } from '../lib/shelf';
 
@@ -25,7 +26,7 @@ function Lost() {
 }
 
 function When() {
-  const { items } = shelf.use(), id = askDay.use(), { view } = route.use(), p = items.find(x => x.id === id && !x.made), [said, setSaid] = useState('');
+  const { items, kept } = shelf.use(), id = askDay.use(), { view } = route.use(), p = items.find(x => kept && x.id === id && !x.made), [said, setSaid] = useState('');
   // The day of a project is looked up once, when the app opens. What is planned after that waits for the next visit.
   const [dueId, setDue] = useState(() => dueIn(shelf.all())?.id ?? ''), due = view === 'intro' || id ? undefined : items.find(x => x.id === dueId && !x.made && x.due);
   const end = () => { askDay.set(''); setSaid(''); }, asked = useLater(p && !said && id, 14_000, end), told = useLater(said, 3500, end), came = useLater(due, 20_000, () => setDue(''));
@@ -42,4 +43,15 @@ function When() {
   </AnimatePresence>;
 }
 
-export function Notices() { return <div role="status"><Lost /><When /></div>; }
+/** The browser refused to keep a project. Once per visit. */
+function Unkept() {
+  const { kept } = shelf.use(), [seen, setSeen] = useState(false);
+  return <AnimatePresence>{!kept && !seen && (
+    <motion.div className="notice day" {...from(-20)}>
+      <p><b>This browser keeps nothing</b><span>Its storage is blocked or full, so your projects are lost when you close the page.</span></p><Shut onClick={() => setSeen(true)} />
+      <div className="more"><button type="button" className="main" onClick={() => { setSeen(true); aside.set('care'); go('mine'); }}>Save a copy</button></div>
+    </motion.div>
+  )}</AnimatePresence>;
+}
+
+export function Notices() { return <div role="status"><Lost /><When /><Unkept /></div>; }

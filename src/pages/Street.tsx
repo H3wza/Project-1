@@ -44,7 +44,7 @@ export function Street() {
         {(waiting > 0 || ideas.length > 0) && <IconButton icon={<BulbIcon />} onClick={() => { backToIdeas(); go('ideas'); }}>{waiting ? 'Ideas being made' : 'Your last ideas'}</IconButton>}
       </div>}
       <AnimatePresence initial={false}>
-        {here === 'street' && <motion.button key={beside ? 'back' : 'museum'} ref={swing} type="button" className={`swing-round ${beside ? 'left' : 'right'}`} aria-label={beside ? 'Turn back to the street' : 'Turn to the museum'} onClick={() => turn(!beside)}
+        {here === 'street' && <motion.button key={beside ? 'back' : 'museum'} ref={swing} type="button" className={`swing-round ${beside ? 'left' : 'right'}`} onClick={() => turn(!beside)}
           initial={{ opacity: 0, x: beside ? -60 : 60 }} animate={{ opacity: 1, x: 0, transition: { delay: turned ? 0.95 : 0.6, duration: 0.5, ease: [0.2, 0.8, 0.2, 1] } }} exit={{ opacity: 0, x: beside ? 160 : -160, transition: { duration: 0.4, ease: 'easeIn' } }}
           onFocus={e => { if (e.target.matches(':focus-visible')) glance.set(true); }} onBlur={() => glance.set(false)}>
           {!beside && <MuseumIcon />}<span><b>{beside ? 'Street' : 'My museum'}</b><small>{beside ? 'Turn back' : 'What you made'}</small></span><svg className="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d={beside ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} /></svg>

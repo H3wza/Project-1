@@ -23,4 +23,7 @@ export const disk = {
   set(key: string, value: unknown): boolean {
     try { localStorage.setItem('hearthmade.' + key, JSON.stringify(value)); return true; } catch { return false; }
   },
+  drop(key: string) { try { localStorage.removeItem('hearthmade.' + key); } catch { /* blocked here */ } },
+  /** Everything that this browser keeps whose full name passes the test is thrown away. */
+  clear(which: (full: string) => boolean) { try { for (const k of Object.keys(localStorage)) if (which(k)) localStorage.removeItem(k); } catch { /* blocked here */ } },
 };

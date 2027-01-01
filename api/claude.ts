@@ -37,10 +37,10 @@ async function answer(request: Request): Promise<Response> {
   if (request.method !== 'POST') return fail('failed', 405);
   if (!ready) return fail('no_key', 503);
 
-  // Other websites may not spend this key.
+  // Other websites may not spend this key. Browsers always send an origin with a POST, so a request without one does not come from a page.
   const origin = request.headers.get('origin');
   const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host');
-  if (origin && URL.canParse(origin) && new URL(origin).host !== host) return fail('failed', 403);
+  if (!origin || !URL.canParse(origin) || new URL(origin).host !== host) return fail('failed', 403);
 
   const body = await request.text().catch(() => '');
   let raw: unknown = null;

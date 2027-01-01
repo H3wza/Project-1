@@ -9,6 +9,7 @@ import { SoundToggle } from './components/SoundToggle';
 import { Notices } from './components/Notices';
 import { Sparks } from './components/Sparks';
 import { Stage } from './components/Stage';
+import { Info, InfoButton, InfoLinks } from './components/Info';
 import { Loading } from './components/Loading';
 import { Tabs } from './components/Tabs';
 import { ThemeMenu } from './components/ThemeMenu';
@@ -29,7 +30,7 @@ const TITLES = { intro: '', street: 'The street', start: '', ideas: 'Your ideas'
 
 export function App() {
   const { view, id } = route.use(), Page = PAGES[view];
-  useEffect(() => { document.title = (TITLES[view] ? TITLES[view] + ' | ' : '') + NAME; }, [view]);
+  useEffect(() => { document.title = view === 'intro' ? `${NAME}: ideas for things to make by hand` : (TITLES[view] ? TITLES[view] + ' | ' : '') + NAME; }, [view]);
   return (
     <MotionConfig reducedMotion="user">
       <TipProvider>
@@ -40,11 +41,11 @@ export function App() {
             <span>{NAME}</span>
           </button>
           {view !== 'intro' && <Tabs />}
-          <div className="corner"><SoundToggle /><ThemeMenu /></div>
+          <div className="corner"><InfoButton /><SoundToggle /><ThemeMenu /></div>
         </header>
         <Page key={view + id} />
-        {view === 'intro' && <footer className="foot"><Credits /></footer>}
-        <Loading /><Ask /><HandGlow /><Sparks /><Notices /><TimerAlert /><Eggs />
+        {view === 'intro' && <footer className="foot"><Credits /><InfoLinks /></footer>}
+        <Loading /><Ask /><HandGlow /><Sparks /><Notices /><TimerAlert /><Eggs /><Info />
       </TipProvider>
     </MotionConfig>
   );

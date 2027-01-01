@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { bringBack, saveCopy } from '../lib/backup';
+import { info } from '../lib/info';
 import { shelf } from '../lib/shelf';
 import { sync } from '../lib/sync';
 import { SyncLine } from './SyncLine';
@@ -18,6 +19,7 @@ export function Backup() {
         {items.length > 0 && <button type="button" className="second" disabled={busy} onClick={() => void run(saveCopy)}>Save a copy</button>}
         <input ref={file} type="file" id="copy" className="sr" accept=".json,application/json" disabled={busy} onChange={e => { const f = e.target.files?.[0]; if (f) void run(() => bringBack(f)); e.target.value = ''; }} /><label htmlFor="copy" className="second">Bring back a copy</label>
         <button type="button" className="link" onClick={() => setText(true)}>Use text instead</button>
+        <button type="button" className="link" onClick={() => info.set('data')}>Delete my data</button>
       </div>
       <p role="status" className="said">{said}</p>
       {text && <TextBackup some={items.length > 0} onClose={() => setText(false)} />}

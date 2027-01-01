@@ -76,7 +76,7 @@ export function Plan() {
                 <li key={n}><label><input type="checkbox" checked={ticks.includes(n)} onChange={() => tick(n)} /><Tick on={ticks.includes(n)} /><b>{s.when}</b><span>{s.do}{s.warn && <em className="warn"><b>Careful:</b> {s.warn}</em>}</span></label></li>
               ))}
             </ol>
-            {idea.ai && <p className="fine">AI can get things wrong, so check anything that seems unsafe before you start.</p>}
+            <p className="fine">{idea.ai ? 'AI wrote this and can get things wrong.' : 'This was written with the help of AI, and we have not built it ourselves.'} Check anything that seems unsafe before you start. Children need an adult with them.</p>
           </Leaves>}
           {part === 'stuck' && <Leaves key="stuck"><section><h2>If you get stuck</h2><p>{idea.stuck}</p></section></Leaves>}
           {made && undoing && <p role="status">This takes back {made.points} points{made.photo ? ' and removes your photo' : ''}.</p>}

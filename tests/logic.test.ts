@@ -124,7 +124,7 @@ describe('what the server accepts', () => {
 describe('the server', () => {
   afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
   const load = async (key: string) => { vi.stubEnv('ANTHROPIC_API_KEY', key); return (await import('../api/claude')).default.fetch; };
-  const post = (body: string, headers = {}) => new Request('http://site.test/api/claude', { method: 'POST', body, headers: { host: 'site.test', ...headers } });
+  const post = (body: string, headers = {}) => new Request('http://site.test/api/claude', { method: 'POST', body, headers: { host: 'site.test', origin: 'http://site.test', ...headers } });
   it('says so when there is no key', async () => {
     const ask = await load('');
     expect(await (await ask(new Request('http://site.test/api/claude'))).json()).toEqual({ ready: false });
@@ -157,7 +157,7 @@ describe('safety', () => {
   });
   it('does not take a sensor for a battery', () => { expect(safetyOf({ gather: ['HC-SR501 sensor'], buy: [], steps: [], safety: 'Ok.' })).toBe('Ok.'); expect(safetyOf({ gather: ['SR626 battery'], buy: [], steps: [], safety: 'Ok.' })).toMatch(/throat/); });
   it('is right in every written example', () => {
-    for (const i of examples) { expect(i.steps.filter(s => 'warn' in s).length, i.id).toBeGreaterThan(0); expect(safetyOf(i as never)).toBe(i.safety); }
+    for (const i of examples) { expect(i.steps.filter(s => 'warn' in s).length, i.id).toBeGreaterThan(0); expect(safetyOf(i as never).startsWith(i.safety), i.id).toBe(true); }
     expect(cleanIdea({ ...raw, steps: [{ do: 'Cut.', warn: 'Sharp.' }, { do: 'Glue.' }, 'Paint.'] }, q, 'x')!.steps[0]).toEqual({ when: 'Step 1', do: 'Cut.', warn: 'Sharp.' });
   });
 });
