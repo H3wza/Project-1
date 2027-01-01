@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AskYourself } from '../components/AskYourself';
 import { DepthTitle } from '../components/DepthTitle';
 import { Flip } from '../components/Flip';
 import { IdeaCard } from '../components/IdeaCard';
@@ -20,7 +21,7 @@ function Clock({ since, writing }: { since: number; writing: boolean }) {
 const shown = createStore({ at: 0, search: 0 });
 
 export function Ideas() {
-  const { ideas, waiting, note, canRetry, since, writing, from } = session.use(), { at, search } = shown.use(), per = cardsIn(useSize());
+  const { ideas, waiting, note, canRetry, since, writing, from, live } = session.use(), [byHand, setByHand] = useState(false), { at, search } = shown.use(), per = cardsIn(useSize());
   const empty = !ideas.length && !waiting, pages = Math.ceil(ideas.length / per), page = Math.max(0, Math.min(pages - 1, Math.floor(at / per)));
   const turn = (n: number) => { if (n >= 0 && n < pages) shown.patch({ at: n * per }); }, cards = useTurn<HTMLDivElement>(by => turn(page + by));
   useEffect(() => { if (since !== search && ideas.length > from) shown.set({ at: from, search: since }); }, [since, search, ideas.length, from]); // turns to the new ideas once, when the first one is there
@@ -38,12 +39,14 @@ export function Ideas() {
           <button type="button" className="second" onClick={() => go('start')}>{empty ? 'Answer the questions' : <><span className="long">Change my answers</span><span className="brief">Change answers</span></>}</button>
         </div>
         <div className="status">
-          <div><p role="status">{note || (empty ? 'Answer a few quick questions to get your first 3 ideas.' : '')}</p>{waiting > 0 && <Clock since={since} writing={writing} />}</div>
+          <div><p role="status">{note || (empty ? 'Answer a few quick questions to get your first 3 ideas.' : live === false ? 'Want ideas made for you?' : '')}</p>{waiting > 0 && <Clock since={since} writing={writing} />}</div>
           {waiting > 0 && <button type="button" className="second" onClick={stop}>Stop</button>}
           {waiting > 0 && <i className="loading" aria-hidden="true" />}
           {canRetry && <button type="button" className="main" onClick={() => void retry()}>Try again</button>}
+          {!waiting && (canRetry || (live === false && !empty)) && <button type="button" className="second" onClick={() => setByHand(true)}>Ask Claude yourself</button>}
         </div>
       </div>
+      {byHand && <AskYourself onClose={() => setByHand(false)} />}
     </main>
   );
 }

@@ -4,7 +4,7 @@ import { createStore, disk } from './store';
 import { deletePhoto } from './photos';
 
 export interface Made { on: string; at: number; time: Time; hard: Size; points: number; photo?: string }
-export interface Project extends Idea { ticks: number[]; at: number; made?: Made }
+export interface Project extends Idea { ticks: number[]; at: number; made?: Made; /** The day they plan to make it, as 2026-12-29. */ due?: string }
 
 const read = () => disk.get<Project[]>('projects', []).filter(p => p?.id && p.title && Array.isArray(p.steps));
 const store = createStore<{ items: Project[]; kept: boolean }>({ items: read(), kept: true });

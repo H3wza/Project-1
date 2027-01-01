@@ -1,9 +1,10 @@
 // The current answers and ideas, and the work of getting new ones. It carries on while the person moves between pages.
 import { COLOURS, SOLDER, TIMES, TOOLS, WANTS, WHO } from '../../shared/words';
+import { promptByHand } from '../../shared/prompts';
 import type { AiError, Answers, Idea, Nudge } from '../../shared/types';
 import { AskError, findClaude, inClaude } from './ai';
 import { cleanArt } from './art';
-import { cleanIdea, objectsIn } from './parse';
+import { cleanIdea, objectsIn, pastedIdeas } from './parse';
 import { den } from './places';
 import { denOf, told } from '../rooms';
 import { shelf } from './shelf';
@@ -127,6 +128,15 @@ export async function find(nudge: Nudge, fresh = false) {
   if (!got.length && !ideas.length && before.length) { ideas = before; note += ' Your last ideas are still here.'; }
   patch({ waiting: 0, writing: false, note, canRetry });
   setIdeas(ideas);
+}
+
+/** The question to paste into a Claude chat, for someone who has no live ideas here. */
+export const question = () => promptByHand({ task: 'ideas', answers: told(get().answers), seen: get().ideas.map(i => i.title), nudge: '' });
+/** Adds the ideas from the answer that came back. False when there are none in it. */
+export function takeAnswer(text: string): boolean {
+  const got = pastedIdeas(text.slice(0, 200_000), told(get().answers), `ai-${Date.now().toString(36)}`), before = get().ideas; if (!got.length || get().waiting) return false;
+  patch({ from: before.length, since: Date.now(), canRetry: false, note: `${got.length === 1 ? 'Your idea is' : `Your ${got.length} ideas are`} here.` });
+  setIdeas([...before, ...got]); play('idea'); return true;
 }
 
 /** Draws one picture. If it fails, the idea keeps its plain parcel and the plan page offers another try. */

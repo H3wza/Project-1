@@ -8,9 +8,9 @@ const all = (wall: Wall, list: [string, string, string, string, string][]): Info
 export const GAMES: Info[] = [
   ...all('classic', [
     ['snake', 'Snake', 'Eat, grow, and do not bite yourself.', 'Arrow keys', 'Swipe to turn'],
-    ['blocks', 'Falling Blocks', 'Fill whole rows to clear them.', 'Arrows move and turn, space drops', 'Drag to move, tap to turn, swipe down to drop'],
+    ['blocks', 'Scrap Quilt', 'Fill a whole row with patches to sew it into your quilt.', 'Arrows move and turn, space drops', 'Drag to move, tap to turn, swipe down to drop'],
     ['bricks', 'Brick Breaker', 'Keep the ball up and break every brick.', 'Mouse or arrow keys', 'Slide your finger'],
-    ['munch', 'Maze Munch', 'Eat every bolt and stay away from the magnets.', 'Arrow keys', 'Swipe to turn'],
+    ['munch', 'Fresh Paint', 'Paint the whole floor, and keep away from the wet sponges. Buckets splash them.', 'Arrow keys', 'Swipe to turn'],
     ['mines', 'Mine Finder', 'A number says how many mines touch it.', 'Click opens. Right click or F puts a flag', 'Tap opens, hold puts a flag'],
   ]),
   ...all('modern', [
