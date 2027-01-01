@@ -1,0 +1,21 @@
+// Orbit Hop. You fly on in the direction you were going. A planet holds you for a while, and then it breaks.
+import { C, H, RAINBOW, W, art, between, clamp, dot, line, ring, text, type Game } from '../kit';
+interface World { x: number; y: number; r: number; c: string; seen?: boolean }
+export const orbit: Game = k => {
+  const worlds: World[] = [{ x: W / 2, y: 370, r: 34, c: C.cyan, seen: true }]; let at: World | null = worlds[0], a = 1.57, way = 1, far = 62, x = 0, y = 0, vx = 0, vy = 0, view = 0, hops = 0, fuel = 9, flown = 0, end = 0, trail: number[][] = [], beat = 0; const reach = (w: World) => w.r + 27;
+  const more = () => { while (worlds.at(-1)!.y > view - 200) { const l = worlds.at(-1)!, n = worlds.length, d = Math.min(1, n / 30); worlds.push({ x: clamp(l.x + between(80, 150) * (Math.random() < 0.5 ? 1 : -1), 70, W - 70), y: l.y - between(135, 165), r: between(30 - d * 11, 36 - d * 11), c: RAINBOW[n % 8] }); } }; more(); const spin = () => (165 + Math.min(140, hops * 5)) / far;
+  return {
+    go() { if (!at || end) return; vx = -Math.sin(a) * way * 345; vy = Math.cos(a) * way * 345; at = null; flown = 0; k.s.launch(); },
+    step(dt) {
+      view += (Math.min(view, (at?.y ?? y) - 330) - view) * Math.min(1, dt * 5); more(); if (end) { x += vx * dt; y += vy * dt; if ((end -= dt) <= 0) k.over(`${hops} planets`); return; }
+      if (at) { a += way * spin() * dt; far += (reach(at) - far) * Math.min(1, dt * 8); x = at.x + Math.cos(a) * far; y = at.y + Math.sin(a) * far; if (hops) fuel -= dt; if (fuel < 2.2 && (beat -= dt) < 0) { beat = 0.26; k.s.tick(); } if (fuel < 0) { k.s.boom(); k.shake(16); k.burst(at.x, at.y - view, at.c, 40); end = 0.8; vx = (x - at.x) * 4; vy = (y - at.y) * 4; at = null; } }
+      else { x += vx * dt; y += vy * dt; flown += dt; if (Math.random() < dt * 30) k.burst(x, y - view, C.orange, 1); for (const w of worlds) { if (w.seen && flown < 0.35) continue; if (Math.hypot(w.x - x, w.y - y) > reach(w) + 6) continue; at = w; a = Math.atan2(y - w.y, x - w.x); far = Math.hypot(x - w.x, y - w.y); way = (x - w.x) * vy - (y - w.y) * vx > 0 ? 1 : -1; if (!w.seen) { const skip = worlds.filter(q => !q.seen && q.y > w.y).length; for (const q of worlds) if (q.y >= w.y) q.seen = true; hops++; k.add(10 + skip * 25, w.x, w.y - view - 30); k.s.caught(hops % 9); if (skip) { k.s.gold(); k.say('Long jump!', W / 2, 120, C.yellow); } k.burst(w.x, w.y - view, w.c, 14); fuel = Math.max(3.4, 8 - hops * 0.18); if (hops % 10 === 0) k.s.level(); } break; } if (!at && (x < -30 || x > W + 30 || y > view + H + 20 || y < view - 160)) { end = 0.5; k.s.lose(); } }
+      trail.push([x, y]); if (trail.length > 16) trail.shift();
+    },
+    draw(g) {
+      g.fillStyle = C.deep; g.fillRect(0, 0, W, H); g.fillStyle = '#ffffff66'; for (let i = 0; i < 50; i++) g.fillRect((i * 97) % W, ((i * 151 - view * (0.1 + (i % 3) * 0.08)) % H + H) % H, 1 + (i % 3) * 0.6, 1 + (i % 3) * 0.6);
+      for (const w of worlds) { const q = w.y - view; if (q < -60 || q > H + 60 || (end && fuel < 0 && Math.hypot(w.x - x, w.y - y) < 90)) continue; g.globalAlpha = w.seen && w !== at ? 0.35 : 1; g.setLineDash([4, 7]); ring(g, w.x, q, reach(w), w === at ? '#ffffff99' : '#ffffff40', 2); g.setLineDash([]); dot(g, w.x, q, w.r, w.c); dot(g, w.x - w.r * 0.3, q - w.r * 0.3, w.r * 0.28, '#ffffff44'); dot(g, w.x + w.r * 0.35, q + w.r * 0.25, w.r * 0.2, '#00000026'); if (w === at && hops) { g.strokeStyle = fuel < 2.2 ? C.red : C.white; g.lineWidth = 4; g.beginPath(); g.arc(w.x, q, w.r * 0.62, -1.57, -1.57 + 6.283 * clamp(fuel / 8, 0, 1)); g.stroke(); } g.globalAlpha = 1; }
+      for (let i = 1; i < trail.length; i++) { g.globalAlpha = i / trail.length * 0.6; line(g, [[trail[i - 1][0], trail[i - 1][1] - view], [trail[i][0], trail[i][1] - view]], C.cyan, 5 * i / trail.length); } g.globalAlpha = 1; if (at && hops < 5) { const dx = -Math.sin(a) * way, dy = Math.cos(a) * way; g.setLineDash([3, 9]); line(g, [[x + dx * 18, y - view + dy * 18], [x + dx * 120, y - view + dy * 120]], '#ffffff88', 3); g.setLineDash([]); } g.save(); g.translate(x, y - view); art(g, 'robot', 0, 0, 29); g.restore(); text(g, hops, 16, 26, 28, C.white, 'left'); if (!hops && at) text(g, 'Tap to let go', W / 2, H - 22, 18, C.white);
+    },
+  };
+};

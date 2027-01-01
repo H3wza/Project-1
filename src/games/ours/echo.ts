@@ -1,0 +1,26 @@
+// Echo Cave. Walls are only there while a sound touches them. The star answers with a high note: the sooner you hear it, the nearer it is.
+import { C, DIRS, H, STEP, W, art, dot, grid, line, pick, ring, text, timer, type Dir, type Game } from '../kit';
+const N = 6, M = 8, S = 54, X = 18, Y = 42;
+interface Wall { a: number[]; b: number[]; lit: number; outer: boolean }
+/** Which ways are open from every room. All rooms can be reached. */
+export function cave(extra = 5) { const open = grid(M, N, () => new Set<Dir>()), seen = grid(M, N, () => false), todo = [[0, M - 1]]; seen[M - 1][0] = true; const join = (x: number, y: number, d: Dir) => { const [a, b] = STEP[d]; open[y][x].add(d); open[y + b][x + a].add(DIRS[(DIRS.indexOf(d) + 2) % 4]); }, ok = (x: number, y: number) => x >= 0 && y >= 0 && x < N && y < M;
+  while (todo.length) { const [x, y] = todo.at(-1)!, ways = DIRS.filter(d => ok(x + STEP[d][0], y + STEP[d][1]) && !seen[y + STEP[d][1]][x + STEP[d][0]]); if (!ways.length) { todo.pop(); continue; } const d = pick(ways), a = x + STEP[d][0], b = y + STEP[d][1]; join(x, y, d); seen[b][a] = true; todo.push([a, b]); }
+  for (let i = 0; i < extra; i++) { const x = Math.floor(Math.random() * N), y = Math.floor(Math.random() * M), d = pick(DIRS); if (ok(x + STEP[d][0], y + STEP[d][1])) join(x, y, d); } return open; }
+export const echo: Game = k => {
+  let open = cave(), walls: Wall[] = [], x = 0, y = M - 1, px = 0, py = 0, star = [N - 1, 0], time = 60, caves = 0, rings: { x: number; y: number; r: number; told: boolean }[] = [], ready = 0, glow = 0, bump = 0, calls = 0, held = 0; const mid = (a: number, b: number) => [X + a * S + S / 2, Y + b * S + S / 2];
+  const build = () => { open = cave(Math.max(1, 7 - caves)); walls = []; for (let b = 0; b < M; b++) for (let a = 0; a < N; a++) { const l = X + a * S, t = Y + b * S; if (!open[b][a].has('up')) walls.push({ a: [l, t], b: [l + S, t], lit: 0, outer: !b }); if (!open[b][a].has('left')) walls.push({ a: [l, t], b: [l, t + S], lit: 0, outer: !a }); if (b === M - 1) walls.push({ a: [l, t + S], b: [l + S, t + S], lit: 0, outer: true }); if (a === N - 1) walls.push({ a: [l + S, t], b: [l + S, t + S], lit: 0, outer: true }); } let far = [0, 0], most = -1; const seen = grid(M, N, () => -1), todo = [[x, y]]; seen[y][x] = 0; while (todo.length) { const [a, b] = todo.shift()!; if (seen[b][a] > most) { most = seen[b][a]; far = [a, b]; } for (const d of open[b][a]) { const c = a + STEP[d][0], e = b + STEP[d][1]; if (seen[e][c] < 0) { seen[e][c] = seen[b][a] + 1; todo.push([c, e]); } } } star = far; [px, py] = mid(x, y); }; build();
+  const call = () => { if (ready > 0) { return; } ready = 0.55; calls++; rings.push({ x: px, y: py, r: 0, told: false }); k.s.ping(); };
+  const walk = (d: Dir) => { if (!open[y][x].has(d)) { const [a, b] = STEP[d], [mx, my] = mid(x, y); bump = 0.2; k.s.bump(); k.shake(4); time -= 1; k.say('-1 second', px, py - 20, C.red); for (const w of walls) if (Math.hypot((w.a[0] + w.b[0]) / 2 - mx - a * S / 2, (w.a[1] + w.b[1]) / 2 - my - b * S / 2) < 4) w.lit = 2.4; return; } x += STEP[d][0]; y += STEP[d][1]; k.s.step(); if (x !== star[0] || y !== star[1]) return; caves++; const [sx, sy] = mid(x, y); k.add(50 + caves * 10, sx, sy); time = Math.min(75, time + Math.max(12, 28 - caves * 2)); k.s.perfect(caves); k.s.level(); k.burst(sx, sy, C.yellow, 34); rings = []; glow = 0; build(); };
+  return {
+    dir: walk, tap: call, go: call,
+    step(dt) {
+      const was = time; time -= dt; if (time < 8 && Math.floor(time) !== Math.floor(was)) k.s.tick(); if (time < 0) { k.s.lose(); k.over(`${caves} caves`); return; } ready -= dt; glow -= dt; bump -= dt; const [tx, ty] = mid(x, y); px += (tx - px) * Math.min(1, dt * 16); py += (ty - py) * Math.min(1, dt * 16);
+      const d = DIRS.find(q => k.keys.has(q)); held = d ? held + dt : 0; if (d && held > 0.32) { held = 0.16; if (open[y][x].has(d)) walk(d); }
+      for (const w of walls) w.lit -= dt; const [sx, sy] = mid(star[0], star[1]); for (const o of rings) { const from = o.r; o.r += 250 * dt; for (const w of walls) { const m = Math.hypot((w.a[0] + w.b[0]) / 2 - o.x, (w.a[1] + w.b[1]) / 2 - o.y); if (m >= from && m < o.r) w.lit = Math.max(1.1, 2.8 - m / 180); } if (!o.told && Math.hypot(sx - o.x, sy - o.y) < o.r) { o.told = true; glow = 1.8; k.s.answer(0); } } rings = rings.filter(o => o.r < 560);
+    },
+    draw(g) {
+      g.fillStyle = '#07040f'; g.fillRect(0, 0, W, H); timer(g, time / 60, 8); text(g, `Cave ${caves + 1}`, 14, 28, 15, C.dim, 'left'); for (const w of walls) { if (w.outer) { line(g, [w.a, w.b], '#241a45', 2); } if (w.lit > 0) { g.globalAlpha = Math.min(1, w.lit); line(g, [w.a, w.b], C.cyan, 4); g.globalAlpha = 1; } }
+      for (const o of rings) for (let i = 0; i < 3; i++) if (o.r > i * 12) { g.globalAlpha = Math.max(0, 0.5 - i * 0.15) * Math.max(0, 1 - o.r / 520); ring(g, o.x, o.y, o.r - i * 12, C.pink, 2); } g.globalAlpha = 1; if (glow > 0) { const [a, b] = mid(star[0], star[1]); g.globalAlpha = Math.min(1, glow); art(g, 'star', a, b, 30); g.globalAlpha = 1; } g.globalAlpha = 0.16; dot(g, px, py, 25, C.white); g.globalAlpha = 1; art(g, 'robot', px + (bump > 0 ? Math.sin(bump * 60) * 3 : 0), py, 32); if (!calls) text(g, 'Tap to call', W / 2, 200, 20, C.white);
+    },
+  };
+};

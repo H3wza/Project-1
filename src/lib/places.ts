@@ -14,6 +14,8 @@ export const BUILDINGS: Building[] = [
 ];
 /** You see it after turning to the side on the street. */
 export const MUSEUM: Building = { id: 'museum', name: 'Go inside', note: 'What you made', open: true, soon: 'Everything you have made is on show here.', button: 'Go in' };
+/** The red door on the left of the street. Nothing on the street tells you about it, until you point at it. */
+export const SECRET: Building = { id: 'arcade', name: '???', note: 'Knock, knock', open: true, soon: 'Something is blinking behind this red door.', button: 'Go in' };
 /** Has the view turned to the side, where the museum stands? And is one of the turning buttons being pointed at? */
 export const aside = createStore(false);
 export const glance = createStore(false);

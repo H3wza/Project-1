@@ -11,7 +11,7 @@ const EMBER = ['#ffd27a', '#ff9a3d', '#ff6a1f'];
 const PRESS = ['#ffffff', '#dfe6ec', '#aeb8c2'];
 const TRAIL = { winter: ['#ffffff', '#e3edf8'], spring: ['#f5b9c9', '#fbe3e9'], summer: ['#ffe48a', '#fff2bf'], autumn: ['#d9742a', '#e0a63a', '#b0452a'] }[season];
 /** Every room has its own. */
-const INSIDE: Partial<Record<string, string[]>> = { lodge: EMBER, museum: ['#fbf0cf', '#ecd08a', '#cfa74f'], ...Object.fromEntries(Object.entries(ROOMS).map(([id, r]) => [id, r.sparks])) };
+const INSIDE: Partial<Record<string, string[]>> = { lodge: EMBER, arcade: ['#ff8cc6', '#7fe6ff', '#ffe27a'], museum: ['#fbf0cf', '#ecd08a', '#cfa74f'], ...Object.fromEntries(Object.entries(ROOMS).map(([id, r]) => [id, r.sparks])) };
 interface Bit { x: number; y: number; vx: number; vy: number; s: number; life: number; c: string; size: number; spin: number }
 export function Sparks() {
   const ref = useRef<HTMLCanvasElement>(null);

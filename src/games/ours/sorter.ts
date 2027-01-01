@@ -1,0 +1,16 @@
+// Shop Sorter. The four shops from the street stand around you, and now and then two of them swap places.
+import { C, DIRS, H, STEP, W, art, box, hearts, pick, shuffle, text, type Dir, type Game } from '../kit';
+const SHOPS = [{ name: 'Electronics', icon: 'bolt', c: C.cyan, things: ['battery', 'bulb', 'chip'] }, { name: 'Useful', icon: 'hammer', c: C.orange, things: ['hammer', 'sawing', 'key'] }, { name: 'Decorations', icon: 'brush', c: C.pink, things: ['vase', 'picture', 'brush'] }, { name: 'Gifts', icon: 'gift', c: C.red, things: ['gift', 'teddy', 'balloon'] }], CX = W / 2, CY = 252;
+export const sorter: Game = k => {
+  let at: Record<Dir, number> = { up: 2, right: 0, down: 1, left: 3 }, lives = 3, done = 0, chain = 0, all = 4, time = 4, swap = 0; const deal = () => { const shop = Math.floor(Math.random() * 4); return { shop, id: pick(SHOPS[shop].things), pop: 0 }; }; let now = deal(), next = deal(), fly: { id: string; d: Dir; t: number; ok: boolean }[] = [];
+  const spot = (d: Dir) => [CX + STEP[d][0] * 128, CY + STEP[d][1] * 168]; const miss = () => { lives--; chain = 0; k.s.wrong(); k.shake(10); if (!lives) k.over(`${done} things sorted`); };
+  const deck = () => { now = next; next = deal(); all = time = Math.max(0.85, 3.6 * 0.975 ** done); };
+  const send = (d: Dir) => { if (swap > 0.25 || !lives) return; const ok = at[d] === now.shop, [x, y] = spot(d); fly.push({ id: now.id, d, t: 0, ok }); k.s.whoosh(); if (!ok) { miss(); deck(); return; } done++; chain++; k.add(5 + Math.min(20, chain), x, y); k.s.good(chain % 9); if (done % 12 === 0) { const [a, b] = shuffle([...DIRS]); at = { ...at, [a]: at[b], [b]: at[a] }; swap = 1; k.s.power(); k.say('Two shops swap!', CX, 150, C.yellow); } deck(); };
+  return {
+    dir: send, step(dt) { now.pop = Math.min(1, now.pop + dt * 7); for (const f of fly) f.t += dt * 4.5; fly = fly.filter(f => f.t < 1); if (swap > 0) { swap -= dt; return; } if ((time -= dt) < 0) { k.say('Too slow', CX, CY - 60, C.red); miss(); deck(); } },
+    draw(g) {
+      hearts(g, lives, W - 16, 14); text(g, `${done} sorted`, 14, 15, 15, C.dim, 'left'); for (const d of DIRS) { const s = SHOPS[at[d]], [x, y] = spot(d), z = swap > 0 ? Math.abs(Math.sin(swap * 9)) * 7 : 0; box(g, x - 47 - z / 2, y - 39 - z / 2, 94 + z, 78 + z, 14, s.c); box(g, x - 41, y - 33, 82, 66, 10, '#1c1236'); art(g, s.icon, x, y - 9, 34); text(g, s.name, x, y + 22, 13, C.white); const [dx, dy] = STEP[d], ax = CX + dx * 60, ay = CY + dy * 66; g.fillStyle = '#ffffff44'; g.beginPath(); g.moveTo(ax + dx * 11, ay + dy * 11); g.lineTo(ax - dy * 9, ay + dx * 9); g.lineTo(ax + dy * 9, ay - dx * 9); g.fill(); }
+      const q = Math.max(0, time / all); g.strokeStyle = C.line; g.lineWidth = 7; g.beginPath(); g.arc(CX, CY, 44, 0, 7); g.stroke(); g.strokeStyle = q < 0.3 ? C.red : C.yellow; g.beginPath(); g.arc(CX, CY, 44, -1.57, -1.57 + 6.283 * q); g.stroke(); art(g, now.id, CX, CY, 48 * (0.5 + 0.5 * now.pop)); for (const f of fly) { const [x, y] = spot(f.d); g.globalAlpha = 1 - f.t * 0.7; art(g, f.id, CX + (x - CX) * f.t, CY + (y - CY) * f.t, 48 * (1 - f.t * 0.4)); g.globalAlpha = 1; } text(g, 'Next', 38, H - 48, 13, C.dim); art(g, next.id, 38, H - 24, 26);
+    },
+  };
+};

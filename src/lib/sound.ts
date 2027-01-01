@@ -12,7 +12,7 @@ type Name = 'tap' | 'tick' | 'idea' | 'roar' | 'count' | 'land' | 'dive' | 'purr
 let ctx: AudioContext | null = null, all: GainNode, hearth: GainNode, wet: GainNode, wind: GainNode, shop: GainNode, air: BiquadFilterNode, hush: AudioBuffer, rest = 0;
 
 /** How close the fire is on each page. Out on the street you barely hear it, and up in the sky not at all. */
-const NEAR = { intro: [0, 400], street: [0.07, 700], start: [0.5, 7000], mine: [0.03, 700], ideas: [0.24, 1900], saved: [0.24, 1900], plan: [0.17, 1500] } as const;
+const NEAR = { intro: [0, 400], street: [0.07, 700], start: [0.5, 7000], mine: [0.03, 700], ideas: [0.24, 1900], saved: [0.24, 1900], plan: [0.17, 1500], arcade: [0, 400] } as const;
 
 function build() {
   ctx = new AudioContext({ latencyHint: 'interactive' });
@@ -66,6 +66,8 @@ function sleep(ease: number) {
 }
 export function setSound(on: boolean) { sound.set(on); disk.set('sound', on); if (on) { wake(); play('tap'); } else sleep(0.08); }
 
+/** For the secret arcade, which has its own sounds: where to send them, or nothing while the sound is off. */
+export const voice = () => (sound.get() && ctx?.state === 'running' && !document.hidden ? { ctx, out: all, hush } : null);
 function note(hz: number, to: number, size: number, len: number, late = 0) {
   const o = ctx!.createOscillator(), g = ctx!.createGain(), t = ctx!.currentTime + late;
   o.frequency.setValueAtTime(hz, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
