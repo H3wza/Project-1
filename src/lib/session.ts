@@ -57,7 +57,8 @@ export const WHY: Record<AiError, string> = {
   slow: 'Claude took too long to answer. Please try again.',
   offline: 'The connection dropped. Check your internet and try again.',
   not_allowed: 'New ideas could not be made here. If you were asked for permission, reload the page and choose allow.',
-  sign_in: 'Your Claude session has ended, so new ideas could not be made. Reload the page to try again.',
+  used_up: 'You have used all of this month’s free AI. Ready-made ideas still work.',
+  sign_in: 'Your sign-in has ended, so new ideas could not be made. Reload the page to try again.',
   failed: 'Claude did not answer this time. Please try again.',
 };
 const codeOf = (e: unknown): AiError => (e instanceof AskError ? e.code : 'failed');
@@ -75,7 +76,7 @@ export const stop = () => { run?.abort('stopped'); pen.abort(); pen = new AbortC
 export const retry = () => find(last);
 
 /** Looks for Claude early, so the first page can say if a sign-in is needed. */
-export const peek = () => void findClaude().then(ask => { if (!get().waiting) patch({ live: !!ask }); });
+export const peek = () => findClaude().then(ask => { if (!get().waiting) patch({ live: !!ask }); });
 
 export async function find(nudge: Nudge, fresh = false) {
   if (get().waiting) return;
@@ -122,7 +123,7 @@ export async function find(nudge: Nudge, fresh = false) {
       const why = mine.signal.aborted ? mine.signal.reason : codeOf(e);
       if (why === 'stopped') note = 'Stopped.';
       else if (got.length) note = 'Claude stopped early, so there are fewer ideas this time.';
-      else { note = WHY[why as AiError] ?? WHY.failed; canRetry = why !== 'not_allowed' && why !== 'sign_in'; }
+      else { note = WHY[why as AiError] ?? WHY.failed; canRetry = why !== 'not_allowed' && why !== 'sign_in' && why !== 'used_up'; }
     } finally { wait.done(); }
   }
 

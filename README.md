@@ -15,8 +15,12 @@ Without a key you get ready-written examples. For live AI, copy `.env.example` t
 ## Put it online with Vercel
 
 1. Sign in at [vercel.com](https://vercel.com) with GitHub, choose **Add New > Project** and import this repository. Keep the suggested settings.
-2. For live AI, make a key at [platform.claude.com](https://platform.claude.com) and add some credit. **Set a monthly spend limit there first**, because every visitor uses your credit.
-3. In Vercel, open **Settings > Environment Variables**, add `ANTHROPIC_API_KEY` with your key, and redeploy.
+2. That is all it needs. Without a key, visitors get the ready-made ideas, and can sign in to [Puter](https://docs.puter.com/user-pays-model/) for live ones. Their own Puter account pays, never you (`src/lib/puter.ts`). Puter gives each account a free amount each month, and offers a paid plan when it is used up. Add `?test` to the address to see what a set of ideas costs and to switch between two AI models.
+
+To pay for everyone's AI yourself instead, so that nobody signs in:
+
+1. Make a key at [platform.claude.com](https://platform.claude.com) and add some credit. **Set a monthly spend limit there first**, because every visitor uses your credit.
+2. In Vercel, open **Settings > Environment Variables**, add `ANTHROPIC_API_KEY` with your key, and redeploy.
 
 The key stays on the server and never reaches the browser. If someone gets hold of it, delete it at platform.claude.com and make a new one.
 

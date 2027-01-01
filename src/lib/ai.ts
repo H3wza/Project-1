@@ -1,9 +1,11 @@
-// Two ways to reach Claude, tried in this order:
+// Three ways to reach Claude, tried in this order:
 //   1. Inside Claude (a published artifact), the page asks through the visitor's own Claude account.
 //   2. On our own website, the page asks our server, api/claude.ts, which holds the secret key.
-// With neither, the app shows written examples.
+//   3. Without that key, a visitor of our website can sign in to Puter, lib/puter.ts, and their own account pays.
+// With none of them, the app shows written examples.
 import type { AiError, Line, Task } from '../../shared/types';
 import { promptFor } from '../../shared/prompts';
+import { askPuter, signedIn } from './puter';
 
 export class AskError extends Error { constructor(public code: AiError) { super(code); } }
 type Listen = { signal: AbortSignal; onText(all: string): void };
@@ -38,6 +40,8 @@ const throughServer: Ask = async (task, { signal, onText }) => {
   }
 };
 
+const throughPuter: Ask = (task, listen) => askPuter(task, listen).catch((why: AiError) => { throw new AskError(why); });
+
 /** True when the page is open inside Claude, where asking needs the visitor's own sign-in. */
 export const inClaude = () => !!window.claude?.use;
 let asked: Promise<Sample | null> | undefined;
@@ -51,8 +55,9 @@ async function connect(): Promise<Ask | null> {
   }
   try {
     const r = await fetch('/api/claude', { signal: AbortSignal.timeout(8000) });
-    return r.ok && ((await r.json()) as { ready?: boolean }).ready ? throughServer : null;
-  } catch { return null; }
+    if (r.ok && ((await r.json()) as { ready?: boolean }).ready) return throughServer;
+  } catch { /* no server here */ }
+  return (await signedIn()) ? throughPuter : null;
 }
 let found: Promise<Ask | null> | null = null;
 /** Finds a way to reach Claude. A failed search is tried again next time. */

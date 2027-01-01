@@ -34,7 +34,7 @@ export type Task =
   /** `image` is a small JPEG, as base64. */
   | { task: 'photo'; image: string };
 
-export type AiError = 'no_key' | 'setup' | 'too_many' | 'busy' | 'refused' | 'slow' | 'offline' | 'not_allowed' | 'sign_in' | 'failed';
+export type AiError = 'no_key' | 'setup' | 'too_many' | 'busy' | 'refused' | 'slow' | 'offline' | 'not_allowed' | 'sign_in' | 'used_up' | 'failed';
 
 /** One line of the server's streamed reply. */
 export type Line = { t: string } | { wait: true } | { done: true } | { error: AiError };
