@@ -9,7 +9,7 @@ export type Way = 'room' | 'frames';
 export const WALK: (number | 'work')[] = [8, 6, 4, 2, 1, 0, 'work', 3, 5, 7];
 /** The way that was picked, remembered while the app is open. Until then it is the room, or the frames on a device without 3D. */
 export const way = createStore<Way | ''>('');
-/** The two other parts of My projects, which open in place of the room: ideas saved for later, and the level with the safe copy. */
+/** The two other parts of My museum, which open in place of the room: ideas saved for later, and the level with the safe copy. */
 export const aside = createStore<'' | 'saved' | 'care'>('');
 /** The id of the project you stand in front of, "work" for the workbench, or nothing for the whole room. */
 export const facing = createStore('');

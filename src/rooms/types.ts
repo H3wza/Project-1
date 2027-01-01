@@ -55,7 +55,7 @@ export interface Room {
   counts(p: Project): boolean;
   /** The line under the title. `n` goes up to 5. */
   line(n: number): string;
-  /** What My projects says when a project adds a part. The last one is special. */
+  /** What My museum says when a project adds a part. The last one is special. */
   cheer(last: boolean): string;
   /** The question that only this room asks, and where its answer is kept. */
   ask: { title: string; key: 'solder' | 'tools' | 'colour' | 'who'; options: Record<number, string>; first: number };

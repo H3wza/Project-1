@@ -52,7 +52,7 @@ export function Stage() {
   }, [view, stop, over, beside, peek, room, inside, near, show.length, games, at.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const id = view === 'street' ? over || stop : ''; openDoor(id); document.querySelectorAll<SVGElement>('.town .swing').forEach(d => d.classList.toggle('wide', d.dataset.id === id)); }, [view, stop, over]);
   useEffect(() => { const f = () => setDark(shade === 'dark' || (shade === 'system' && night.matches)); f(); night.addEventListener('change', f); return () => night.removeEventListener('change', f); }, [shade]);
-  useEffect(() => { if (!party.get()) tell(r => r.rank(rank)); }, [rank, mode, again]); // a finished project waits, so My projects can show it
+  useEffect(() => { if (!party.get()) tell(r => r.rank(rank)); }, [rank, mode, again]); // a finished project waits, so My museum can show it
 
   useEffect(() => { let live = true; OPEN.forEach((id, i) => tellRoom(id, r => { if (live) r.parts(parts[i], Math.min(parts[i], disk.get(id === 'spark' ? 'robot' : 'seen-' + id, 0))); })); return () => { live = false; }; }, [grown, mode, again]); // eslint-disable-line react-hooks/exhaustive-deps -- new parts are put on the next time you are in that room
   useEffect(() => { let live = true; OPEN.forEach((id, i) => tellRoom(id, r => { if (live) r.choose(told[i]); })); return () => { live = false; }; }, [said, mode, again]); // eslint-disable-line react-hooks/exhaustive-deps

@@ -1,2 +1,2 @@
-/** Skiper UI asks for this line. It stands at the end of the intro and next to the safe copy in My projects. */
+/** Skiper UI asks for this line. It stands at the end of the intro and next to the safe copy in My museum. */
 export const Credits = () => <p>Some interface pieces are from <a href="https://skiper-ui.com" target="_blank" rel="noreferrer">Skiper UI</a>, <a href="https://reactbits.dev" target="_blank" rel="noreferrer">React Bits</a> and <a href="https://canvasui.dev" target="_blank" rel="noreferrer">Canvas UI</a>.</p>;
