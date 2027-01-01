@@ -5,7 +5,7 @@ export type Size = 1 | 2 | 3;
 export type Time = 0 | Size;
 export type Nudge = '' | 'easier' | 'cheaper';
 
-export interface Answers { want: Want; time: Time; stuff: string; about: string; /** The question of each room: soldering for electronics, tools for useful things, colours for decorations, and who a gift is for. */ solder?: Size; tools?: Size; colour?: 1 | 2 | 3 | 4; who?: 1 | 2 | 3 | 4 }
+export interface Answers { want: Want; time: Time; stuff: string; about: string; /** The question of each room: soldering for electronics, tools for useful things, colours for decorations, and who a gift is for. */ solder?: Size; tools?: Size; colour?: 1 | 2 | 3 | 4; who?: 1 | 2 | 3 | 4; /** Only in the lodge: make something new, or mend something they own. */ mend?: 1 | 2 }
 
 /** One step. `warn` repeats a danger right where it happens. */
 export interface Step { when: string; do: string; warn?: string }

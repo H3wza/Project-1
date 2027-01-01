@@ -15,6 +15,16 @@ export function objectsIn(text: string): unknown[] {
   return out;
 }
 
+/** The ideas in an answer that someone pasted. Some apps turn plain quotes into curly ones, so it also tries them straight. */
+export function pastedIdeas(text: string, q: Answers, name: string): Idea[] {
+  for (const t of [text, text.replace(/[\u201c\u201d]/g, '"')]) {
+    const raw = objectsIn(t).flatMap(o => (o && typeof o === 'object' ? Object.values(o).find(v => Array.isArray(v) && typeof v[0]?.title === 'string') ?? [o] : []) as unknown[]); // one object around a whole list is fine too
+    const ideas = raw.map((o, n) => cleanIdea(o, q, `${name}-${n}`)).filter(i => i !== null).slice(0, 6);
+    if (ideas.length) return ideas;
+  }
+  return [];
+}
+
 /** Never trust the reply's shape: keep only what the page can show, or return null. */
 export function cleanIdea(raw: unknown, q: Answers, id: string): Idea | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -30,4 +40,10 @@ export function cleanIdea(raw: unknown, q: Answers, id: string): Idea | null {
     gather: items(r.gather), buy: items(r.buy), tools: items(r.tools), steps, stuck: s(r.stuck), safety: s(r.safety),
   };
   return idea.title && idea.pitch && steps.length >= 3 && idea.gather.length + idea.buy.length ? idea : null;
+}
+
+/** What Claude saw in a photo. Never trust the reply: short plain names only, each one once. */
+export function cleanItems(raw: unknown): string[] {
+  const list = (raw as { items?: unknown } | null)?.items, seen = new Set<string>();
+  return (Array.isArray(list) ? list : []).filter((x): x is string => typeof x === 'string').map(x => x.replace(/[^\p{L}\p{N} '’-]/gu, ' ').replace(/\s+/g, ' ').trim()).filter(x => { const k = x.toLowerCase(); return x.length > 1 && x.length <= 30 && !seen.has(k) && !!seen.add(k); }).slice(0, 6);
 }

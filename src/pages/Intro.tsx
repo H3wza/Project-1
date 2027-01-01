@@ -17,7 +17,7 @@ const land = () => { play('dive'); go('street'); };
 export function Intro() {
   const calm = useReducedMotion(), one = useRef<HTMLElement>(null), two = useRef<HTMLElement>(null);
   const a = useScroll({ target: one, offset: ['start end', 'end start'] }).scrollYProgress, b = useScroll({ target: two, offset: ['start end', 'end end'] }).scrollYProgress;
-  const y = useTransform(a, [0.1, 0.9], ['62%', '-58%']), hint = useTransform(useScroll().scrollY, [0, 160], [1, 0]), skip = useTransform(b, [0.55, 0.75], [1, 0]), press = useTransform(skip, v => (v < 0.1 ? 'none' : 'auto'));
+  const y = useTransform(a, [0.1, 0.9], ['62%', '-58%']), seen = useTransform(a, [0.7, 0.84], [1, 0]), hint = useTransform(useScroll().scrollY, [0, 160], [1, 0]), skip = useTransform(b, [0.55, 0.75], [1, 0]), press = useTransform(skip, v => (v < 0.1 ? 'none' : 'auto'));
   useEffect(() => { // a second visit starts from the beginning
     history.scrollRestoration = 'manual'; return () => { history.scrollRestoration = 'auto'; };
   }, []);
@@ -27,7 +27,7 @@ export function Intro() {
       <motion.p className="hint-down" style={{ opacity: hint }}>Scroll down<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6" /></svg></motion.p>
       <div className="door"><h1 tabIndex={-1}>{NAME}</h1><p>Ideas you can make from what you already have.</p></div>
       {/* Text lying back in space. Adapted from Skiper UI, skiper28 "3D perspective text" (free version, https://skiper-ui.com). */}
-      <section ref={one} className="walk floor-text" aria-label="How it works"><div><motion.ol style={calm ? undefined : { y, rotateX: 46 }}>{STEPS.map(s => <li key={s}>{s}</li>)}</motion.ol></div></section>
+      <section ref={one} className="walk floor-text" aria-label="How it works"><div><motion.ol style={calm ? undefined : { y, rotateX: 46, opacity: seen }}>{STEPS.map(s => <li key={s}>{s}</li>)}</motion.ol></div></section>
       {/* Our own sideways reveal: each word slides in from the right as you scroll. */}
       <section ref={two} className="walk side-text"><div><p aria-label={PROMISE.join(' ')}><span aria-hidden="true">{calm ? PROMISE.join(' ') : PROMISE.map((w, i) => <Word key={i} at={0.3 + i * 0.03} move={b}>{w}</Word>)}</span></p><button type="button" className="main" onClick={land}>Start making</button></div></section>
     </main>

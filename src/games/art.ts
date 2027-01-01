@@ -4,9 +4,9 @@ const rows = (s: string) => s.trim().split(/\s+/);
 export const ART: Record<string, string[]> = Object.fromEntries(Object.entries({
   // ---- one for every game
   snake: `.......... .GGGGGG... .G....G... .G.GGGG.R. .G.G...... .G.GGGGG.. .G.....G.. .G..WGGG.. .G..GGG... ..........`,
-  blocks: `...VVV.... ....V..... .......... .......... .........C YY.......C YY.OOO..RC GG.O.BRRRC .GGPPBBB.C YYGPP.....`,
+  blocks: `RRRRGGGGYY RSRRGWGGYY RRRRGGGGYY BBBRRRGGGG BWBRSRGWGG BBBRRRGGGG YYYYBBBRRR YYWYBWBRSR YYYYBBBRRR WKWKWKWKWK`,
   bricks: `RRR.RRR.RR .......... OO.OOO.OOO .......... GGG....GGG .......... ....W..... .......... .......... ..CCCCCC..`,
-  munch: `VVVVVVVVVV V........V V.CCCC.Y.V V.CWCC...V V.CCCC.Y.V VVV.VVVV.V V....RR..V V.Y.RRRY.V V........V VVVVVVVVVV`,
+  munch: `.WWWWWWWW. KOOOOOOOOK .WWWWWWWWK .OOOOOOOOK .OO.OOO.OK .O..KKKKKK ....K..... ....N..... ....N..... ....N.....`,
   mines: `....RR.... ....RRR... ....RR.... ....W..... ....W..... ..LLLLLL.. .LLWLLLLL. .LWLLLLVL. ..LLLLVV.. ..........`,
   tiles: `YYYY..OOOO YYYY..OOOO YYYY..OOOO YYYY..OOOO .......... .......... RRRR..PPPP RRRR..PPPP RRRR..PPPP RRRR..PPPP`,
   flappy: `GG......GG GG......GG GG..NN..GG ...NNNN... ..NNWKNO.. ..NRRRN... ...RRR..GG GG......GG GG......GG GG......GG`,
@@ -23,8 +23,8 @@ export const ART: Record<string, string[]> = Object.fromEntries(Object.entries({
   robot: `....Y..... ....L..... ..CCCCCC.. ..CKCCKC.. ..CCCCCC.. ....LL.... .CCCCCCCC. .C.CCCC.C. ...C..C... ..CC..CC..`,
   bolt: `....YYY... ...YYY.... ...YYY.... ..YYYYYY.. ....YYY... ...YYY.... ...YY..... ..YY...... ..Y....... ..........`,
   star: `....YY.... ....YY.... ...YYYY... YYYYYYYYYY .YYYYYYYY. ..YYYYYY.. ..YYYYYY.. .YYY..YYY. .YY....YY. ..........`,
-  magnet: `RRR....RRR RRR....RRR RRR....RRR RRR....RRR RRR....RRR RRRRRRRRRR .RRRRRRRR. ..RRRRRR.. LL......LL ..........`,
-  scared: `BBB....BBB BBB....BBB BBB....BBB BWB....BWB BBB....BBB BBBBBBBBBB .BWBWBWBB. ..BBBBBB.. LL......LL ..........`,
+  sponge: `.......... .YYYYYYYY. YYOYYYYOYY YYYYYYYYYY YKKYYYYKKY YKWYYYYWKY YYYYOYYYYY YOYYKKYYOY YYYYYYYYYY .CC.C..CC.`,
+  bucket: `...LLLL... ..L....L.. .L......L. LPPPPPPPPL LWPPPPPWPL .LPLLLLPL. .LPLLLLLL. .LLLLLLLL. ..LLLLLL.. ..........`,
   battery: `....LL.... ..YYYYYY.. ..YYYYYY.. ..BBBBBB.. ..BBWBBB.. ..BWWWBB.. ..BBWBBB.. ..BBBBBB.. ..BBBBBB.. ..........`,
   hammer: `..LLLLLL.. .LLLLLLL.. ..LLLLLL.. ....NN.... ....NN.... ....NN.... ....NN.... ....NN.... ....NN.... ..........`,
   key: `.......... .YYY...... YY.YY..... Y...YYYYYY YY.YY..Y.Y .YYY...Y.Y .......... .......... .......... ..........`,

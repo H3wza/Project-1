@@ -1,14 +1,9 @@
 // "Photo of my things": Claude looks at a photo and lists the materials, and the person corrects the list.
 import { findClaude } from './ai';
-import { objectsIn } from './parse';
+import { cleanItems, objectsIn } from './parse';
 import { shrinkPhoto } from './photos';
 import { WHY } from './session';
 
-/** Never trust the reply: short plain names only, each one once. */
-export function cleanItems(raw: unknown): string[] {
-  const list = (raw as { items?: unknown } | null)?.items, seen = new Set<string>();
-  return (Array.isArray(list) ? list : []).filter((x): x is string => typeof x === 'string').map(x => x.replace(/[^\p{L}\p{N} '’-]/gu, ' ').replace(/\s+/g, ' ').trim()).filter(x => { const k = x.toLowerCase(); return x.length > 1 && x.length <= 30 && !seen.has(k) && !!seen.add(k); }).slice(0, 8);
-}
 const toBase64 = (b: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => no(r.error); r.readAsDataURL(b); });
 
 /** The materials in this photo. It throws an Error with words for the person. The photo is not kept. */

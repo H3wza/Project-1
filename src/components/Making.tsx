@@ -107,7 +107,7 @@ export function Making({ idea, ticks, onTick, onClose }: { idea: Idea; ticks: nu
                 {safety && <p className="bench-warn"><b>Stay safe:</b> {safety}</p>}
                 <ul className="ready">{things.map(x => <li key={x}><label><input type="checkbox" checked={got.includes(x)} onChange={() => setGot(got.includes(x) ? got.filter(y => y !== x) : [...got, x])} /><Tick on={got.includes(x)} /><span>{x}</span></label></li>)}</ul>
               </Leaves> : at >= n ? <div className="bench-end"><h1>You made it!</h1><p className="bench-do">That is every step. Give it a proper look before you put it in your museum.</p></div>
-              : <Leaves what="parts" className={step.do.length > 150 ? 'long' : ''}><p className="bench-when">Step {at + 1} of {n}<span>{step.when}</span></p><p className="bench-do">{step.do}</p>{step.warn && <p className="bench-warn"><b>Careful:</b> {step.warn}</p>}</Leaves>}
+              : <Leaves what="parts" className={step.do.length > 150 ? 'wordy' : ''}><p className="bench-when">Step {at + 1} of {n}<span>{step.when}</span></p><p className="bench-do">{step.do}</p>{step.warn && <p className="bench-warn"><b>Careful:</b> {step.warn}</p>}</Leaves>}
             </motion.div>
           </AnimatePresence>
           <AnimatePresence>{help && at < n && <Help key="help" idea={idea} at={at} start={step ? 'stuck' : 'swap'} onClose={() => setHelp(false)} />}</AnimatePresence>

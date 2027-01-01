@@ -59,4 +59,8 @@ describe('the same projects on two devices', () => {
       for (const id of finished) if (!undone.has(id)) expect(phone.get(id)?.made, `${round} ${id}`).toBeTruthy();
     }
   });
+  it('moves a planned day, and takes it away again', () => {
+    const [a, b] = two(); a.put(idea('x', { due: '2027-01-09' })); a.sync(); b.sync(); expect(b.get('x')!.due).toBe('2027-01-09');
+    b.put({ ...b.get('x')!, due: undefined }); b.sync(); a.sync(); b.sync(); expect([a.get('x')!.due, b.get('x')!.due]).toEqual([undefined, undefined]);
+  });
 });

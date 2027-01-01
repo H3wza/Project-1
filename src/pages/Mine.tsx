@@ -1,9 +1,8 @@
-// My projects is the museum. You can walk around the 3D room, look at a wall of frames, or turn a carousel. Saved ideas, and the level with the safe copy, open in its place, so the page never scrolls.
+// My projects is the museum. You can walk around the 3D room, or look at a wall of frames. Saved ideas, and the level with the safe copy, open in its place, so the page never scrolls.
 import { animate, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { TIMES } from '../../shared/words';
 import { Backup } from '../components/Backup';
-import { Carousel } from '../components/Carousel';
 import { Credits } from '../components/Credits';
 import { Flip } from '../components/Flip';
 import { Frames } from '../components/Frames';
@@ -26,7 +25,7 @@ import { cardsIn, useSize, useTurn } from '../lib/size';
 import { play } from '../lib/sound';
 import { centre, cleared, look, pick, place, release, stage, tell, tellMuseum, turn } from '../lib/stage';
 
-const WAYS: [Way, string][] = [['room', 'Room'], ['frames', 'Frames'], ['carousel', 'Carousel']];
+const WAYS: [Way, string][] = [['room', 'Room'], ['frames', 'Frames']];
 const quick = { duration: 0.3, ease: [0.2, 0.8, 0.2, 1] } as const;
 
 function Count({ from, to }: { from: number; to: number }) {
@@ -74,7 +73,7 @@ export function Mine() {
   const { items } = shelf.use(), made = madeOf(items), todo = waitingOf(items), going = started(todo), points = totalOf(items), best = hardest(made), calm = useReducedMotion();
   const mode = stage.use(), picked = way.use(), near = facing.use(), [over, setOver] = useState('');
   const [fresh] = useState(() => made.find(p => p.id === party.get())), [seen, setSeen] = useState(false), [first, setFirst] = useState(!!fresh); // a finished project is always shown in the room first
-  const extra = aside.use(), { w, h } = useSize(), roomy = w >= 900 && h >= 600, narrow = w <= 640, view = first ? 'room' : extra || picked || (mode === 'flat' ? 'frames' : 'room');
+  const extra = aside.use(), { w, h } = useSize(), roomy = w >= 900 && h >= 640, narrow = w <= 640, view = first ? 'room' : extra || picked || (mode === 'flat' ? 'frames' : 'room');
   const shown = onShow(made), stops = WALK.flatMap((i): Stop[] => (i === 'work' ? (going.length ? [{ id: 'work', name: 'In progress' }] : []) : shown[i] ? [{ id: shown[i].id, name: shown[i].title, item: shown[i] }] : []));
   const n = stops.findIndex(s => s.id === near), at = n < 0 ? '' : near, one = stops[n]?.item, arriving = narrow && mode === 'on' && first && !!fresh && !seen /* on a phone you first see it arrive, with nothing in front */, step = (d: number) => { if (stops.length) facing.set(stops[n < 0 ? (d > 0 ? 0 : stops.length - 1) : (n + d + stops.length) % stops.length].id); };
 
@@ -126,12 +125,13 @@ export function Mine() {
   };
   useEffect(() => { if (view !== 'room') { hand.current.id = -1; setHeld(false); centre(); } }, [view]);
   const show = (to: Way) => { setFirst(false); facing.set(''); setOver(''); aside.set(''); way.set(to); };
+  const [half, setHalf] = useState<'level' | 'copy'>('level'); // where there is no room for both at once
   const open = (to: 'saved' | 'care') => { setFirst(false); facing.set(''); setOver(''); aside.set(extra === to ? '' : to); };
   useEffect(() => () => { if (route.get().view !== 'plan') aside.set(''); }, []);
   const now = rankOf(points), was = rankOf(points - (fresh?.made?.points ?? 0));
 
   const level = <section className="rank"><Level points={points} />{made.length > 1 && <dl className="records"><div><dt>Finished</dt><dd>{made.length} projects</dd></div><div><dt>Hardest</dt><dd>{made.find(p => p.id === best)!.title}</dd></div><div><dt>First one</dt><dd>{made.at(-1)!.title}</dd></div></dl>}</section>;
-  const safe = <><Backup /><div className="fine credits"><Credits /></div></>;
+  const credits = <div className="fine credits"><Credits /></div>, halves = <div className="parts" role="group" aria-label="Level and backup">{([['level', 'Your level'], ['copy', 'Backup']] as const).map(([id, name]) => <button key={id} type="button" aria-pressed={half === id} onClick={() => setHalf(id)}>{name}</button>)}</div>;
   return (
     <main className="page mine" data-view={view} style={{ cursor: view !== 'room' ? undefined : held ? 'grabbing' : over ? 'pointer' : live ? 'grab' : 'default' }} {...press}>
       <section className={`hall by-${view} ${view === 'room' && at ? 'near' : ''} ${arriving ? 'arriving' : ''}`}>
@@ -147,7 +147,7 @@ export function Mine() {
               {one.id === best && <p className="best">Your hardest project</p>}
               {mode === 'flat' && <Picture idea={one} />}
               <h2>{one.title}</h2>
-              {fresh?.id === one.id && seen ? <div className="cheer"><p><b>You earned {fresh.made!.points} points.</b>{now > was ? ` You unlocked ${giftsBetween(was, now)} for the lodge.` : ''}{!narrow && OPEN.filter(id => ROOMS[id].counts(fresh) && partsIn(id, made.filter(p => p.id !== fresh.id)) < PARTS).slice(0, 2).map(id => ' ' + ROOMS[id].cheer(partsIn(id, made) === PARTS)).join('')}</p><Level points={points} from={points - fresh.made!.points} brief={narrow} /></div>
+              {fresh?.id === one.id && seen ? <div className="cheer"><p><b>You earned {fresh.made!.points} points.</b>{now > was ? ` You unlocked ${giftsBetween(was, now)} for the lodge.` : ''}{!narrow && OPEN.filter(id => ROOMS[id].counts(fresh) && partsIn(id, made.filter(p => p.id !== fresh.id)) < PARTS).slice(0, 2).map(id => ' ' + ROOMS[id].cheer(partsIn(id, made) === PARTS)).join('')}</p><Level points={points} from={points - fresh.made!.points} brief={narrow} />{made.length === 1 && <p className="keep">It is kept in this browser only. <button type="button" className="link" onClick={() => { setHalf('copy'); open('care'); }}>Keep a copy</button></p>}</div>
                 : <p className="facts">{niceDay(one.made!.on)}<br />{TIMES[one.made!.time]}, {HARD[one.made!.hard].toLowerCase()}, {one.made!.points} points</p>}
               <div className="more"><button type="button" className="main" onClick={() => go('plan-' + one.id)}>Open project</button>{stops.length > 1 && <><button type="button" className="round" aria-label="Previous" onClick={() => step(-1)}><PrevIcon /></button><button type="button" className="round" aria-label="Next" onClick={() => step(1)}><NextIcon /></button></>}</div>
             </div> : at === 'work' ? <Bench items={going} />
@@ -156,7 +156,7 @@ export function Mine() {
               : <div className="about small"><h2>Your museum is ready</h2><p>Finish a project and it goes on the first stand.</p><div className="more"><button type="button" className="main" onClick={() => asking.set('new')}>Get ideas</button></div></div>}
           </motion.div>
           {stops.length > 0 && <Guide stops={stops} at={at} over={over} onGo={id => { facing.set(id); centre(); }} />}
-        </> : <motion.div key={view} className="hall-view" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={quick}>{view === 'frames' ? <Frames items={made} /> : view === 'carousel' ? <Carousel items={made} /> : view === 'saved' ? <Saved items={todo} /> : <div className="sheet care">{roomy ? <div className="two"><div>{level}</div><div>{safe}</div></div> : <Leaves>{level}{safe}</Leaves>}</div>}</motion.div>}
+        </> : <motion.div key={view} className="hall-view" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={quick}>{view === 'frames' ? <Frames items={made} /> : view === 'saved' ? <Saved items={todo} /> : <div className={`sheet care ${roomy ? '' : 'halved'}`}>{roomy ? <div className="two"><div>{level}</div><div><Backup />{credits}</div></div> : <>{halves}<Leaves key={half}>{half === 'level' ? <>{level}{credits}</> : <Backup />}</Leaves></>}</div>}</motion.div>}
         <div className="downs"><button type="button" className="down" aria-pressed={view === 'saved'} onClick={() => open('saved')}>Saved ideas{todo.length ? ` (${todo.length})` : ''}</button><button type="button" className="down" aria-pressed={view === 'care'} onClick={() => open('care')}>Level and backup</button></div>
       </section>
     </main>

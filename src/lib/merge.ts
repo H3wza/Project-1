@@ -21,7 +21,8 @@ export function mergeOne(here: Project, there: Project, last?: Last): Project {
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
     if (k === 'ticks' || k === 'made') continue;
     if (FIXED.has(k)) out[k] = (a[k] || a[k] === false || a[k] === 0 ? a[k] : b[k]) as never;
-    else out[k] = (last && same(a[k], last[k]) && k in b ? b[k] : a[k] ?? b[k]) as never;
+    else out[k] = (last && same(a[k], last[k]) && (k in b || k === 'due') ? b[k] : last && k === 'due' ? a[k] : a[k] ?? b[k]) as never; // a planned day can also be taken away
+    if (out[k] === undefined) delete out[k];
   }
   out.at = Math.min(here.at, there.at);
   // A tick stays if both have it, or if one of them is new since last time.
@@ -29,7 +30,7 @@ export function mergeOne(here: Project, there: Project, last?: Last): Project {
   out.ticks = [...new Set([...mine, ...theirs])].filter(n => (mine.has(n) && theirs.has(n)) || !old.has(n)).sort((x, y) => x - y);
   // Whoever changed the finished project wins. If both did, a finished one beats one that was taken back, and one with a photo beats one without.
   const made = last && same(here.made, last.made) ? there.made : last && same(there.made, last.made) ? here.made : here.made && there.made ? (there.made.photo && !here.made.photo ? there.made : here.made) : here.made ?? there.made;
-  if (made) out.made = made; else delete out.made;
+  if (made) { out.made = made; delete out.due; } else delete out.made;
   return out;
 }
 

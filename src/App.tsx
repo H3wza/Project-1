@@ -9,6 +9,7 @@ import { SoundToggle } from './components/SoundToggle';
 import { Notices } from './components/Notices';
 import { Sparks } from './components/Sparks';
 import { Stage } from './components/Stage';
+import { Loading } from './components/Loading';
 import { Tabs } from './components/Tabs';
 import { ThemeMenu } from './components/ThemeMenu';
 import { TimerAlert } from './components/TimerAlert';
@@ -43,7 +44,7 @@ export function App() {
         </header>
         <Page key={view + id} />
         {view === 'intro' && <footer className="foot"><Credits /></footer>}
-        <Ask /><HandGlow /><Sparks /><Notices /><TimerAlert /><Eggs />
+        <Loading /><Ask /><HandGlow /><Sparks /><Notices /><TimerAlert /><Eggs />
       </TipProvider>
     </MotionConfig>
   );

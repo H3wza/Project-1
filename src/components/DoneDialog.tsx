@@ -14,7 +14,7 @@ import { Choice } from './Choice';
 export function DoneDialog({ idea, onClose }: { idea: Idea | Project; onClose(firstTime: boolean): void }) {
   const was = 'made' in idea ? idea.made : undefined;
   const body = useScrollFade<HTMLDivElement>(), box = useRef<HTMLDialogElement>(null), file = useRef<HTMLInputElement>(null);
-  const [time, setTime] = useState<Time>(was?.time ?? idea.time), [hard, setHard] = useState<Size>(was?.hard ?? 2);
+  const [time, setTime] = useState<Time>(was?.time ?? idea.time), [hard, setHard] = useState<Size>(was?.hard ?? idea.level);
   const [fresh, setFresh] = useState<{ blob: Blob; url: string } | null>(null), [kept, setKept] = useState(was?.photo);
   const [busy, setBusy] = useState(false), [problem, setProblem] = useState('');
   const [keptUrl] = usePhotos([kept]), now = sync.use(), alone = now === 'none' || now === 'off' || now === 'other';
@@ -38,7 +38,7 @@ export function DoneDialog({ idea, onClose }: { idea: Idea | Project; onClose(fi
     if (fresh) try { photo = await savePhoto(fresh.blob); } catch { setBusy(false); setProblem('This browser could not keep the photo. Remove it to finish without one.'); return; }
     if (was?.photo && was.photo !== photo) void deletePhoto(was.photo);
     if (!was) party.set(idea.id); // first, so the room waits for the celebration
-    shelf.save(idea, { made: { on: was?.on ?? today(), at: was?.at ?? Date.now(), time, hard, points: points.total, photo } });
+    shelf.save(idea, { due: undefined, made: { on: was?.on ?? today(), at: was?.at ?? Date.now(), time, hard, points: points.total, photo } });
     onClose(!was);
   }
   return (
