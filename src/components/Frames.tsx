@@ -9,7 +9,7 @@ import { useSize, useTurn } from '../lib/size';
 import { Flip } from './Flip';
 import { Picture } from './Picture';
 
-export const EMPTY = ['Your first project', 'Your second project', 'Your third project'];
+const EMPTY = ['Your first project', 'Your second project', 'Your third project'];
 
 export function Frames({ items: every }: { items: Project[] }) {
   const { w, h } = useSize(), per = w > 760 ? Math.max(3, Math.min(9, Math.floor(w / 130))) : Math.max(2, Math.min(7, Math.floor((h - 330) / 74))), [from, setFrom] = useState(0), pages = Math.ceil(every.length / per), page = Math.max(0, Math.min(pages - 1, Math.floor(from / per))), items = every.slice(page * per, page * per + per);

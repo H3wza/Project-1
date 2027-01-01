@@ -33,7 +33,9 @@ Devices without 3D get drawings: `lib/town.ts` (street), `lib/scene.ts` (lodge),
 - **Easter eggs:** `lib/eggs.ts` (what each one says, how often to poke), `components/Eggs.tsx` (what crosses the screen). The cat in The Art Studio has the key of the red door.
 - **Speed:** `three/bake.ts` (light worked out once), `keep` and `pace` in `engine.ts`.
 - **Ideas:** `pages/Ideas.tsx`, `lib/session.ts` (answers, asking), `lib/ai.ts` (Claude or server), `shared/prompts.ts`, `api/claude.ts` (server), `lib/examples.json` (no AI, picked by `lib/examples.ts`; `"want":"mend"` marks a repair, shown after "Mend something" in the lodge).
-- **One idea and its steps:** `pages/Plan.tsx`; finishing it: `DoneDialog.tsx`, `lib/points.ts`.
+- **One idea and its steps:** `pages/Plan.tsx`; finishing it: `DoneDialog.tsx`, `lib/points.ts`; picture to share: `ShareDialog.tsx`, `lib/share.ts`.
+- **Small windows and messages:** `Popup.tsx` (any window over the page), `Notices.tsx` (undo, "When will you make it?", the reminder; days in `lib/plans.ts`).
+- **When Claude blocks something:** `lib/files.ts` copies text and saves files. Without live ideas: `AskYourself.tsx`. Backup as text: `TextBackup.tsx`.
 - **Saved ideas and projects:** `lib/shelf.ts` (kept in the browser), `pages/Saved.tsx`, `lib/photos.ts`, `lib/backup.ts`. `roomOf` in `rooms/index.ts` picks an idea's room.
 - **Slow or broken:** `components/Loading.tsx` and `.opening` in `index.html` (words while something loads), `Rescue.tsx` (a page that breaks), `lib/whole.ts` (damaged saved data).
 - **Styles:** all in `styles/app.css`. **App name:** `shared/brand.ts`.

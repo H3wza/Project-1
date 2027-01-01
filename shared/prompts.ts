@@ -48,6 +48,11 @@ export function promptFor(task: Task): string {
   return task.task === 'ideas' ? ideasPrompt(task) : picturePrompt(task);
 }
 
+/** The same question for someone who pastes it into their own Claude chat. A code block gives the answer one button that copies all of it. */
+export const promptByHand = (task: Extract<Task, { task: 'ideas' }>): string => `${ideasPrompt(task)}
+
+One change, because I will copy your answer by hand: put the 3 JSON objects together in one code block. Do not make an artifact or a file.`;
+
 function ideasPrompt({ answers: q, seen, nudge }: Extract<Task, { task: 'ideas' }>): string {
   const mend = q.want === 'any' && q.mend === 2, month = new Date().toLocaleString('en', { month: 'long' });
   const answers = {

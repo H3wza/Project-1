@@ -14,8 +14,8 @@ export function wholeIdea<T extends Idea>(raw: T): T | null {
 }
 export function wholeProject(raw: Project): Project | null {
   const p = wholeIdea(raw); if (!p) return null;
-  const { made, ...rest } = p, at = num(p.at, 0, Infinity, 0), m = made as Partial<Made> | undefined;
-  return { ...rest, at, ticks: (Array.isArray(p.ticks) ? p.ticks : []).filter(n => Number.isInteger(n) && n >= 0 && n < p.steps.length),
+  const { made, due, ...rest } = p, at = num(p.at, 0, Infinity, 0), m = made as Partial<Made> | undefined;
+  return { ...rest, at, ...(/^\d{4}-\d\d-\d\d$/.test(text(due)) && { due }), ticks: (Array.isArray(p.ticks) ? p.ticks : []).filter(n => Number.isInteger(n) && n >= 0 && n < p.steps.length),
     ...(m && typeof m === 'object' && /^\d{4}-\d\d-\d\d$/.test(text(m.on)) && { made: { ...m, on: m.on!, at: num(m.at, 0, Infinity, at), time: num(m.time, 0, 3, 1) as Time, hard: num(m.hard, 1, 3, 1) as Size, points: num(m.points, 0, 1000, 0) } }) };
 }
 /** Every good one in a saved list. Anything that is not a list counts as an empty one. */

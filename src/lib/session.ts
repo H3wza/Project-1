@@ -1,9 +1,10 @@
 // The current answers and ideas, and the work of getting new ones. It carries on while the person moves between pages.
 import { COLOURS, MENDS, SOLDER, TIMES, TOOLS, WANTS, WHO } from '../../shared/words';
+import { promptByHand } from '../../shared/prompts';
 import type { AiError, Answers, Idea, Nudge } from '../../shared/types';
 import { AskError, findClaude } from './ai';
 import { cleanArt } from './art';
-import { cleanIdea, objectsIn } from './parse';
+import { cleanIdea, objectsIn, pastedIdeas } from './parse';
 import { den } from './places';
 import { denOf, told } from '../rooms';
 import { shelf } from './shelf';
@@ -91,7 +92,7 @@ export async function find(nudge: Nudge, fresh = false) {
 
   if (!ask) {
     const made = await examplesFor(answers, before, nudge); got.push(...made.got);
-    note = got.length ? 'Live ideas are not available here right now, so these are ready-made ones.' : made.note;
+    note = got.length ? READY : made.note;
   } else {
     if (!mine.signal.aborted) patch({ note: window.claude ? 'Thinking of 3 ideas for you… If Claude asks for permission, choose allow.' : 'Thinking of 3 ideas for you…' });
     const wait = patience(mine, 150_000, 60_000), stamp = Date.now().toString(36);
@@ -131,6 +132,16 @@ export async function find(nudge: Nudge, fresh = false) {
   setIdeas(ideas);
 }
 
+/** The question to paste into a Claude chat, for someone who has no live ideas here. */
+export const question = () => promptByHand({ task: 'ideas', answers: told(get().answers), seen: get().ideas.map(i => i.title), nudge: '' });
+/** Adds the ideas from the answer that came back. False when there are none in it. */
+export function takeAnswer(text: string): boolean {
+  const got = pastedIdeas(text.slice(0, 200_000), told(get().answers), `ai-${Date.now().toString(36)}`), before = get().ideas; if (!got.length || get().waiting) return false;
+  patch({ from: before.length, since: Date.now(), canRetry: false, offer: false, note: `${got.length === 1 ? 'Your idea is' : `Your ${got.length} ideas are`} here.` });
+  setIdeas([...before, ...got]); play('idea'); return true;
+}
+
+export const READY = 'Live ideas are not available here right now, so these are ready-made ones.';
 /** Ready-made ideas that fit, or what to say when there are none. */
 async function examplesFor(answers: Answers, before: Idea[], nudge: Nudge): Promise<{ got: Idea[]; note: string }> {
   const lib = await import('./examples').catch(() => null); if (!lib) return { got: [], note: LOST };

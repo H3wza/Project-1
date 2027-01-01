@@ -1,6 +1,7 @@
 // Plays every game of the secret arcade without a screen: random presses for a long time must never break one, and each must be able to end.
 import { describe, expect, it } from 'vitest';
 import { ART, PAINT } from '../src/games/art';
+import { PATCHES } from '../src/games/classic/blocks';
 import { maze } from '../src/games/classic/munch';
 import { DIRS, STEP, type Ctx } from '../src/games/kit';
 import { GAMES, WALLS, load } from '../src/games/list';
@@ -42,6 +43,7 @@ describe.each(GAMES.map(g => [g.id]))('%s', id => {
 
 describe('the rules', () => {
   it('a maze has no dead ends, and every square can be reached', () => { for (let n = 0; n < 30; n++) { const w = maze(), free = w.flat().filter(v => !v).length, seen = new Set(['1,1']), todo = [[1, 1]]; while (todo.length) { const [x, y] = todo.pop()!, ways = DIRS.map(d => [x + STEP[d][0], y + STEP[d][1]]).filter(([a, b]) => !w[b][a]); expect(ways.length).toBeGreaterThan(1); for (const [a, b] of ways) if (!seen.has(`${a},${b}`)) { seen.add(`${a},${b}`); todo.push([a, b]); } } expect(seen.size).toBe(free); expect(w[13][7] || w[7][5] || w[7][7] || w[7][9]).toBe(false); } });
+  it('the quilt has its own patches, and none of them has four squares', () => { for (const p of PATCHES) expect([2, 3, 5]).toContain([...p].filter(c => c === 'X').length); });
   it('2048 joins each tile once', () => { const row = (v: number[]): Tile[] => v.flatMap((n, c) => (n ? [{ v: n, r: 0, c, fr: 0, fc: c, pop: 0 }] : [])), after = (v: number[], d: 'left' | 'right') => { const s = slide(row(v), d), out = [0, 0, 0, 0]; for (const t of s.tiles) if (!t.gone) out[t.c] = t.v; return [out, s.points, s.moved]; }; expect(after([2, 2, 2, 2], 'left')).toEqual([[4, 4, 0, 0], 8, true]); expect(after([2, 2, 4, 0], 'left')).toEqual([[4, 4, 0, 0], 4, true]); expect(after([2, 2, 2, 0], 'right')).toEqual([[0, 0, 2, 4], 4, true]); expect(after([2, 4, 2, 4], 'left')).toEqual([[2, 4, 2, 4], 0, false]); });
   it('words are judged like the real game', () => { expect(judge('sleep', 'steel')).toEqual([2, 1, 2, 2, 0]); expect(judge('eerie', 'ember')).toEqual([2, 1, 1, 0, 0]); expect(LIST.length).toBeGreaterThan(150); expect(new Set(LIST).size).toBe(LIST.length); });
   it('a cut keeps all the wood', () => { const sq = [[0, 0], [10, 0], [10, 10], [0, 10]]; expect(area(sq)).toBe(100); expect([1, -1].map(s => Math.round(area(half(sq, [2, -5], [2, 15], s as 1)))).sort()).toEqual([20, 80]); });

@@ -3,7 +3,7 @@ import { BLANK, pictureUrl } from './art';
 import type { Project } from './shelf';
 import { models } from './stage';
 
-const image = (src: string) => new Promise<HTMLImageElement | null>(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+export const image = (src: string) => new Promise<HTMLImageElement | null>(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 export type Paper = HTMLCanvasElement | HTMLImageElement | null;
 const drawn = new Map<string, Promise<Paper>>();
 /** One finished project as a picture: the person's photo if there is one, or else the drawing as a model. The lodge and the museum share them. */

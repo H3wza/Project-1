@@ -5,7 +5,7 @@ import { deletePhoto } from './photos';
 import { wholeList, wholeProject } from './whole';
 
 export interface Made { on: string; at: number; time: Time; hard: Size; points: number; photo?: string }
-export interface Project extends Idea { ticks: number[]; at: number; made?: Made }
+export interface Project extends Idea { ticks: number[]; at: number; made?: Made; /** The day they plan to make it, as 2026-12-29. */ due?: string }
 
 const read = () => wholeList<Project>(disk.get('projects', []), wholeProject);
 const store = createStore<{ items: Project[]; kept: boolean }>({ items: read(), kept: true });

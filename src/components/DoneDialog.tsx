@@ -37,7 +37,7 @@ export function DoneDialog({ idea, onClose }: { idea: Idea | Project; onClose(fi
     if (fresh) try { photo = await savePhoto(fresh.blob); } catch { setBusy(false); setProblem('This browser could not keep the photo. Remove it to finish without one.'); return; }
     if (was?.photo && was.photo !== photo) void deletePhoto(was.photo);
     if (!was) party.set(idea.id); // first, so the room waits for the celebration
-    shelf.save(idea, { made: { on: was?.on ?? today(), at: was?.at ?? Date.now(), time, hard, points: points.total, photo } });
+    shelf.save(idea, { due: undefined, made: { on: was?.on ?? today(), at: was?.at ?? Date.now(), time, hard, points: points.total, photo } });
     onClose(!was);
   }
   return (

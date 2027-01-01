@@ -2,9 +2,9 @@
 import { createStore } from './store';
 import type { Project } from './shelf';
 
-/** How many projects the room holds. Older ones make way, and stay in the other two views. The same number of places is in src/three/museum.ts. */
+/** How many projects the room holds. Older ones make way, and stay in the frames. The same number of places is in src/three/museum.ts. */
 export const ROOM = 9;
-export type Way = 'room' | 'frames' | 'carousel';
+export type Way = 'room' | 'frames';
 /** The order you walk past the places: along the left wall from the door, then the back wall, the workbench, and the right wall. The numbers are places in `onShow`. */
 export const WALK: (number | 'work')[] = [8, 6, 4, 2, 1, 0, 'work', 3, 5, 7];
 /** The way that was picked, remembered while the app is open. Until then it is the room, or the frames on a device without 3D. */
