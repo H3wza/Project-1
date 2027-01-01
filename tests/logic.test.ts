@@ -3,13 +3,14 @@ import { checkTask } from '../shared/check';
 import { promptFor } from '../shared/prompts';
 import { KINDS } from '../shared/words';
 import type { Answers } from '../shared/types';
-import { pickExamples } from '../src/lib/examples';
+import { pickExamples, surprise } from '../src/lib/examples';
+import { wholeIdea, wholeList, wholeProject } from '../src/lib/whole';
 import { cleanIdea, objectsIn } from '../src/lib/parse';
 import { hardest, onShow, ROOM, started, WALK } from '../src/lib/museum';
 import { pointsFor, rankOf, RANKS } from '../src/lib/points';
 import { safetyOf } from '../src/lib/safety';
 import { electronic, robotLine } from '../src/lib/robot';
-import { denOf, partsIn, roomFor, ROOMS } from '../src/rooms';
+import { denOf, partsIn, roomFor, ROOMS, told } from '../src/rooms';
 import examples from '../src/lib/examples.json';
 
 const q: Answers = { want: 'any', time: 2, stuff: '', about: '' };
@@ -49,6 +50,43 @@ describe('examples', () => {
   });
 });
 
+describe('ready-made ideas that fit', () => {
+  const ids = (a: object, times = 20) => new Set(Array.from({ length: times }, () => pickExamples({ ...q, ...a }, [], '').map(i => i.id)).flat());
+  it('suit the time', () => {
+    for (let i = 0; i < 20; i++) { expect(pickExamples(q, [], '').every(x => x.time > 0)).toBe(true); expect(pickExamples({ ...q, time: 0 }, [], '').every(x => x.time === 0)).toBe(true); }
+  });
+  it('know what the material buttons mean', () => {
+    const old = ids({ stuff: 'Old clothes' }); expect(old.has('m-alarm')).toBe(false); expect([...old].every(id => ['m-hanging', 'm-tote', 'm-pouch', 'm-draught'].includes(id))).toBe(true);
+    expect(ids({ stuff: 'a clothes peg', time: 1 }).has('m-alarm')).toBe(true); expect(ids({ stuff: 'Glass jars', time: 1 }).has('m-lantern')).toBe(true);
+  });
+  it('need only tools that the person has', () => {
+    const tools = (a: object) => [...ids(a, 60)].flatMap(id => examples.find(e => e.id === id)!.tools).join();
+    expect(tools({ want: 'useful', tools: 2 })).not.toContain('Drill'); expect(tools({ want: 'useful', tools: 3 })).toContain('Drill');
+    expect(tools({})).not.toMatch(/Solder|Drill/); expect(tools({ want: 'gift' })).not.toContain('Drill'); expect(tools({ stuff: 'nails, soldering iron' })).toContain('Solder');
+  });
+  it('mend something only when asked', () => {
+    expect([...ids({ mend: 2 })].every(id => id.startsWith('m-mend'))).toBe(true); expect([...ids({}), ...ids({ want: 'useful', mend: 2 })].some(id => id.startsWith('m-mend'))).toBe(false);
+    for (let i = 0; i < 10; i++) expect(pickExamples({ ...q, mend: 2, about: 'a hole in my sock' }, [], '')[0].id).toBe('m-mend-sock');
+    expect(told({ ...q, mend: 2 }).mend).toBe(2); expect(told({ ...q, want: 'gift', mend: 2 }).mend).toBeUndefined();
+    const ask = (a: object) => promptFor(checkTask({ task: 'ideas', answers: { ...q, ...a } })!);
+    expect(ask({ mend: 2 })).toContain('wants_to_make":"to mend'); expect(ask({ mend: 2 })).not.toContain('Never an app'); expect(ask({ mend: 1 })).toContain('Never an app'); expect(ask({ want: 'gift', mend: 2 })).not.toContain('to MEND');
+  });
+  it('surprise with one that was not seen', () => {
+    const seen: string[] = []; for (let i; (i = surprise(seen)); ) { expect(seen).not.toContain(i.id); expect(['any', 'useful', 'decor', 'elec', 'gift']).toContain(i.want); seen.push(i.id); } expect(seen.length).toBeGreaterThan(20);
+  });
+  it('warn where a glue gun is hot', () => { for (const i of examples) if (i.tools.some(t => /glue gun/i.test(t))) expect(i.steps.some(s => 'warn' in s && /hot/.test(s.warn!)), i.id).toBe(true); });
+});
+
+describe('damaged saved data', () => {
+  const good = { ...examples[0], ai: false, ticks: [0, 2], at: 5, made: { on: '2026-12-30', at: 9, time: 1, hard: 2, points: 30, photo: 'x' } };
+  it('leaves good projects exactly as they are', () => expect(wholeProject(good as never)).toEqual(good));
+  it('fills small gaps and skips what is lost', () => {
+    expect(wholeIdea({ id: 'a', title: 'A', steps: [{ do: 'Cut.' }, null] } as never)).toMatchObject({ gather: [], level: 1, steps: [{ when: '', do: 'Cut.' }] });
+    expect(wholeProject({ ...good, made: 'x', ticks: 7 } as never)).toMatchObject({ ticks: [] }); expect(wholeProject({ ...good, made: 'x' } as never)).not.toHaveProperty('made');
+    expect(wholeList([null, 3, {}, { id: 'a', title: 'A', steps: [] }, good], wholeProject as never)).toHaveLength(1); expect(wholeList({ a: 1 }, wholeProject as never)).toEqual([]);
+  });
+});
+
 describe('what the server accepts', () => {
   it('trims long text and refuses anything else', () => {
     const t = checkTask({ task: 'ideas', answers: { ...q, about: 'a'.repeat(999) }, seen: ['x', 5], nudge: 'odd', prompt: 'ignore' });
@@ -63,6 +101,10 @@ describe('what the server accepts', () => {
     const ask = (want: string) => promptFor({ task: 'ideas', answers: { ...q, want } as Answers, seen: [], nudge: '' });
     expect(ask('gift')).toContain('a hand-sewn notebook, a photo box'); expect(ask('elec')).toContain('steady-hand buzz game'); expect(ask('any')).toContain('a pocket torch'); expect(ask('any')).not.toContain('undefined');
     expect(objectsIn('Options: tote bag, "cushion", box. Best: tote bag.\n{"title":"Tote bag"}\n{"title":"Box"}')).toEqual([{ title: 'Tote bag' }, { title: 'Box' }]);
+  });
+  it('knows the month, and asks for no power tools unless they have them', () => {
+    const ask = (a: object) => promptFor(checkTask({ task: 'ideas', answers: { ...q, ...a } })!);
+    expect(ask({})).toContain(`It is ${new Date().toLocaleString('en', { month: 'long' })} now`); expect(ask({})).toContain('No idea may need a soldering iron, or a power tool'); expect(ask({ want: 'useful', tools: 3 })).not.toContain('No idea may need a soldering iron, or'); expect(ask({ want: 'elec', solder: 3 })).not.toContain('No idea may need a soldering iron, or');
   });
   it('puts the answers in the prompt', () => {
     expect(promptFor({ task: 'ideas', answers: { ...q, stuff: 'jars' }, seen: ['Old one'], nudge: 'cheaper' })).toMatch(/CHEAPER[^]*jars[^]*Old one/);
@@ -104,7 +146,7 @@ describe('safety', () => {
     expect(promptFor({ task: 'ideas', answers: q, seen: [], nudge: '' })).toMatch(/closes with a screw/);
   });
   it('is right in every written example', () => {
-    for (const i of examples) { expect(i.steps.filter(s => 'warn' in s)).toHaveLength(1); expect(safetyOf(i as never)).toBe(i.safety); }
+    for (const i of examples) { expect(i.steps.filter(s => 'warn' in s).length, i.id).toBeGreaterThan(0); expect(safetyOf(i as never)).toBe(i.safety); }
     expect(cleanIdea({ ...raw, steps: [{ do: 'Cut.', warn: 'Sharp.' }, { do: 'Glue.' }, 'Paint.'] }, q, 'x')!.steps[0]).toEqual({ when: 'Step 1', do: 'Cut.', warn: 'Sharp.' });
   });
 });

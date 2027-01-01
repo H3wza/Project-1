@@ -19,7 +19,7 @@ export const roomFor = (want?: Want) => ROOM_IDS.find(id => ROOMS[id].want === w
 export const denOf = (want?: Want): Den => { const id = roomFor(want); return id && ROOMS[id].open ? id : 'lodge'; };
 export const partsIn = (id: RoomId, made: Project[]) => Math.min(PARTS, made.filter(ROOMS[id].counts).length);
 /** What is sent when someone asks for ideas: of the questions that only one room asks, only the one they were shown. */
-export const told = ({ solder, tools, colour, who, ...q }: Answers): Answers => { const id = denOf(q.want); return id === 'lodge' ? q : { ...q, [ROOMS[id].ask.key]: answerOf(id, { ...q, solder, tools, colour, who }) }; };
+export const told = ({ solder, tools, colour, who, mend, ...q }: Answers): Answers => { const id = denOf(q.want); return id === 'lodge' ? { ...q, ...(mend && { mend }) } : { ...q, [ROOMS[id].ask.key]: answerOf(id, { ...q, solder, tools, colour, who }) }; };
 export const answerOf = (id: RoomId, q: Answers) => q[ROOMS[id].ask.key] ?? ROOMS[id].ask.first;
 /** The room an idea came from. Every idea belongs to one room. One that was saved before ideas knew this goes by what it is, and else to the lodge. */
 export const roomOf = (p: Idea): Den => (p.want ? denOf(p.want) : OPEN.find(id => ROOMS[id].counts(p as Project)) ?? 'lodge');
