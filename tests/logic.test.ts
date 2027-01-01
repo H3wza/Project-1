@@ -61,7 +61,7 @@ describe('ready-made ideas that fit', () => {
   });
   it('need only tools that the person has', () => {
     const tools = (a: object) => [...ids(a, 60)].flatMap(id => examples.find(e => e.id === id)!.tools).join();
-    expect(tools({ want: 'useful', tools: 2 })).not.toContain('Drill'); expect(tools({ want: 'useful', tools: 3 })).toContain('Drill');
+    expect(tools({ want: 'useful', tools: 2 })).not.toContain('Drill'); expect(tools({ want: 'useful', tools: 3, time: 3 })).toContain('Drill');
     expect(tools({})).not.toMatch(/Solder|Drill/); expect(tools({ want: 'gift' })).not.toContain('Drill'); expect(tools({ stuff: 'nails, soldering iron' })).toContain('Solder');
   });
   it('mend something only when asked', () => {
@@ -151,6 +151,7 @@ describe('safety', () => {
     for (const buy of ['A 3 V coin battery', 'CR2032 battery', '2 button cells']) expect(safetyOf({ ...base, buy: [buy] })).toMatch(/Mind the glue\. Small round batteries/);
     expect(promptFor({ task: 'ideas', answers: q, seen: [], nudge: '' })).toMatch(/closes with a screw/);
   });
+  it('does not take a sensor for a battery', () => { expect(safetyOf({ gather: ['HC-SR501 sensor'], buy: [], steps: [], safety: 'Ok.' })).toBe('Ok.'); expect(safetyOf({ gather: ['SR626 battery'], buy: [], steps: [], safety: 'Ok.' })).toMatch(/throat/); });
   it('is right in every written example', () => {
     for (const i of examples) { expect(i.steps.filter(s => 'warn' in s).length, i.id).toBeGreaterThan(0); expect(safetyOf(i as never)).toBe(i.safety); }
     expect(cleanIdea({ ...raw, steps: [{ do: 'Cut.', warn: 'Sharp.' }, { do: 'Glue.' }, 'Paint.'] }, q, 'x')!.steps[0]).toEqual({ when: 'Step 1', do: 'Cut.', warn: 'Sharp.' });
