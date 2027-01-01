@@ -64,6 +64,10 @@ describe('ready-made ideas that fit', () => {
     expect(tools({ want: 'useful', tools: 2 })).not.toContain('Drill'); expect(tools({ want: 'useful', tools: 3, time: 3 })).toContain('Drill');
     expect(tools({})).not.toMatch(/Solder|Drill/); expect(tools({ want: 'gift' })).not.toContain('Drill'); expect(tools({ stuff: 'nails, soldering iron' })).toContain('Solder');
   });
+  it('are a mix of easy and harder ones', () => {
+    for (const want of ['elec', 'useful', 'decor', 'gift', 'any'] as const) for (const time of [0, 1, 2, 3] as const) for (let n = 0; n < 10; n++) expect(pickExamples({ ...q, want, time, tools: 3, solder: 2 }, [], '').map(i => i.level), `${want} ${time}`).toContain(1);
+    for (const want of ['elec', 'useful'] as const) expect(new Set(pickExamples({ ...q, want, time: 1, tools: 3, solder: 2 }, [], '').map(i => i.level)).size, want).toBe(3);
+  });
   it('mend something only when asked', () => {
     expect([...ids({ mend: 2 })].every(id => id.startsWith('m-mend'))).toBe(true); expect([...ids({}), ...ids({ want: 'useful', mend: 2 })].some(id => id.startsWith('m-mend'))).toBe(false);
     for (let i = 0; i < 10; i++) expect(pickExamples({ ...q, mend: 2, about: 'a hole in my sock' }, [], '')[0].id).toBe('m-mend-sock');
