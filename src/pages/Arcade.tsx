@@ -1,4 +1,4 @@
-// The secret arcade behind the red door. You pick one of the thirty games here, from the list or from the cabinets in the room, and play it.
+// The secret arcade behind the red door. You pick one of the fifteen games here, from the list or from the cabinets in the room, and play it.
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { another, Cabinet, Pixels } from '../components/Cabinet';
@@ -36,7 +36,7 @@ function Shelf({ here }: { here: boolean }) {
       <div className="shelf">
         <div className="ways" role="group" aria-label="Kinds of games">{WALLS.map(w => <button key={w.id} type="button" aria-pressed={on === w.id} onClick={() => turn(w.id)}>{on === w.id && <motion.span layoutId="wall" className="ember" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}<span>{w.name}</span></button>)}</div>
         <motion.ul key={on} className="games" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}>
-          {games.map(g => <li key={g.id}><button type="button" className={over === g.id ? 'over' : ''} onClick={() => open(g.id)} onPointerEnter={e => { if (e.pointerType === 'mouse') point(g.id); }} onPointerLeave={() => point('')} onFocus={e => { if (e.target.matches(':focus-visible')) point(g.id); }} onBlur={() => point('')}><Pixels id={g.id} /><span><b>{g.name}</b><small>{best[g.id] ? `Best ${best[g.id]}` : 'Not played yet'}</small></span></button></li>)}
+          {games.map(g => <li key={g.id}><button type="button" className={over === g.id ? 'over' : ''} onClick={() => open(g.id)} onPointerEnter={e => { if (e.pointerType === 'mouse') point(g.id); }} onPointerLeave={() => point('')} onFocus={e => { if (e.target.matches(':focus-visible')) point(g.id); }} onBlur={() => point('')}><Pixels id={g.id} /><span><b>{g.name}</b><small>{best[g.id] ? `Best ${best[g.id]}` : 'New'}</small></span></button></li>)}
         </motion.ul>
       </div>
     </main>

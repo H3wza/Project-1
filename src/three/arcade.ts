@@ -1,4 +1,4 @@
-// The secret arcade behind the red door: thirty cabinets along three walls, one for every game in src/games/list.ts.
+// The secret arcade behind the red door: fifteen cabinets along three walls, one for every game in src/games/list.ts.
 // The cabinets switch on wall by wall when you come in, and every screen shows its own game. Sizes are in metres.
 import * as T from 'three';
 import { ART, PAINT } from '../games/art';
@@ -8,22 +8,22 @@ import { std } from './kit';
 import { boxAt, room, walls, type RoomSpot, type Tools } from './room';
 import { pause } from './textures';
 
-const W = 5, BACK = -4.6, FRONT = 5.3, H = 3.5, GAP = 0.82, HIGH = 1.86;
+const W = 3.9, BACK = -3.7, FRONT = 4.3, H = 3.4, GAP = 1.12, HIGH = 1.86, MID = 0.3;
 export type ArcadeSpot = Wall;
 const SPOTS: Record<ArcadeSpot | 'door', Spot> = {
   door: { at: [0, 1.65, FRONT - 0.35], to: [0, 1.4, BACK], fov: 50, wide: [0.5, 0.5], tall: [0.5, 0.45] },
-  classic: { at: [2.5, 1.75, 1.5], to: [-W, 1.12, 0.55], fov: 38, wide: [0.5, 0.4], tall: [0.5, 0.235] },
-  modern: { at: [0.75, 1.75, 3.2], to: [0, 1.12, BACK], fov: 38, wide: [0.5, 0.4], tall: [0.5, 0.235] },
-  ours: { at: [-2.5, 1.75, 1.5], to: [W, 1.12, 0.55], fov: 38, wide: [0.5, 0.4], tall: [0.5, 0.235] },
+  classic: { at: [2.1, 1.6, 0.9], to: [-W, 1.3, MID], fov: 36, wide: [0.5, 0.46], tall: [0.5, 0.42] },
+  modern: { at: [0.5, 1.6, 2.3], to: [0, 1.3, BACK], fov: 36, wide: [0.5, 0.46], tall: [0.5, 0.42] },
+  ours: { at: [-2.1, 1.6, 0.9], to: [W, 1.3, MID], fov: 36, wide: [0.5, 0.46], tall: [0.5, 0.42] },
 };
 const TINT: Record<Wall, string> = { classic: '#ff5fa8', modern: '#4fe0ff', ours: '#ffd84a' }, SIDES: Wall[] = ['classic', 'modern', 'ours'];
 /** Where a cabinet stands, and the way it looks. */
-const stand = (g: Info) => { const i = GAMES.filter(q => q.wall === g.wall).indexOf(g) - 4.5; return g.wall === 'modern' ? { x: i * GAP, z: BACK + 0.06, turn: 0 } : g.wall === 'classic' ? { x: -W + 0.06, z: 0.55 - i * GAP, turn: Math.PI / 2 } : { x: W - 0.06, z: 0.55 + i * GAP, turn: -Math.PI / 2 }; };
+const stand = (g: Info) => { const i = GAMES.filter(q => q.wall === g.wall).indexOf(g) - 2; return g.wall === 'modern' ? { x: i * GAP, z: BACK + 0.06, turn: 0 } : g.wall === 'classic' ? { x: -W + 0.06, z: MID - i * GAP, turn: Math.PI / 2 } : { x: W - 0.06, z: MID + i * GAP, turn: -Math.PI / 2 }; };
 
 const paper = (w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')!]; };
 const ink = (c: HTMLCanvasElement) => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
-const COLS = 10, SX = 128, SY = 104;
-/** All thirty screens on one sheet, twice, so that they can move without drawing anything again. */
+const COLS = 5, SX = 128, SY = 104;
+/** All the screens on one sheet, twice, so that they can move without drawing anything again. */
 function screens() {
   const [c, g] = paper(COLS * SX, SY * 6);
   for (const frame of [0, 1]) GAMES.forEach((one, i) => {
@@ -73,15 +73,15 @@ export async function createArcade(env: Env, wake: () => void): Promise<World<Ar
         const glassAt = mesh(cell(new T.PlaneGeometry(0.53, 0.43), i, 6), glass[w], 0, 1.285, 0.424, g); glassAt.rotation.x = -slope; glassAt.castShadow = false; mesh(cell(new T.PlaneGeometry(0.58, 0.2), i, 3), boards[w], 0, 1.72, 0.565, g).castShadow = false;
         for (const x of [-0.303, 0.303]) { mesh(new T.PlaneGeometry(0.012, 0.76), tubes[w], x * 0.975, 0.41, 0.607, g).castShadow = false; }
         const stick = tube(0.009, 0.009, 0.09, metal, -0.15, 1.05, 0.6, s, 8); stick.rotation.x = 0.2; mesh(new T.SphereGeometry(0.028, 14, 10), shiny[i % 4], -0.15, 1.1, 0.61, s); for (const [q, x] of [0.06, 0.14, 0.22].entries()) { const b = tube(0.021, 0.021, 0.024, shiny[(i + q + 1) % 4], x, 1.022 - (q % 2) * 0.012, 0.585 + (q % 2) * 0.035, s, 12); b.rotation.x = 0.34; }
-        const mid = at.turn ? [at.x + Math.sign(at.turn) * 0.36, at.z] : [at.x, at.z + 0.36]; boxes[one.id] = at.turn ? boxAt(mid[0], HIGH / 2, mid[1], 0.74, HIGH, GAP) : boxAt(mid[0], HIGH / 2, mid[1], GAP, HIGH, 0.74); if (i % 5 === 4) await pause();
+        const mid = at.turn ? [at.x + Math.sign(at.turn) * 0.36, at.z] : [at.x, at.z + 0.36]; boxes[one.id] = at.turn ? boxAt(mid[0], HIGH / 2, mid[1], 0.74, HIGH, 0.72) : boxAt(mid[0], HIGH / 2, mid[1], 0.72, HIGH, 0.74); if (i % 5 === 4) await pause();
       }
       // ---- neon: a sign on every wall, a line of light all round under the ceiling, and two rings that hang in the middle
-      for (const [i, [words, wall]] of ([['CLASSIC', sides.left], ['MODERN', sides.back], ['ORIGINALS', sides.right]] as const).entries()) { const mat = new T.MeshBasicMaterial({ map: neon(words, TINT[SIDES[i]]), transparent: true, blending: T.AdditiveBlending, depthWrite: false }); signs.push(mat); const p = mesh(new T.PlaneGeometry(3, 0.625), mat, i === 1 ? 0 : i ? 0.2 : -0.2, 2.38, 0.06, wall); p.castShadow = p.receiveShadow = false; }
+      for (const [i, [words, wall]] of ([['CLASSIC', sides.left], ['MODERN', sides.back], ['ORIGINALS', sides.right]] as const).entries()) { const mat = new T.MeshBasicMaterial({ map: neon(words, TINT[SIDES[i]]), transparent: true, blending: T.AdditiveBlending, depthWrite: false }); signs.push(mat); const p = mesh(new T.PlaneGeometry(3, 0.625), mat, i === 1 ? 0 : i ? MID - (FRONT + BACK) / 2 : (FRONT + BACK) / 2 - MID, 2.42, 0.06, wall); p.castShadow = p.receiveShadow = false; }
       const long = [FRONT - BACK, W * 2, FRONT - BACK]; for (const [i, wall] of [sides.left, sides.back, sides.right].entries()) { mesh(new T.PlaneGeometry(long[i], 0.035), tubes[i], 0, H - 0.2, 0.05, wall).castShadow = false; mesh(new T.PlaneGeometry(long[i], 0.02), tubes[i], 0, 1.98, 0.05, wall).castShadow = false; }
-      for (const [x, z, r] of [[-0.9, -0.6, 0.62], [0.95, 0.9, 0.46]]) { const o = mesh(new T.TorusGeometry(r, 0.022, 8, 48), white, x, H - 0.55, z); o.rotation.x = Math.PI / 2; o.castShadow = false; for (let q = 0; q < 3; q++) { const a = q * 2.094; tube(0.004, 0.004, 0.55, m.coal, x + Math.cos(a) * r, H - 0.27, z + Math.sin(a) * r, k.root, 5); } }
+      for (const [x, z, r] of [[-0.8, -0.5, 0.62], [0.85, 0.9, 0.46]]) { const o = mesh(new T.TorusGeometry(r, 0.022, 8, 48), white, x, H - 0.55, z); o.rotation.x = Math.PI / 2; o.castShadow = false; for (let q = 0; q < 3; q++) { const a = q * 2.094; tube(0.004, 0.004, 0.55, m.coal, x + Math.cos(a) * r, H - 0.27, z + Math.sin(a) * r, k.root, 5); } }
       box(1, 2.2, 0.06, std({ color: '#7d2430' }), 0, 1.1, 0.03, sides.front); // the red door, from the inside
-      lights = GAMES.length ? SIDES.map((wall, i) => light(3.6, TINT[wall], i === 1 ? 0 : i ? W - 0.4 : -W + 0.4, 2.45, i === 1 ? BACK + 0.4 : 0.4, k.scene, 0.25)) : []; point = light(1.5, '#ffffff', 0, -9, 0, k.scene, 0.6);
-      const lamps = [{ at: new T.Vector3(0, H - 0.7, 0.2), power: 9, reach: 9 }, ...[-1.6, 1.8].flatMap(z => [{ at: new T.Vector3(-W + 1.35, 2.2, z + 0.3), power: 4.2, reach: 5 }, { at: new T.Vector3(W - 1.35, 2.2, z + 0.3), power: 4.2, reach: 5 }]), ...[-2, 2].map(x => ({ at: new T.Vector3(x, 2.2, BACK + 1.35), power: 5.5, reach: 5.5, cool: true }))];
+      lights = GAMES.length ? SIDES.map((wall, i) => light(3.6, TINT[wall], i === 1 ? 0 : i ? W - 0.4 : -W + 0.4, 2.45, i === 1 ? BACK + 0.4 : MID, k.scene, 0.25)) : []; point = light(1.5, '#ffffff', 0, -9, 0, k.scene, 0.6);
+      const lamps = [{ at: new T.Vector3(0, H - 0.7, 0.2), power: 9, reach: 9 }, ...[-1.4, 1.6].flatMap(z => [{ at: new T.Vector3(-W + 1.35, 2.2, z + 0.3), power: 4.2, reach: 5 }, { at: new T.Vector3(W - 1.35, 2.2, z + 0.3), power: 4.2, reach: 5 }]), ...[-1.5, 1.5].map(x => ({ at: new T.Vector3(x, 2.2, BACK + 1.35), power: 5.5, reach: 5.5, cool: true }))];
       return {
         lamps, steps: 4, boxes, poke: () => false, warm: on => 0.25 * on[0] + 0.75 * (on[1] + on[3]) / 2, other: on => on[2],
         shine(now) { const n = now.night, up = 0.82 + n * 0.28; SIDES.forEach((wall, i) => { const o = now.on[i + 1], on = o < 1 && o > 0 ? o * (Math.sin(o * 40) > -0.3 ? 1 : 0.35) : o; glass[i].color.setScalar((0.05 + 1.05 * on) * up); boards[i].color.setScalar((0.12 + 0.98 * on) * up); tubes[i].color.set(TINT[wall]).multiplyScalar((0.1 + 1.0 * on) * up); signs[i].color.setScalar(on * (0.8 + 0.3 * n)); lights[i].material.opacity = 0.26 * on * (0.45 + 0.55 * n); }); white.color.set('#f0e4ff').multiplyScalar(0.2 + 0.9 * now.on[0]); },

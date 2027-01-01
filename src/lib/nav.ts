@@ -15,6 +15,7 @@ const read = (from: Route['from']): Route => {
   const h = location.hash.slice(1);
   if (h.startsWith('plan-')) return { view: 'plan', id: h.slice(5), from };
   if (h.startsWith('saved-')) return { view: 'saved', id: h.slice(6) in WANTS ? h.slice(6) : 'any', from };
+  if (/^arcade(-|$)/.test(h) && !disk.get('arcade', { key: false }).key) { try { history.replaceState(null, '', '#street'); } catch { /* blocked here */ } return { view: 'street', id: '', from }; } // the door is locked
   if (h === 'arcade' || h.startsWith('arcade-')) return { view: 'arcade', id: h.slice(7), from };
   return { view: h === 'ideas' || h === 'mine' || h === 'street' ? h : h ? 'start' : 'intro', id: '', from };
 };

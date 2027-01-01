@@ -6,6 +6,7 @@ import { Choice } from '../components/Choice';
 import { RollingText } from '../components/RollingText';
 import { SmoothInput } from '../components/SmoothInput';
 import { inClaude } from '../lib/ai';
+import { hatch, MAIN, poked } from '../lib/eggs';
 import { go } from '../lib/nav';
 import { answerOf, denOf, PARTS, partsIn, ROOMS } from '../rooms';
 import { find, session, setAnswers } from '../lib/session';
@@ -26,7 +27,8 @@ export function Start() {
   const { answers: q, live, waiting, ideas } = session.use();
   const id = denOf(q.want), shop = id === 'lodge' ? null : ROOMS[id], done = madeOf(shelf.use().items), built = id === 'lodge' ? 0 : partsIn(id, done), three = stage.use() === 'on', [over, setOver] = useState(false);
   /** What in the room is under the mouse or finger, when nothing of the page is in front of it. */
-  const thing = (e: React.MouseEvent) => (shop && three && place.get() === id && !(e.target as Element).closest('.ask,.back') ? pick(e.clientX, e.clientY) : null);
+  const thing = (e: React.MouseEvent) => (three && place.get() === id && !(e.target as Element).closest('.ask,.back') ? pick(e.clientX, e.clientY) : null);
+  const touch = (t: string | null) => { if (!t) return; poke(t); poked(id, t); }, bare = (e: React.MouseEvent) => !(e.target as Element).closest('.ask,.back,.pokes');
   const parts = q.stuff.split(',').map(s => s.trim()).filter(Boolean);
   // Finds a material anywhere in the text, because people do not always type commas.
   const spot = (t: string) => new RegExp(`(^|[^\\p{L}])${t}(?![\\p{L}])`, 'iu');
@@ -38,7 +40,7 @@ export function Start() {
   const questions = [
     <div key="stuff">
       <label htmlFor="stuff">What materials do you have?</label>
-      <SmoothInput id="stuff" maxLength={300} autoComplete="off" placeholder="Example: cardboard, glue, jars" value={q.stuff} onChange={e => setAnswers({ stuff: e.target.value })} />
+      <SmoothInput id="stuff" maxLength={300} autoComplete="off" placeholder="Example: cardboard, glue, jars" value={q.stuff} onChange={e => { const duck = /(^|[^\p{L}])duck(?![\p{L}])/iu; if (duck.test(e.target.value) && !duck.test(q.stuff)) hatch('duck'); setAnswers({ stuff: e.target.value }); }} />
       <div className="add">{COMMON.map(t => <button key={t} type="button" aria-pressed={has(t)} onClick={() => toggle(t)}>{t}</button>)}</div>
     </div>,
     <Choice key="time" title="How much time do you have?" options={TIMES} value={q.time} onPick={time => setAnswers({ time })} />,
@@ -53,7 +55,7 @@ export function Start() {
   const asked = useRef<HTMLDivElement>(null), was = useRef(n);
   useEffect(() => { if (was.current !== n) { was.current = n; asked.current?.focus({ preventScroll: true }); } }, [n]);
   return (
-    <main className="start" style={{ cursor: over ? 'pointer' : undefined }} onClick={e => poke(thing(e))} onPointerMove={shop ? e => { if (e.pointerType === 'mouse') setOver(!!thing(e)); } : undefined}>
+    <main className="start" style={{ cursor: over ? 'pointer' : undefined }} onClick={e => touch(three ? thing(e) : bare(e) && stage.get() === 'flat' ? MAIN[id] : null)} onPointerMove={shop ? e => { if (e.pointerType === 'mouse') setOver(!!thing(e)); } : undefined}>
       <div className="hello"><button type="button" className="back" onClick={() => go('street')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5m6-6-6 6 6 6" /></svg>Back to the street</button><div className="ask">
         <p className="making">Making: <b>{WANTS[q.want].toLowerCase()}</b><button type="button" className="link" aria-label="Change what you are making" onClick={() => go('street')}>Change</button></p>
         <h1 tabIndex={-1}>You could make <RollingText words={MAKES[q.want]} /></h1>
@@ -69,7 +71,7 @@ export function Start() {
             {(ideas.length > 0 || waiting > 0) && (all || n === 0) && <button type="button" className="link" onClick={() => go('ideas')}>Back to your ideas</button>}
           </div>
         </form>
-      </div>{shop && three && <p className="pokes">{shop.pokes.map(([thing, label]) => <button key={thing} type="button" onClick={() => poke(thing)}>{label}</button>)}</p>}</div>
+      </div>{shop && three && <p className="pokes">{shop.pokes.map(([thing, label]) => <button key={thing} type="button" onClick={e => { e.stopPropagation(); touch(thing); }}>{label}</button>)}</p>}</div>
     </main>
   );
 }

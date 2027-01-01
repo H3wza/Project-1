@@ -15,6 +15,7 @@ import { LookHint } from '../components/LookHint';
 import { Picture } from '../components/Picture';
 import { niceDay } from '../lib/days';
 import { aside, facing, hardest, onShow, started, WALK, way, type Way } from '../lib/museum';
+import { nudge } from '../lib/eggs';
 import { go, route } from '../lib/nav';
 import { asking } from '../lib/places';
 import { party } from '../lib/party';
@@ -119,8 +120,8 @@ export function Mine() {
     onPointerCancel(e: React.PointerEvent) { if (hand.current.id === e.pointerId) drop(); },
     onPointerLeave() { setOver(''); },
     onClick(e: React.MouseEvent) {
-      if (!bare(e) || hand.current.moved) return; const id = pick(e.clientX, e.clientY); if (!id) return;
-      if (id === 'cat') { tellMuseum(m => m.pet()); play('purr'); } else if (id === at && one) go('plan-' + id); else if (stops.some(s => s.id === id)) facing.set(id);
+      if (!bare(e) || hand.current.moved) return; if (mode === 'flat') nudge('museum', 5); const id = pick(e.clientX, e.clientY); if (!id) return;
+      if (id === 'cat') { tellMuseum(m => m.pet()); play('purr'); nudge('museum', 5); } else if (id === at && one) go('plan-' + id); else if (stops.some(s => s.id === id)) facing.set(id);
     },
   };
   useEffect(() => { if (view !== 'room') { hand.current.id = -1; setHeld(false); centre(); } }, [view]);

@@ -72,8 +72,6 @@ export function art(g: Ctx, id: string, x: number, y: number, size: number) {
 }
 /** Small hearts at the top right, for the tries that are left. */
 export function hearts(g: Ctx, n: number, x = W - 16, y = 16) { for (let i = 0; i < n; i++) art(g, 'heart', x - i * 21, y, 16); }
-/** A button inside the screen. */
-export function button(g: Ctx, words: string, x: number, y: number, w: number, h: number, on = true) { box(g, x - w / 2, y - h / 2, w, h, 10, on ? C.line : C.cell); text(g, words, x, y + 1, 16, on ? C.white : C.dim); }
 export const inside = (px: number, py: number, x: number, y: number, w: number, h: number) => Math.abs(px - x) <= w / 2 && Math.abs(py - y) <= h / 2;
 /** How much time is left, as a bar along the top. */
 export function timer(g: Ctx, share: number, y = 4) { box(g, 8, y, W - 16, 6, 3, C.cell); box(g, 8, y, (W - 16) * clamp(share, 0, 1), 6, 3, share < 0.25 ? C.red : C.cyan); }

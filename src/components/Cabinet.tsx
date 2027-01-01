@@ -62,7 +62,7 @@ export function Cabinet({ info }: { info: Info }) {
 
   /** Where a finger is, in the game's own measure. */
   const at = (e: React.PointerEvent): [number, number] => { const r = canvas.current!.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
-  const mine = (e: React.PointerEvent) => phase === 'play' && (e.isPrimary || id === 'notes');
+  const mine = (e: React.PointerEvent) => phase === 'play' && e.isPrimary;
   const how = <p className="how-to"><span className="by-key">{info.keys}</span><span className="by-hand">{info.touch}</span></p>;
   return (
     <div className="cab">

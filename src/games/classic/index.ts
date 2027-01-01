@@ -1,10 +1,5 @@
 export { snake } from './snake';
 export { blocks } from './blocks';
 export { bricks } from './bricks';
-export { duel } from './duel';
-export { raiders } from './raiders';
 export { munch } from './munch';
 export { mines } from './mines';
-export { pairs } from './pairs';
-export { four } from './four';
-export { copycat } from './copycat';

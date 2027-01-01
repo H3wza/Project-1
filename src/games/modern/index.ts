@@ -1,10 +1,5 @@
 export { tiles } from './tiles';
 export { flappy } from './flappy';
 export { words } from './words';
-export { stack } from './stack';
-export { hop } from './hop';
 export { road } from './road';
 export { planets } from './planets';
-export { notes } from './notes';
-export { slash } from './slash';
-export { tubes } from './tubes';

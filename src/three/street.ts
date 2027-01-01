@@ -2,6 +2,7 @@
 // They are placeholders: each is one call to shop(), so any of them can be swapped for a building of its own.
 // The season comes from the date, and rain comes and goes. Sizes are in metres.
 import * as T from 'three';
+import { records } from '../lib/arcade';
 import type { Season } from '../lib/season';
 import { bake, glowing, unwrap, type Chart, type Lamp } from './bake';
 import type { Env, Gate, Inner, Spot, World } from './engine';
@@ -243,7 +244,9 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
   root.updateMatrixWorld(true);
   const area = (o: T.Object3D, w: number, low: number, high: number) => { const b = new T.Box3(); for (const x of [-w / 2, w / 2]) for (const z of [0.3, -1.4]) b.expandByPoint(front(o, x, low, z)).expandByPoint(front(o, x, high, z)); return b; };
   const step1 = new T.Box3(); for (const x of [0.6, 1.7]) for (const y of [0, 2.65]) for (const z of [0.3, -0.3]) step1.expandByPoint(front(den, x, y, z));
+  const around1 = (x: number, y: number, z: number, w: number, h: number) => ({ box: new T.Box3(new T.Vector3(x - w, y, z - w), new T.Vector3(x + w, y + h, z + w)), tag: new T.Vector3(x, y, z) }); // small things that can be poked
   const parts: Record<Stop | 'sign', { box: T.Box3; tag: T.Vector3 }> = {
+    ...{ post: around1(-6.5, 0.13, -3.9, 0.3, 1.5), bench: around1(4.55, 0.6, -3.15, 0.22, 0.55), ...(snowy ? { snow: around1(-2.5, 0.13, -1.4, 0.42, 1.7) } : {}) },
     arcade: { box: step1, tag: front(den, 1.15, 2.72, 0.2) },
     lodge: { box: area(lodge, 6, 0, 7.5), tag: front(lodge, 0, 3.1, 0.4) }, museum: { box: area(museum, MW, 0, 6), tag: front(museum, 0, 5.1, 0.6) }, sign: { box: new T.Box3(new T.Vector3(4.5, 0, -1.4), new T.Vector3(6.6, 3.1, -0.5)), tag: front(sign, 0.5, 2.8, 0) },
     ...Object.fromEntries(Object.entries(shops).map(([id, g]) => [id, { box: area(g, SW, 0, 6), tag: front(g, 0, 3.75, 0.5) }])) as Record<Shop, { box: T.Box3; tag: T.Vector3 }>,
@@ -302,8 +305,8 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
   }
   /** The neon sign: how bright it is right now, from 0 to 1. */
   function hum(k: number) { buzz = k; const dim = 0.6 + 0.4 * night; tubes.color.setScalar((0.35 + 0.65 * k) * dim); for (const s of shimmer) s.opacity = 0.3 * k * (0.1 + 0.9 * night); display.color.setScalar(0.5 + 0.55 * night + open.elec * 0.25); painted.u.coolC.value.set('#4fb8f5').multiplyScalar(k * (0.05 + 0.95 * night)); }
-  /** Something behind the red door keeps changing colour. */
-  function blink(time: number) { const k = 0.5 + 0.5 * Math.sin(time * 1.9) * Math.sin(time * 0.7 + 1), up = 0.5 + 0.45 * night + open.arcade * 0.35; m.arcade.color.set('#ff6fbb').lerp(c2.set('#4fd6ff'), k).multiplyScalar(up); m.peep.color.set('#4fd6ff').lerp(c2.set('#ff6fbb'), k).multiplyScalar(0.7 + 0.4 * night); }
+  /** To someone who has the key, something behind the red door keeps changing colour. To everybody else it is a house like the others. */
+  function blink(time: number) { m.peep.visible = records.get().key; if (!m.peep.visible) { m.arcade.color.copy(m.homes[0].color); return; } const k = 0.5 + 0.5 * Math.sin(time * 1.9) * Math.sin(time * 0.7 + 1), up = 0.5 + 0.45 * night + open.arcade * 0.35; m.arcade.color.set('#ff6fbb').lerp(c2.set('#4fd6ff'), k).multiplyScalar(up); m.peep.color.set('#4fd6ff').lerp(c2.set('#ff6fbb'), k).multiplyScalar(0.7 + 0.4 * night); }
   const ray = new T.Vector3(), ground = new T.Plane(new T.Vector3(0, 1, 0), -0.6), hit = new T.Vector3(), line = new T.Ray();
   /** Snow, petals, leaves and rain. */
   function move(time: number) {
