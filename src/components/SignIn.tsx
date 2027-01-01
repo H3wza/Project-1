@@ -1,23 +1,44 @@
 // On our own website: the free sign-in that turns on live ideas (lib/puter.ts). Shows nothing where it is not needed or cannot work.
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { NAME } from '../../shared/brand';
 import { inClaude } from '../lib/ai';
 import { loadPuter, MODELS, puter, signIn, TESTING } from '../lib/puter';
 import { peek, session } from '../lib/session';
+import { Popup } from './Popup';
 
-/** True when this visitor has no live ideas yet and could sign in for them. */
+/** True when this visitor has no live ideas yet and could sign in for them. Puter itself is only loaded once the window below is open. */
 export function useSignIn(): boolean {
-  const { live } = session.use(), { ready } = puter.use(), wanted = live === false && !inClaude();
-  useEffect(() => { if (wanted) void loadPuter(); }, [wanted]);
-  return wanted && ready;
+  const { live } = session.use(), { down } = puter.use();
+  return live === false && !inClaude() && !down;
 }
 
-/** `line` is a sentence with a link in it. Without it there is only the button. */
+/** `line` is a sentence with a link in it. Without it there is only the button. Either one opens a window that first says what Puter is, what it gets and who pays. */
 export function SignIn({ line, onDone }: { line?: boolean; onDone?(): void }) {
-  const can = useSignIn(), [state, setState] = useState<'' | 'busy' | 'bad'>('');
-  if (!can) return null;
-  const start = () => { setState('busy'); void signIn().then(async yes => { if (!yes) { setState('bad'); return; } await peek(); setState(''); onDone?.(); }); };
-  const button = <button type="button" className={line ? 'link' : 'main'} disabled={state === 'busy'} onClick={start}>{state === 'busy' ? 'Signing in…' : state === 'bad' ? 'Try signing in again' : line ? 'Sign in free with Puter' : 'Sign in for live ideas'}</button>;
-  return line ? <p className="fine" role="status">{state === 'bad' ? 'The sign-in did not finish. Ready-made ideas still work.' : 'Want ideas made just for you?'} {button}</p> : button;
+  const can = useSignIn(), [open, setOpen] = useState(false);
+  if (!can && !open) return null;
+  const button = <button type="button" className={line ? 'link' : 'main'} onClick={() => setOpen(true)}>{line ? 'Live ideas with Puter' : 'Get live ideas'}</button>;
+  return <>{line ? <p className="fine">Want ideas made just for you? {button}</p> : button}{open && <PuterAsk onClose={yes => { setOpen(false); if (yes) onDone?.(); }} />}</>;
+}
+
+/** Nothing goes to Puter before its button is pressed. The button needs the script to be there already, or the browser blocks Puter's own window. */
+function PuterAsk({ onClose }: { onClose(signedIn: boolean): void }) {
+  const { ready } = puter.use(), [state, setState] = useState<'' | 'busy' | 'bad'>(''), [down, setDown] = useState(false), leave = () => { if (down) puter.patch({ down }); onClose(false); };
+  useEffect(() => { void loadPuter().then(p => setDown(!p)); }, []);
+  const start = () => { setState('busy'); void signIn().then(async yes => { if (!yes) { setState('bad'); return; } await peek(); onClose(true); }); };
+  const to = (page: string, name: string) => <a href={`https://puter.com/${page}`} target="_blank" rel="noreferrer">{name}</a>;
+  // Outside the form that the question stands in, so that no button here can send the answers.
+  return createPortal(<Popup title="Live ideas with Puter" className="puter-ask" onClose={leave}>
+    <ul>
+      <li><b>What it is.</b> Claude, an AI, writes ideas for you. You reach it through Puter, another company.</li>
+      <li><b>Cost.</b> {NAME} takes no money. Puter gives a free amount each month, but does not say how much. After that it may offer a paid plan, which you never have to buy.</li>
+      <li><b>What is sent.</b> Your answers, questions and photos of your things. Write nothing private.</li>
+      <li><b>Account.</b> Puter needs one, and may make a temporary one for you. You must be 13 or older. Under 18, ask a parent first.</li>
+    </ul>
+    <p className="fine">Read Puter’s {to('terms', 'terms')} and {to('privacy', 'privacy policy')}. Ready-made ideas need none of this.</p>
+    <div className="more"><button type="button" className="main" disabled={!ready || state === 'busy'} onClick={start}>{state === 'busy' ? 'Signing in…' : down ? 'Not reachable' : !ready ? 'Loading…' : state === 'bad' ? 'Try again' : 'Agree and continue'}</button><button type="button" className="second" onClick={leave}>Not now</button></div>
+    <p role="status" className="said">{down ? 'Puter cannot be reached right now. Ready-made ideas still work.' : state === 'bad' ? 'The sign-in did not finish. Ready-made ideas still work.' : ''}</p>
+  </Popup>, document.body);
 }
 
 const money = (n: number) => `$${n.toFixed(n < 0.1 ? 4 : 2)}`;

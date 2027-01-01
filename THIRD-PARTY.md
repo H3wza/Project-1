@@ -6,6 +6,8 @@
 - `ThemeMenu.tsx` is our own code, after the idea of Skiper UI's skiper46 (Nextjs gooey menu). That one is part of Skiper UI Pro, and none of its code is here.
 - The museum's `Frames.tsx` is our own code, after the idea of Skiper UI's skiper52 (Expand on hover).
 - Fonts in `src/fonts/`: Figtree and Familjen Grotesk, under the SIL Open Font License, which is in `src/fonts/OFL.txt`.
+- Packages from npm (React, three.js, Motion, Radix UI and others): the build collects their licences in `licenses.txt`.
+- Puter's own script is loaded from js.puter.com, and only for visitors who ask for live ideas on the website. It is not part of this repository.
 
 React Bits and Canvas UI share this licence. It allows use inside an app or website, including paid ones, but not selling or sharing the pieces on their own.
 

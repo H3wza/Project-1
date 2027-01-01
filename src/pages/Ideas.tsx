@@ -43,7 +43,7 @@ export function Ideas() {
           <button type="button" className="second" onClick={() => go('start')}>{empty ? 'Answer the questions' : <><span className="long">Change my answers</span><span className="brief">Change answers</span></>}</button>
         </div>
         <div className="status">
-          <div><p role="status">{note === READY ? <><span className="long">{canSign ? 'These are ready-made ideas. Sign in for free with Puter to get ones made for you.' : READY}</span><span className="brief">These are ready-made ideas.</span></> : note || (empty ? 'Answer a few quick questions to get your first 3 ideas.' : live === false ? <><span className="long">Want ideas made for you?</span><span className="brief">Want your own ideas?</span></> : '')}</p>{waiting > 0 && <Clock since={since} writing={writing} />}</div>
+          <div><p role="status">{note === READY ? <><span className="long">{canSign ? 'These are ready-made ideas. Live AI can make some just for you.' : READY}</span><span className="brief">These are ready-made ideas.</span></> : note || (empty ? 'Answer a few quick questions to get your first 3 ideas.' : live === false ? <><span className="long">Want ideas made for you?</span><span className="brief">Want your own ideas?</span></> : '')}</p>{waiting > 0 && <Clock since={since} writing={writing} />}</div>
           {waiting > 0 && <button type="button" className="second" onClick={stop}>Stop</button>}
           {waiting > 0 && <i className="loading" aria-hidden="true" />}
           {canRetry && <button type="button" className="main" onClick={() => void retry()}>Try again</button>}

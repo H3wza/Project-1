@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import type { Want } from '../../shared/types';
 import { WANTS } from '../../shared/words';
 import { denOf } from '../rooms';
+import { info, isPaper } from './info';
 import { den } from './places';
 import { cleared, glow, place } from './stage';
 import { createStore, disk } from './store';
@@ -26,6 +27,8 @@ const tab = {
 };
 // The first visit starts with the intro. After that a new tab always opens on the street, whatever page the address remembers, and a refresh stays where you were.
 // Pressing the name at the top plays the intro again. If the browser cannot remember anything, the intro plays.
+// An address such as #privacy opens that page in its window, over wherever you are.
+const paper = location.hash.slice(1); if (isPaper(paper)) info.set(paper);
 const back = disk.get('met', false) ? tab.get() : null, opening = back ? back.at && '#' + back.at : disk.get('met', false) ? '#street' : '';
 if (location.hash !== opening) { try { history.replaceState(null, '', location.pathname + location.search + opening); } catch { location.hash = opening; } }
 export const route = createStore<Route>(read(back?.from ?? 'ideas'));
@@ -56,6 +59,7 @@ async function arrive(mine: number, at: string, door: boolean) {
 }
 
 addEventListener('hashchange', async () => {
+  const asked = location.hash.slice(1); if (isPaper(asked)) { const r = route.get(); info.set(asked); try { history.replaceState(null, '', '#' + (r.view === 'intro' ? '' : r.id ? `${r.view}-${r.id}` : r.view)); } catch { /* blocked here */ } return; }
   const mine = ++turn, el = leaving; leaving = null;
   const start = route.get(), first = read('ideas');
   if (first.view === start.view && first.id === start.id) { document.querySelector('main')?.getAnimations().forEach(a => a.cancel()); if (!calm.matches && document.body.dataset.stage !== 'wait' && place.get() !== spot(start)) await arrive(mine, spot(start), true); return; } // came straight back

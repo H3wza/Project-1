@@ -34,6 +34,8 @@ export async function deletePhoto(id: string) {
   void url?.then(u => u && URL.revokeObjectURL(u));
   await run('readwrite', s => s.delete(id)).catch(() => {});
 }
+/** Throws every photo away. */
+export const clearPhotos = () => run('readwrite', s => s.clear()).catch(() => undefined);
 function photoUrl(id: string): Promise<string> {
   if (!urls.has(id)) urls.set(id, run<Blob | undefined>('readonly', s => s.get(id)).then(b => (b ? URL.createObjectURL(b) : '')).catch(() => ''));
   return urls.get(id)!;

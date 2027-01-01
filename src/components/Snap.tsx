@@ -16,5 +16,5 @@ export function Snap({ chips, onSeen }: { /** Draws the row of materials, with t
     if (!c.signal.aborted) setBusy(false);
   }
   const button = can && <><input type="file" id="things" className="sr" accept="image/*" disabled={busy} onChange={e => { void look(e.target.files?.[0]); e.target.value = ''; }} /><label htmlFor="things" className="snap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z" /><circle cx="12" cy="13" r="3.500" /></svg>{busy ? 'Looking…' : 'Photo of my things'}</label></>;
-  return <>{chips(button, found)}{can && <p className="fine snap-said" role="status">{said}</p>}</>;
+  return <>{chips(button, found)}{can && <p className="fine snap-said" role="status">{said || 'A photo is sent to the AI, which looks at it. This app does not keep it.'}</p>}</>;
 }
