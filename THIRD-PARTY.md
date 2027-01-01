@@ -5,6 +5,7 @@
 - Skiper UI (free version), https://skiper-ui.com: skiper28, 58 (`TextRoll.tsx`), 61, 87, 101 and 106, each marked in its file.
 - `ThemeMenu.tsx` is our own code, after the idea of Skiper UI's skiper46 (Nextjs gooey menu). That one is part of Skiper UI Pro, and none of its code is here.
 - The museum's `Frames.tsx` is our own code, after the idea of Skiper UI's skiper52 (Expand on hover).
+- Fonts in `src/fonts/`: Figtree and Familjen Grotesk, under the SIL Open Font License, which is in `src/fonts/OFL.txt`.
 
 React Bits and Canvas UI share this licence. It allows use inside an app or website, including paid ones, but not selling or sharing the pieces on their own.
 

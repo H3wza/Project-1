@@ -34,6 +34,13 @@ const PROVEN = {
   elec: 'a small night light, a pocket torch, a desk fan, a steady-hand buzz game, a card that lights up, a drawer alarm, a lit picture frame',
   gift: 'a hand-sewn notebook, a photo box or folding photo book, a decorated plant pot with a plant, a clay ring dish, a hot chocolate jar, a small game in its own box',
 };
+/** Used in place of the first rule when they want to mend something. */
+const MEND = `The most important rule: they want to MEND something they already own. Every idea is one repair, or one way to make a worn thing strong and good to use again, and never a new object. Wherever these instructions speak of a project, an object or a thing to make, read it as the mended thing. If anything_else or their materials name what is broken, all 3 ideas are different ways to mend that. If not, choose things that many people have worn or broken at home.
+The title names the thing and the repair, such as "Patched knee for ripped jeans". In "gather", list the thing to mend first. A mend may show, if it looks neat and made on purpose.
+Never suggest repairing anything that plugs into the wall, batteries, gas, brakes, ladders, helmets, car or child seats, or anything else that could hurt someone if the repair fails. If that is what they ask for, say nothing about it and suggest other things to mend.`;
+const MENDED = 'a patch behind a hole in jeans, a woven mend in a sock, soft patches on jumper elbows, a wobbly chair glued firm, a new cloth spine on a book, a bag strap sewn back on';
+/** The tools that someone has who was never asked about them. Electronics and useful things have their own question for this. */
+const PLAIN = 'No idea may need a soldering iron, or a power tool such as a drill or an electric saw, unless their answers ask for one or say they have one.';
 /** The rule that comes from the question of the room they are in. */
 const roomRule = (q: Extract<Task, { task: 'ideas' }>['answers']) => (q.want === 'elec' ? SOLDERING[q.solder ?? 1] : q.want === 'useful' && q.tools ? TOOLED[q.tools] : q.want === 'decor' && q.colour ? `They like ${COLOUR[q.colour]}. Choose materials and finishes that suit that.` : q.want === 'gift' && q.who ? FOR[q.who] : '');
 
@@ -47,8 +54,9 @@ export const promptByHand = (task: Extract<Task, { task: 'ideas' }>): string => 
 One change, because I will copy your answer by hand: put the 3 JSON objects together in one code block. Do not make an artifact or a file.`;
 
 function ideasPrompt({ answers: q, seen, nudge }: Extract<Task, { task: 'ideas' }>): string {
+  const mend = q.want === 'any' && q.mend === 2, month = new Date().toLocaleString('en', { month: 'long' });
   const answers = {
-    wants_to_make: WANTED[q.want],
+    wants_to_make: mend ? 'to mend something they already own' : WANTED[q.want],
     materials_they_have: q.stuff || 'not given, so choose good materials that are easy to find at home or cheap to buy',
     time_available: TIMES[q.time].toLowerCase(),
     anything_else: q.about || 'not given',
@@ -56,7 +64,7 @@ function ideasPrompt({ answers: q, seen, nudge }: Extract<Task, { task: 'ideas' 
   return `You suggest DIY projects to people who will put in time and effort but struggle to come up with an idea.
 Suggest 3 clearly different projects for the person below.
 
-The most important rule: every idea is one physical object that the person makes with their hands and can hold, hang, wear or use at the end. Never an app, website, video, event, service or study.
+${mend ? MEND : 'The most important rule: every idea is one physical object that the person makes with their hands and can hold, hang, wear or use at the end. Never an app, website, video, event, service or study.'}
 
 The second rule: suggest only things that people really make, finish and keep. Someone should read the title and think "I want one of those, and I could make it". A well-known project that turns out well is far better than a new one that nobody would make. Never invent an odd object to seem original.
 
@@ -74,15 +82,16 @@ Bad ideas, and why:
 
 What makes a good idea here:
 ${q.time === 0 ? '- They have only about an hour. Every idea must be completely finished within 60 minutes, drying time included. Use minutes in "when", such as "First 10 minutes".\n' : ''}- Start from something worth having, then see which of their materials suit it. Never start from a material and look for something to turn it into.
-- ${q.want === 'any' ? 'The right standard, from things people do make: ' + Object.values(PROVEN).map(x => x.split(', ').slice(0, 3).join(', ')).join(', ') : `The right standard, from things people do make: ${PROVEN[q.want]}`}. These show the standard and are not a list to choose from. At most 1 of your 3 projects may be one that these instructions name. Find the others yourself, just as well known and just as good.
+- ${mend ? `The right standard, from things people do mend: ${MENDED}` : q.want === 'any' ? 'The right standard, from things people do make: ' + Object.values(PROVEN).map(x => x.split(', ').slice(0, 3).join(', ')).join(', ') : `The right standard, from things people do make: ${PROVEN[q.want]}`}. These show the standard and are not a list to choose from. At most 1 of your 3 projects may be one that these instructions name. Find the others yourself, just as well known and just as good.
 - One nice detail can make it special, such as a good colour, a neat edge, a name or a simple pattern. It must make the thing better to use or look at. If the plain version is better, keep it plain.
 - Use what they have where it does the job well. They do not need to use all of it, and each idea can use a different part. Where it would make a poor result, add a few cheap, common things to "buy". If they say they cannot or do not want to buy anything, buy nothing and choose something that comes out well without it.
 - Join things in a way that lasts. Cloth is sewn, knotted or stuck with fabric glue, never taped or stapled. Wood is glued, screwed or nailed. Tape may hold paper, card or a wire join, but it must not be what holds the finished thing together where it shows.
 - Easy to begin. The first step can be done at once and shows quick progress. No long lists of things to find, and no boring step repeated dozens of times.
 - Fits the time they have. A good project that ends early beats one with extra work added to fill the time. Suits a beginner unless they say otherwise.
 - Shaped by anything_else, which can hold a wish, a limit, who it is for or something about them. Follow it closely. If they mention a place, use it only where it truly helps, such as materials, climate or a local craft. Do not stereotype or state local facts you are unsure of.
+- It is ${month} now. If an idea needs the outdoors, plants, leaves or a holiday, it must suit this month, in the place they live if they say where.
 - Steps that work in real life: right order, sizes where they matter, drying time, and a test before finishing.
-${roomRule(q) ? `- ${roomRule(q)}\n` : ''}${nudge === 'easier' ? '- This time they asked for EASIER projects than the ones already seen: fewer steps, simpler tools, level 1.\n' : nudge === 'cheaper' ? '- This time they asked for CHEAPER projects than the ones already seen: free or almost free, with an empty buy list if you can.\n' : ''}
+${roomRule(q) ? `- ${roomRule(q)}\n` : ''}${q.want === 'elec' || q.want === 'useful' ? '' : `- ${PLAIN}\n`}${nudge === 'easier' ? '- This time they asked for EASIER projects than the ones already seen: fewer steps, simpler tools, level 1.\n' : nudge === 'cheaper' ? '- This time they asked for CHEAPER projects than the ones already seen: free or almost free, with an empty buy list if you can.\n' : ''}
 How to write, in every field. The reader has never made anything and may not speak English as a first language:
 - Use short, everyday words, the way you would explain it to a friend. One idea in each sentence, and most sentences under 15 words.
 - The title says what the thing is, in words anyone knows. Write "Jar lamp that shows a city skyline", not "Cut-paper silhouette luminary".

@@ -1,8 +1,8 @@
 // The current answers and ideas, and the work of getting new ones. It carries on while the person moves between pages.
-import { COLOURS, SOLDER, TIMES, TOOLS, WANTS, WHO } from '../../shared/words';
+import { COLOURS, MENDS, SOLDER, TIMES, TOOLS, WANTS, WHO } from '../../shared/words';
 import { promptByHand } from '../../shared/prompts';
 import type { AiError, Answers, Idea, Nudge } from '../../shared/types';
-import { AskError, findClaude, inClaude } from './ai';
+import { AskError, findClaude } from './ai';
 import { cleanArt } from './art';
 import { cleanIdea, objectsIn, pastedIdeas } from './parse';
 import { den } from './places';
@@ -10,11 +10,12 @@ import { denOf, told } from '../rooms';
 import { shelf } from './shelf';
 import { play } from './sound';
 import { createStore, disk } from './store';
+import { wholeIdea, wholeList } from './whole';
 
 const text = (v: unknown) => (typeof v === 'string' ? v.slice(0, 300) : '');
 function savedAnswers(): Answers {
   const a = disk.get<Partial<Answers>>('answers', {});
-  return { want: a.want && a.want in WANTS ? a.want : 'any', time: a.time !== undefined && a.time in TIMES ? a.time : 2, stuff: text(a.stuff), about: text(a.about), solder: a.solder && a.solder in SOLDER ? a.solder : undefined, tools: a.tools && a.tools in TOOLS ? a.tools : undefined, colour: a.colour && a.colour in COLOURS ? a.colour : undefined, who: a.who && a.who in WHO ? a.who : undefined };
+  return { want: a.want && a.want in WANTS ? a.want : 'any', time: a.time !== undefined && a.time in TIMES ? a.time : 2, stuff: text(a.stuff), about: text(a.about), solder: a.solder && a.solder in SOLDER ? a.solder : undefined, tools: a.tools && a.tools in TOOLS ? a.tools : undefined, colour: a.colour && a.colour in COLOURS ? a.colour : undefined, who: a.who && a.who in WHO ? a.who : undefined, mend: a.mend && a.mend in MENDS ? a.mend : undefined };
 }
 
 interface Session {
@@ -30,11 +31,13 @@ interface Session {
   writing: boolean;
   note: string;
   canRetry: boolean;
+  /** The search brought nothing, so the page offers ready-made ideas. */
+  offer: boolean;
   drawing: string[];
 }
 export const session = createStore<Session>({
-  answers: savedAnswers(), ideas: disk.get<Idea[]>('ideas', []), live: null,
-  waiting: 0, since: 0, from: 0, writing: false, note: '', canRetry: false, drawing: [],
+  answers: savedAnswers(), ideas: wholeList<Idea>(disk.get('ideas', []), wholeIdea), live: null,
+  waiting: 0, since: 0, from: 0, writing: false, note: '', canRetry: false, offer: false, drawing: [],
 });
 den.set(denOf(session.get().answers.want));
 const { get, patch } = { get: session.get, patch: session.patch.bind(session) };
@@ -53,8 +56,8 @@ export const WHY: Record<AiError, string> = {
   refused: 'Claude could not help with those answers. Try changing them.',
   slow: 'Claude took too long to answer. Please try again.',
   offline: 'The connection dropped. Check your internet and try again.',
-  not_allowed: 'Claude was not allowed to run. If you are not signed in to Claude, sign in first. If you are, reload the page and choose allow when it asks.',
-  sign_in: 'New ideas need a Claude sign-in. Sign in to Claude, then try again.',
+  not_allowed: 'New ideas could not be made here. If you were asked for permission, reload the page and choose allow.',
+  sign_in: 'Your Claude session has ended, so new ideas could not be made. Reload the page to try again.',
   failed: 'Claude did not answer this time. Please try again.',
 };
 const codeOf = (e: unknown): AiError => (e instanceof AskError ? e.code : 'failed');
@@ -80,7 +83,7 @@ export async function find(nudge: Nudge, fresh = false) {
   const before = get().ideas, seen = before.map(i => i.title), start = fresh ? [] : before;
   if (fresh) { pen.abort(); pen = new AbortController(); }
   last = nudge;
-  patch({ ideas: start, waiting: 3, since: Date.now(), from: start.length, writing: false, canRetry: false, note: 'Thinking of 3 ideas for you…' });
+  patch({ ideas: start, waiting: 3, since: Date.now(), from: start.length, writing: false, canRetry: false, offer: false, note: 'Thinking of 3 ideas for you…' });
 
   const ask = await findClaude();
   patch({ live: !!ask });
@@ -88,9 +91,8 @@ export async function find(nudge: Nudge, fresh = false) {
   let note = '', canRetry = false;
 
   if (!ask) {
-    const { pickExamples } = await import('./examples');
-    got.push(...pickExamples(answers, before.map(i => i.id), nudge).map(i => ({ ...i, want: answers.want })));
-    note = got.length ? (inClaude() ? 'These are ready-made examples. Sign in to Claude and open this page again to get your own.' : 'Live AI is off here, so these are ready-made examples.') : 'That is every example we have for those answers. Try changing them.';
+    const made = await examplesFor(answers, before, nudge); got.push(...made.got);
+    note = got.length ? READY : made.note;
   } else {
     if (!mine.signal.aborted) patch({ note: window.claude ? 'Thinking of 3 ideas for you… If Claude asks for permission, choose allow.' : 'Thinking of 3 ideas for you…' });
     const wait = patience(mine, 150_000, 60_000), stamp = Date.now().toString(36);
@@ -106,7 +108,7 @@ export async function find(nudge: Nudge, fresh = false) {
         got.push(idea);
         const left = 3 - got.length;
         patch({ ideas: [...get().ideas, idea], waiting: Math.max(1, left), note: left ? `${got.length} of 3 ready.` : 'Almost done.' });
-        play('idea'); void draw(idea);
+        play('idea');
       }
     };
     try {
@@ -120,13 +122,13 @@ export async function find(nudge: Nudge, fresh = false) {
       const why = mine.signal.aborted ? mine.signal.reason : codeOf(e);
       if (why === 'stopped') note = 'Stopped.';
       else if (got.length) note = 'Claude stopped early, so there are fewer ideas this time.';
-      else { note = WHY[why as AiError] ?? WHY.failed; canRetry = why !== 'not_allowed'; }
+      else { note = WHY[why as AiError] ?? WHY.failed; canRetry = why !== 'not_allowed' && why !== 'sign_in'; }
     } finally { wait.done(); }
   }
 
   let ideas = ask ? get().ideas : [...start, ...got];
   if (!got.length && !ideas.length && before.length) { ideas = before; note += ' Your last ideas are still here.'; }
-  patch({ waiting: 0, writing: false, note, canRetry });
+  patch({ waiting: 0, writing: false, note, canRetry, offer: !!ask && !got.length });
   setIdeas(ideas);
 }
 
@@ -135,9 +137,39 @@ export const question = () => promptByHand({ task: 'ideas', answers: told(get().
 /** Adds the ideas from the answer that came back. False when there are none in it. */
 export function takeAnswer(text: string): boolean {
   const got = pastedIdeas(text.slice(0, 200_000), told(get().answers), `ai-${Date.now().toString(36)}`), before = get().ideas; if (!got.length || get().waiting) return false;
-  patch({ from: before.length, since: Date.now(), canRetry: false, note: `${got.length === 1 ? 'Your idea is' : `Your ${got.length} ideas are`} here.` });
+  patch({ from: before.length, since: Date.now(), canRetry: false, offer: false, note: `${got.length === 1 ? 'Your idea is' : `Your ${got.length} ideas are`} here.` });
   setIdeas([...before, ...got]); play('idea'); return true;
 }
+
+export const READY = 'Live ideas are not available here right now, so these are ready-made ones.';
+/** Ready-made ideas that fit, or what to say when there are none. */
+async function examplesFor(answers: Answers, before: Idea[], nudge: Nudge): Promise<{ got: Idea[]; note: string }> {
+  const lib = await import('./examples').catch(() => null); if (!lib) return { got: [], note: LOST };
+  return { got: lib.pickExamples(answers, before.map(i => i.id), nudge), note: 'That is every ready-made idea we have for those answers. Try changing them.' };
+}
+const LOST = 'The ready-made ideas could not be loaded. Check your internet and try again.';
+/** Puts ideas on the page that did not come from Claude, and turns to them. */
+function add(got: Idea[], note: string, start = get().ideas) { patch({ since: Date.now(), from: got.length ? start.length : 0, note, canRetry: false, offer: false }); setIdeas([...start, ...got]); }
+
+/** Shows ready-made ideas after a search that brought nothing. */
+export async function readyMade() {
+  if (get().waiting) return;
+  const { got, note } = await examplesFor(told(get().answers), get().ideas, last); if (!get().waiting) add(got, got.length ? 'These are ready-made ideas.' : note);
+}
+
+/** One ready-made idea of any kind. It is there at once, and its room becomes the one you are in. Your last ideas stay. */
+export async function surpriseMe() {
+  if (get().waiting) return;
+  const { ideas } = get(), had = [...ideas, ...shelf.all()].map(i => i.id), lib = await import('./examples').catch(() => null); if (get().waiting) return;
+  const fresh = lib?.surprise(had), idea = fresh ?? lib?.surprise(ideas.map(i => i.id)) ?? lib?.surprise([]); if (!idea) { add([], LOST); return; }
+  setAnswers({ want: idea.want }); add([idea], 'A surprise for you. This is a ready-made idea.', ideas.filter(i => i.id !== idea.id));
+}
+/** Goes back to the room where the newest ideas were made, so that they are shown there. */
+export const backToIdeas = () => { const want = get().ideas.at(-1)?.want; if (want && !get().waiting) setAnswers({ want }); };
+
+const tried = new Set<string>();
+/** Draws the picture of an idea that is on the screen and has none. Each one is tried once, because every drawing uses some of the person's Claude limit. */
+export const drawShown = (idea: Idea) => { if (!idea.ai || idea.pic || tried.has(idea.id)) return; tried.add(idea.id); void draw(idea); };
 
 /** Draws one picture. If it fails, the idea keeps its plain parcel and the plan page offers another try. */
 export async function draw(idea: Idea) {

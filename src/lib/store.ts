@@ -18,7 +18,7 @@ export function createStore<T>(first: T) {
  * Keys keep the app's first name, hearthmade, so that projects saved before the rename are still found. */
 export const disk = {
   get<T>(key: string, fallback: T): T {
-    try { return (JSON.parse(localStorage.getItem('hearthmade.' + key)!) as T) ?? fallback; } catch { return fallback; }
+    try { const v = JSON.parse(localStorage.getItem('hearthmade.' + key)!) as T; return v !== null && typeof v === typeof fallback && Array.isArray(v) === Array.isArray(fallback) ? v : fallback; } catch { return fallback; } // damaged data counts as none
   },
   set(key: string, value: unknown): boolean {
     try { localStorage.setItem('hearthmade.' + key, JSON.stringify(value)); return true; } catch { return false; }

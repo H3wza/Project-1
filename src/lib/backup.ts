@@ -23,7 +23,7 @@ export async function saveCopy(): Promise<string> {
   const copy: Copy = { file: MARK, version: 1, saved: today(), projects, photos }, data = new Blob([JSON.stringify(copy)], { type: 'application/json' }), filename = `what2make-projects-${today()}.json`;
   const said = `Copy saved, with ${projects.length} project${projects.length === 1 ? '' : 's'}. Keep the file somewhere safe.${lost ? ` ${lost} photo${lost === 1 ? '' : 's'} could not be read, so ${lost === 1 ? 'it is' : 'they are'} not in it.` : ''}`;
   const how = await saveFile(data, filename);
-  return how === 'saved' ? said : how === 'declined' ? 'No copy was saved.' : 'Files cannot be saved from here. Press “Use text instead” to keep a copy another way.';
+  return how === 'saved' ? said : how === 'declined' ? 'No copy was saved.' : 'A copy cannot be saved from here. Your projects are still kept in this browser. Press “Use text instead” to keep a copy another way.';
 }
 
 // The same copy as text, for places that block files. It is squeezed, so it is short enough to paste into a note. Photos are too big for that.
