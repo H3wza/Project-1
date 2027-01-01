@@ -82,14 +82,22 @@ function modelOf(pic: string): T.Group | null {
   return g;
 }
 
+const ghost = new T.MeshBasicMaterial({ color: '#fff3dc', transparent: true, opacity: 0.1, depthWrite: false });
+/** Shows only the pieces that have been made. Returns what puts everything back. */
+function part(model: T.Group, grown: number) {
+  const all = model.children as T.Mesh[], n = grown * all.length, was = all.map(o => [o.material, o.castShadow, o.position.x, o.position.y, o.position.z] as const);
+  all.forEach((o, i) => { const k = Math.max(0, Math.min(1, n - i)); if (k <= 0) { o.material = ghost; o.castShadow = false; } else if (k < 1) { const e = 1 - (1 - k) ** 3; o.position.set((i % 2 ? 1 : -1) * 26 * (1 - e), 44 * (1 - e), 130 * (1 - e)); } });
+  return () => all.forEach((o, i) => { const [m, c, x, y, z] = was[i]; o.material = m; o.castShadow = c; o.position.set(x, y, z); });
+}
+
 /** Draws the model onto an ordinary canvas, turned by `yaw` and `pitch`. Returns false if this drawing or device cannot do it. */
-export function paint(canvas: HTMLCanvasElement, idea: { id: string; pic?: string }, yaw = 0, pitch = 0, near = 1): boolean {
+export function paint(canvas: HTMLCanvasElement, idea: { id: string; pic?: string }, yaw = 0, pitch = 0, near = 1, /** How much of it has been made, from 0 to 1. The rest shows as a faint ghost, and the newest piece is still on its way in. */ grown = 1): boolean {
   if (!idea.pic || !ready()) return false;
   const model = modelOf(idea.pic), { scene, eye, wall, hold } = stage!, W = canvas.width, H = canvas.height; if (!model) return false;
   const room = gl!.domElement; if (room.width < W || room.height < H) gl!.setSize(Math.max(room.width, W), Math.max(room.height, H), false);
   wall.color.set(WALLS[[...idea.id].reduce((a, c) => a + c.charCodeAt(0), 0) % WALLS.length]);
   const far = 560 / near; eye.aspect = W / H; eye.position.set(200 + Math.sin(yaw) * far, -118 + Math.sin(pitch + 0.07) * far, Math.cos(yaw) * Math.cos(pitch) * far); eye.lookAt(200, -128, 4); eye.updateProjectionMatrix();
-  hold.visible = true; scene.add(model); gl!.setViewport(0, 0, W, H); gl!.setScissor(0, 0, W, H); gl!.setScissorTest(true); gl!.render(scene, eye); scene.remove(model);
+  const back = grown < 1 ? part(model, grown) : null; hold.visible = true; scene.add(model); gl!.setViewport(0, 0, W, H); gl!.setScissor(0, 0, W, H); gl!.setScissorTest(true); gl!.render(scene, eye); scene.remove(model); back?.();
   const g = canvas.getContext('2d')!; g.drawImage(room, 0, room.height - H, W, H, 0, 0, W, H);
   return !gl!.getContext().isContextLost();
 }

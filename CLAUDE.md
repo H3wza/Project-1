@@ -32,8 +32,11 @@ Devices without 3D get drawings: `lib/town.ts` (street), `lib/scene.ts` (lodge),
 - **Games:** `games/list.ts` lists all 15. Each one is a file in `games/classic`, `modern` or `ours`, drawn on 360x480. `kit.ts` is what a game gets, `runner.ts` passes on keys and touch, `sounds.ts` and `art.ts` hold sounds and pixel pictures. `tests/games.test.ts` plays them all.
 - **Easter eggs:** `lib/eggs.ts` (what each one says, how often to poke), `components/Eggs.tsx` (what crosses the screen). The cat in The Art Studio has the key of the red door.
 - **Speed:** `three/bake.ts` (light worked out once), `keep` and `pace` in `engine.ts`.
-- **Ideas:** `pages/Ideas.tsx`, `lib/session.ts` (answers, asking), `lib/ai.ts` (Claude or server), `shared/prompts.ts`, `api/claude.ts` (server), `lib/examples.json` (no AI, picked by `lib/examples.ts`; `"want":"mend"` marks a repair, shown after "Mend something" in the lodge).
+- **Ideas:** `pages/Ideas.tsx`, `lib/session.ts` (answers, asking), `lib/ai.ts` (Claude or server), `shared/prompts.ts`, `api/claude.ts` (server), `lib/examples.json` and `examples-more.json` (160 ready-made ideas for when there is no AI, picked by `lib/examples.ts`; `"want":"mend"` marks a repair, shown after "Mend something" in the lodge).
 - **One idea and its steps:** `pages/Plan.tsx`; finishing it: `DoneDialog.tsx`, `lib/points.ts`; picture to share: `ShareDialog.tsx`, `lib/share.ts`.
+- **Making mode** (one big step at a time): `components/Making.tsx`, with the timer and reading aloud in `lib/making.ts`, `TimerAlert.tsx`, `lib/waits.ts`. Its Help button: `lib/tips.ts` (swaps and fixes without AI), then Claude.
+- **Photo of my things:** `components/Snap.tsx`, `lib/look.ts`.
+- **Same projects on every device:** `lib/sync.ts` (talks to the Claude account), `lib/merge.ts` (joins two lists, loses nothing), `SyncLine.tsx`. Only the app's owner has it. Anyone else keeps projects in the browser.
 - **Small windows and messages:** `Popup.tsx` (any window over the page), `Notices.tsx` (undo, "When will you make it?", the reminder; days in `lib/plans.ts`).
 - **When Claude blocks something:** `lib/files.ts` copies text and saves files. Without live ideas: `AskYourself.tsx`. Backup as text: `TextBackup.tsx`.
 - **Saved ideas and projects:** `lib/shelf.ts` (kept in the browser), `pages/Saved.tsx`, `lib/photos.ts`, `lib/backup.ts`. `roomOf` in `rooms/index.ts` picks an idea's room.
@@ -49,6 +52,7 @@ Only the intro scrolls. Check changed pages at 360x600 and 1366x625, light and d
 
 - The live app is the public artifact [What2Make](https://claude.ai/artifact/CuYzn7Eq3gRURq7tWCTNWm). Update that one, never make a new one, and only when the user wants the change live.
 - Run `npm run build` and publish everything in `dist/`, removing old `assets/` files that the new build no longer has. Saved projects live in visitors' browsers, so never rename storage keys (`lib/store.ts`).
+- The live page must declare these capabilities before the new files go live: `downloads: {}`, `sample: {"images": true}`, `db: {}`, `user: {}`. Without the last three, the photo button and the sync stay hidden and the rest works.
 - The live `index.html` has a `claude:search` description that the repository does not. Read the live page first and carry it over.
 - `/mnt/project-files/what2make/live-build/` is an older build than the live one. Do not publish from it.
 - There is no `main` branch. Start from the repository's default branch and merge back through a pull request.

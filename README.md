@@ -20,11 +20,11 @@ Without a key you get ready-written examples. For live AI, copy `.env.example` t
 
 The key stays on the server and never reaches the browser. If someone gets hold of it, delete it at platform.claude.com and make a new one.
 
-The server limits each visitor to 12 sets of ideas and 45 drawings an hour. That is a light brake, not a guarantee, so the spend limit matters. `CLAUDE_MODEL` picks another Claude model; the default, `claude-opus-5-6`, requires Anthropic to keep requests for 30 days.
+The server limits each visitor to 12 sets of ideas, 45 drawings, 40 questions about a step and 20 photos of materials an hour. That is a light brake, not a guarantee, so the spend limit matters. `CLAUDE_MODEL` picks another Claude model; the default, `claude-opus-5-6`, requires Anthropic to keep requests for 30 days.
 
 ## Good to know
 
-- Projects, points and photos live in the visitor's browser. There are no accounts, so they do not follow people to another device, and clearing the browser's data removes them. The app asks the browser to keep them, and **Save a copy** in My museum puts everything in one file that **Bring back a copy** can read (`src/lib/backup.ts`).
+- Projects, points and photos live in the visitor's browser. On your own server there are no accounts, so they do not follow people to another device, and clearing the browser's data removes them. Inside Claude, the app's owner gets the same projects on every device (`src/lib/sync.ts`). The app asks the browser to keep them, and **Save a copy** in My museum puts everything in one file that **Bring back a copy** can read (`src/lib/backup.ts`).
 - Claude draws the pictures as simple illustrations. To use a photo-style image service later, change `draw` in `src/lib/session.ts` and add the request to `api/claude.ts`.
 
 ## Where things are

@@ -5,6 +5,7 @@ import { HammerIcon, IconButton } from '../components/icons';
 import { Choice } from '../components/Choice';
 import { RollingText } from '../components/RollingText';
 import { SmoothInput } from '../components/SmoothInput';
+import { Snap } from '../components/Snap';
 import { inClaude } from '../lib/ai';
 import { hatch, MAIN, poked } from '../lib/eggs';
 import { go } from '../lib/nav';
@@ -43,7 +44,7 @@ export function Start() {
     <div key="stuff">
       <label htmlFor="stuff">What materials do you have?</label>
       <SmoothInput id="stuff" maxLength={300} autoComplete="off" placeholder="Example: cardboard, glue, jars" value={q.stuff} onChange={e => { const duck = /(^|[^\p{L}])duck(?![\p{L}])/iu; if (duck.test(e.target.value) && !duck.test(q.stuff)) hatch('duck'); setAnswers({ stuff: e.target.value }); }} />
-      <div className="add">{COMMON.map(t => <button key={t} type="button" aria-pressed={has(t)} onClick={() => toggle(t)}>{t}</button>)}</div>
+      <Snap chips={(more, seen) => <div className={seen.length ? 'add seen' : 'add'}>{more}{(seen.length ? seen : COMMON).map(t => <button key={t} type="button" aria-pressed={has(t)} onClick={() => toggle(t)}>{t}</button>)}</div>} onSeen={found => { let all = parts.filter(Boolean); for (const t of found) if (!has(t) && [...all, t].join(', ').length <= 300) all = [...all, t]; setAnswers({ stuff: all.join(', ') }); }} />
     </div>,
     <Choice key="time" title="How much time do you have?" options={TIMES} value={q.time} onPick={time => setAnswers({ time })} />,
     shop && id !== 'lodge' && <Choice key="room" title={shop.ask.title} options={shop.ask.options} value={answerOf(id, q)} onPick={k => setAnswers({ [shop.ask.key]: k })} />,

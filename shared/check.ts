@@ -27,5 +27,11 @@ export function checkTask(raw: unknown): Task | null {
     const title = text(r.title, 120);
     return title ? { task: 'picture', title, pitch: text(r.pitch, 400), materials: list(r.materials, 8, 160) } : null;
   }
+  if (r.task === 'help') {
+    const title = text(r.title, 120), step = text(r.step, 600);
+    return title && step ? { task: 'help', title, step, before: list(r.before, 12, 600), have: list(r.have, 16, 160), question: text(r.question, 300) } : null;
+  }
+  // At most about 900 KB. The page shrinks a photo to far less than that.
+  if (r.task === 'photo') return typeof r.image === 'string' && r.image.length <= 1_200_000 && /^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(r.image) ? { task: 'photo', image: r.image } : null;
   return null;
 }

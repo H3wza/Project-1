@@ -10,8 +10,8 @@ import { shelf, type Made, type Project } from './shelf';
 const MARK = 'what2make-projects';
 interface Copy { file: typeof MARK; version: 1; saved: string; projects: Project[]; photos: Record<string, string> }
 
-const toText = (b: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(r.error); r.readAsDataURL(b); });
-function toBlob(url: unknown): Blob | null {
+export const toText = (b: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(r.error); r.readAsDataURL(b); });
+export function toBlob(url: unknown): Blob | null {
   const m = typeof url === 'string' ? /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(url) : null; if (!m) return null;
   try { return new Blob([Uint8Array.from(atob(m[2]), c => c.charCodeAt(0))], { type: 'image/' + m[1] }); } catch { return null; }
 }

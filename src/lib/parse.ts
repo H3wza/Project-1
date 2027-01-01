@@ -41,3 +41,9 @@ export function cleanIdea(raw: unknown, q: Answers, id: string): Idea | null {
   };
   return idea.title && idea.pitch && steps.length >= 3 && idea.gather.length + idea.buy.length ? idea : null;
 }
+
+/** What Claude saw in a photo. Never trust the reply: short plain names only, each one once. */
+export function cleanItems(raw: unknown): string[] {
+  const list = (raw as { items?: unknown } | null)?.items, seen = new Set<string>();
+  return (Array.isArray(list) ? list : []).filter((x): x is string => typeof x === 'string').map(x => x.replace(/[^\p{L}\p{N} '’-]/gu, ' ').replace(/\s+/g, ' ').trim()).filter(x => { const k = x.toLowerCase(); return x.length > 1 && x.length <= 30 && !seen.has(k) && !!seen.add(k); }).slice(0, 6);
+}

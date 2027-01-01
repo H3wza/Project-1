@@ -12,6 +12,7 @@ import { Stage } from './components/Stage';
 import { Loading } from './components/Loading';
 import { Tabs } from './components/Tabs';
 import { ThemeMenu } from './components/ThemeMenu';
+import { TimerAlert } from './components/TimerAlert';
 import { TipProvider } from './components/Tip';
 import { go, route } from './lib/nav';
 import { Arcade } from './pages/Arcade';
@@ -43,7 +44,7 @@ export function App() {
         </header>
         <Page key={view + id} />
         {view === 'intro' && <footer className="foot"><Credits /></footer>}
-        <Loading /><Ask /><HandGlow /><Sparks /><Notices /><Eggs />
+        <Loading /><Ask /><HandGlow /><Sparks /><Notices /><TimerAlert /><Eggs />
       </TipProvider>
     </MotionConfig>
   );

@@ -4,7 +4,10 @@ import list from './examples.json';
 
 /** `want` is the kind of idea. A repair has "mend", and shows only when someone asks to mend something. */
 type Example = Omit<Idea, 'want'> & { want: Want | 'craft' | 'mend'; gift: boolean };
-const ALL = (list as unknown as Example[]).map(i => ({ ...i, ai: false }));
+const open = (l: unknown) => (l as Example[]).map(i => ({ ...i, ai: false }));
+let ALL = open(list);
+/** Most of them come in a file of their own, so that the app opens faster. Until it is here, the first ones do. */
+export const allHere = import('./examples-more.json').then(m => { ALL = [...ALL, ...open(m.default)]; return ALL as readonly Example[]; }).catch(() => ALL as readonly Example[]);
 
 /** The picture of an example, for one that was saved before examples had pictures. */
 export const pictureOf = (id: string) => ALL.find(i => i.id === id)?.pic;

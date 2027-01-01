@@ -8,7 +8,7 @@ import type { AiError, Line } from '../shared/types.js';
 
 const MODEL = process.env.CLAUDE_MODEL || 'claude-opus-5-6';
 const HOUR = 3_600_000;
-const LIMITS = { ideas: 12, picture: 45 }; // for each visitor, each hour
+const LIMITS = { ideas: 12, picture: 45, help: 40, photo: 20 }; // for each visitor, each hour
 
 // A light brake on heavy use. Each server copy counts on its own, so also set a monthly spend limit in the Claude Console.
 const visits = new Map<string, number[]>();
@@ -44,7 +44,8 @@ async function answer(request: Request): Promise<Response> {
 
   const body = await request.text().catch(() => '');
   let raw: unknown = null;
-  if (body.length <= 12_000) try { raw = JSON.parse(body); } catch { /* handled below */ }
+  if (body.length <= 1_250_000) try { raw = JSON.parse(body); } catch { /* handled below */ }
+  if (body.length > 12_000 && (raw as { task?: unknown } | null)?.task !== 'photo') raw = null; // only a photo may be big
   const task = checkTask(raw);
   if (!task) return fail('failed', 400);
 
@@ -66,7 +67,7 @@ async function answer(request: Request): Promise<Response> {
           output_config: { effort: 'low' }, // less silent thinking before the first idea appears
           betas: ['server-side-fallback-2026-07-01'],
           fallbacks: 'default', // if a safety check wrongly declines, another Claude model answers instead
-          messages: [{ role: 'user', content: promptFor(task) }],
+          messages: [{ role: 'user', content: task.task === 'photo' ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: task.image } }, { type: 'text', text: promptFor(task) }] : promptFor(task) }],
         }, { signal: stop.signal });
         for await (const event of reply)
           if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') send({ t: event.delta.text });

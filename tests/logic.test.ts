@@ -3,7 +3,7 @@ import { checkTask } from '../shared/check';
 import { promptFor } from '../shared/prompts';
 import { KINDS } from '../shared/words';
 import type { Answers } from '../shared/types';
-import { pickExamples, surprise } from '../src/lib/examples';
+import { allHere, pickExamples, surprise } from '../src/lib/examples';
 import { wholeIdea, wholeList, wholeProject } from '../src/lib/whole';
 import { cleanIdea, objectsIn } from '../src/lib/parse';
 import { hardest, onShow, ROOM, started, WALK } from '../src/lib/museum';
@@ -11,8 +11,8 @@ import { pointsFor, rankOf, RANKS } from '../src/lib/points';
 import { safetyOf } from '../src/lib/safety';
 import { electronic, robotLine } from '../src/lib/robot';
 import { denOf, partsIn, roomFor, ROOMS, told } from '../src/rooms';
-import examples from '../src/lib/examples.json';
 
+const examples = await allHere;
 const q: Answers = { want: 'any', time: 2, stuff: '', about: '' };
 const raw = { title: 'Tin lantern', type: 'light', what: 'It glows.', level: 9, gather: ['1 tin'], steps: [{ when: 'Hour 1', do: 'Cut.' }, { do: 'Glue.' }, 'Paint.'] };
 
@@ -56,8 +56,8 @@ describe('ready-made ideas that fit', () => {
     for (let i = 0; i < 20; i++) { expect(pickExamples(q, [], '').every(x => x.time > 0)).toBe(true); expect(pickExamples({ ...q, time: 0 }, [], '').every(x => x.time === 0)).toBe(true); }
   });
   it('know what the material buttons mean', () => {
-    const old = ids({ stuff: 'Old clothes' }); expect(old.has('m-alarm')).toBe(false); expect([...old].every(id => ['m-hanging', 'm-tote', 'm-pouch', 'm-draught'].includes(id))).toBe(true);
-    expect(ids({ stuff: 'a clothes peg', time: 1 }).has('m-alarm')).toBe(true); expect(ids({ stuff: 'Glass jars', time: 1 }).has('m-lantern')).toBe(true);
+    const old = ids({ stuff: 'Old clothes' }); expect(old.has('m-alarm')).toBe(false); for (const id of old) expect(examples.find(e => e.id === id)!.gather.join(), id).toMatch(/shirt|jeans|trousers|jumper|sock|clothes/i);
+    expect(ids({ stuff: 'a clothes peg', time: 1 }).has('m-alarm')).toBe(true); for (const id of ids({ stuff: 'Glass jars', time: 1 })) expect(examples.find(e => e.id === id)!.gather.join(), id).toMatch(/\bjar/i);
   });
   it('need only tools that the person has', () => {
     const tools = (a: object) => [...ids(a, 60)].flatMap(id => examples.find(e => e.id === id)!.tools).join();
