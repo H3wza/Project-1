@@ -59,6 +59,11 @@ describe('what the server accepts', () => {
     const p = promptFor({ task: 'ideas', answers: q, seen: [], nudge: '' });
     for (const type of Object.keys(KINDS)) expect(p).toContain(`"${type}": `);
   });
+  it('shows the standard of the room you are in, and lets Claude list options before its ideas', () => {
+    const ask = (want: string) => promptFor({ task: 'ideas', answers: { ...q, want } as Answers, seen: [], nudge: '' });
+    expect(ask('gift')).toContain('a hand-sewn notebook, a photo box'); expect(ask('elec')).toContain('steady-hand buzz game'); expect(ask('any')).toContain('a pocket torch'); expect(ask('any')).not.toContain('undefined');
+    expect(objectsIn('Options: tote bag, "cushion", box. Best: tote bag.\n{"title":"Tote bag"}\n{"title":"Box"}')).toEqual([{ title: 'Tote bag' }, { title: 'Box' }]);
+  });
   it('puts the answers in the prompt', () => {
     expect(promptFor({ task: 'ideas', answers: { ...q, stuff: 'jars' }, seen: ['Old one'], nudge: 'cheaper' })).toMatch(/CHEAPER[^]*jars[^]*Old one/);
   });
