@@ -3,7 +3,7 @@ import { checkTask } from '../shared/check';
 import { promptFor } from '../shared/prompts';
 import { KINDS } from '../shared/words';
 import type { Answers } from '../shared/types';
-import { allHere, pickExamples, surprise } from '../src/lib/examples';
+import { loadAll, pickExamples, readyFor, surprise, surpriseFrom } from '../src/lib/examples';
 import { wholeIdea, wholeList, wholeProject } from '../src/lib/whole';
 import { cleanIdea, objectsIn } from '../src/lib/parse';
 import { hardest, onShow, ROOM, started, WALK } from '../src/lib/museum';
@@ -12,7 +12,7 @@ import { safetyOf } from '../src/lib/safety';
 import { electronic, robotLine } from '../src/lib/robot';
 import { denOf, partsIn, roomFor, ROOMS, told } from '../src/rooms';
 
-const examples = await allHere;
+const examples = await loadAll();
 const q: Answers = { want: 'any', time: 2, stuff: '', about: '' };
 const raw = { title: 'Tin lantern', type: 'light', what: 'It glows.', level: 9, gather: ['1 tin'], steps: [{ when: 'Hour 1', do: 'Cut.' }, { do: 'Glue.' }, 'Paint.'] };
 
@@ -74,11 +74,17 @@ describe('ready-made ideas that fit', () => {
   it('surprise with one that was not seen', () => {
     const seen: string[] = []; for (let i; (i = surprise(seen)); ) { expect(seen).not.toContain(i.id); expect(['any', 'useful', 'decor', 'elec', 'gift']).toContain(i.want); seen.push(i.id); } expect(seen.length).toBeGreaterThan(20);
   });
+  it('come from the room that was asked, and say so when there are none', async () => {
+    for (const want of ['useful', 'decor', 'elec'] as const) { const got = (await readyFor({ ...q, want }, [], ''))!; expect(got.length).toBe(3); for (const i of got) expect(examples.find(e => e.id === i.id)!.want).toBe(want); }
+    expect((await readyFor(q, [], ''))!.length).toBe(3); expect((await readyFor({ ...q, want: 'gift', stuff: 'Glass jars', time: 0 }, [], ''))!.length).toBe(3);
+    expect(await readyFor({ ...q, want: 'elec' }, examples.map(i => i.id), '')).toEqual([]);
+    const all = examples.map(i => i.id); expect((await surpriseFrom(all.slice(1), []))!.id).toBe(all[0]); expect(await surpriseFrom(all, all)).not.toBeNull();
+  });
   it('warn where a glue gun is hot', () => { for (const i of examples) if (i.tools.some(t => /glue gun/i.test(t))) expect(i.steps.some(s => 'warn' in s && /hot/.test(s.warn!)), i.id).toBe(true); });
 });
 
 describe('damaged saved data', () => {
-  const good = { ...examples[0], ai: false, ticks: [0, 2], at: 5, made: { on: '2026-12-30', at: 9, time: 1, hard: 2, points: 30, photo: 'x' } };
+  const good = { ...examples.find(i => i.want === 'elec')!, ai: false, ticks: [0, 2], at: 5, made: { on: '2026-12-30', at: 9, time: 1, hard: 2, points: 30, photo: 'x' } };
   it('leaves good projects exactly as they are', () => expect(wholeProject(good as never)).toEqual(good));
   it('fills small gaps and skips what is lost', () => {
     expect(wholeIdea({ id: 'a', title: 'A', steps: [{ do: 'Cut.' }, null] } as never)).toMatchObject({ gather: [], level: 1, steps: [{ when: '', do: 'Cut.' }] });

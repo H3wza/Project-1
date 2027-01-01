@@ -1,13 +1,24 @@
 // Written ideas, shown where live AI cannot be reached, when it fails, and for a surprise on the street.
 import type { Answers, Idea, Nudge, Want } from '../../shared/types';
-import list from './examples.json';
 
 /** `want` is the kind of idea. A repair has "mend", and shows only when someone asks to mend something. */
 type Example = Omit<Idea, 'want'> & { want: Want | 'craft' | 'mend'; gift: boolean };
-const open = (l: unknown) => (l as Example[]).map(i => ({ ...i, ai: false }));
-let ALL = open(list);
-/** Most of them come in a file of their own, so that the app opens faster. Until it is here, the first ones do. */
-export const allHere = import('./examples-more.json').then(m => { ALL = [...ALL, ...open(m.default)]; return ALL as readonly Example[]; }).catch(() => ALL as readonly Example[]);
+type Room = 'lodge' | 'spark' | 'wood' | 'art' | 'ribbon';
+const ROOMS: Room[] = ['lodge', 'spark', 'wood', 'art', 'ribbon'], HOME: Record<Want, Room> = { any: 'lodge', elec: 'spark', useful: 'wood', decor: 'art', gift: 'ribbon' };
+/** Every file in `ready/<room>/` belongs to that room. They are fetched one room at a time, so that the app stays fast. A new file there is found by itself. */
+const FILES = import.meta.glob<unknown>('./ready/*/*.json', { import: 'default' });
+let ALL: readonly Example[] = [];
+const coming = new Map<Room, Promise<readonly Example[]>>();
+/** The ideas of one room. Empty when they could not be fetched, and then the next call tries again. */
+function load(room: Room) {
+  const had = coming.get(room); if (had) return had;
+  const now = Promise.all(Object.keys(FILES).filter(f => f.startsWith(`./ready/${room}/`)).map(f => FILES[f]())).then(files => {
+    const got = files.flatMap(l => (l as Example[]).map(i => ({ ...i, ai: false }))); ALL = [...ALL, ...got]; return got;
+  }).catch(() => { coming.delete(room); return []; });
+  coming.set(room, now); return now;
+}
+/** Every room. Only for what needs them all. */
+export const loadAll = async () => { await Promise.all(ROOMS.map(load)); return ALL; };
 
 /** The picture of an example, for one that was saved before examples had pictures. */
 export const pictureOf = (id: string) => ALL.find(i => i.id === id)?.pic;
@@ -38,18 +49,34 @@ function canMake(i: Example, q: Answers): boolean {
 }
 const fits = (i: Example, q: Answers) => (q.want === 'any' && q.mend === 2 ? i.want === 'mend' : i.want !== 'mend' && (q.want === 'any' || (q.want === 'gift' ? i.gift : i.want === q.want)));
 
-export function pickExamples(q: Answers, seen: string[], nudge: Nudge): Idea[] {
+export function pickExamples(q: Answers, seen: string[], nudge: Nudge, from = ALL): Idea[] {
   const mending = q.want === 'any' && q.mend === 2;
   // Something that takes longer than they have is worse than something that is done early.
   const score = (i: Example) => 4 * matches(mending ? `${q.stuff} ${q.about}` : q.stuff, i) - 6 * Math.max(0, i.time - q.time) - 2 * Math.max(0, q.time - i.time) - (nudge ? 0 : i.level) + 2 * Math.random();
-  return ALL.filter(i => !seen.includes(i.id) && fits(i, q) && canMake(i, q))
+  return from.filter(i => !seen.includes(i.id) && fits(i, q) && canMake(i, q))
     .filter(i => (nudge === 'easier' ? i.level === 1 : nudge === 'cheaper' ? i.cost === 0 : true))
     .map(i => [score(i), i] as const).sort((a, b) => b[0] - a[0]).slice(0, 3).map(x => ({ ...x[1], want: q.want }));
 }
 
+/** Three ideas from the room they are in. The lodge and the gift room can also show ideas from the others. Those follow quietly, and only when the room's own do not fit are they waited for. Null when nothing could be fetched. */
+export async function readyFor(q: Answers, seen: string[], nudge: Nudge): Promise<Idea[] | null> {
+  const own = await load(HOME[q.want]), wide = (q.want === 'any' && q.mend !== 2) || q.want === 'gift';
+  if (wide) {
+    const rest = loadAll(), first = pickExamples(q, seen, nudge);
+    if (first.length === 3 && first.every(i => i.time === q.time && (!q.stuff || matches(q.stuff, i as Example)))) return first;
+    await rest;
+  }
+  return own.length || (wide && ALL.length) ? pickExamples(q, seen, nudge) : null;
+}
+
 /** One idea of any kind, for someone who wants a surprise. It belongs to the room where such things are made. Null when all of them were seen. */
-export function surprise(seen: string[]): Idea | null {
-  const any: Answers = { want: 'any', time: 3, stuff: '', about: '' }, left = ALL.filter(i => !seen.includes(i.id) && fits(i, any) && canMake(i, any));
+export function surprise(seen: string[], from = ALL): Idea | null {
+  const any: Answers = { want: 'any', time: 3, stuff: '', about: '' }, left = from.filter(i => !seen.includes(i.id) && fits(i, any) && canMake(i, any));
   const i = left[Math.floor(Math.random() * left.length)]; if (!i) return null;
   return { ...i, want: i.want === 'craft' || i.want === 'mend' ? (i.gift ? 'gift' : 'any') : i.want };
+}
+/** A surprise from one room, so that only that room is fetched. The others are only needed when it has nothing new. */
+export async function surpriseFrom(had: string[], showing: string[]): Promise<Idea | null> {
+  const room = await load(ROOMS[Math.floor(Math.random() * ROOMS.length)]);
+  return surprise(had, room) ?? surprise(had, await loadAll()) ?? surprise(showing) ?? surprise([]);
 }
