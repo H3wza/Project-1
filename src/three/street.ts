@@ -2,6 +2,7 @@
 // They are placeholders: each is one call to shop(), so any of them can be swapped for a building of its own.
 // The season comes from the date, and rain comes and goes. Sizes are in metres.
 import * as T from 'three';
+import { records } from '../lib/arcade';
 import type { Season } from '../lib/season';
 import { bake, glowing, unwrap, type Chart, type Lamp } from './bake';
 import type { Env, Gate, Inner, Spot, World } from './engine';
@@ -13,10 +14,10 @@ import { fuse, kit, std, type Copy } from './kit';
 import { carved, dice, fascia, halo, neon, pane, pause, rows, speckle, trodden, wares, wood } from './textures';
 import { clouding, falling, heavens } from './weather';
 
-export type Stop = 'lodge' | 'museum' | 'gift' | 'decor' | 'useful' | 'elec';
-type Shop = Exclude<Stop, 'lodge' | 'museum'>;
+export type Stop = 'lodge' | 'museum' | 'gift' | 'decor' | 'useful' | 'elec' | 'arcade';
+type Shop = Exclude<Stop, 'lodge' | 'museum' | 'arcade'>;
 /** The building on the street that leads to each place. */
-const DOORS: Record<Inner, Stop> = { lodge: 'lodge', museum: 'museum', spark: 'elec', wood: 'useful', art: 'decor', ribbon: 'gift' }, WHOSE = { elec: 'spark', useful: 'wood', decor: 'art', gift: 'ribbon' } as const;
+const DOORS: Record<Inner, Stop> = { lodge: 'lodge', museum: 'museum', spark: 'elec', wood: 'useful', art: 'decor', ribbon: 'gift', arcade: 'arcade' }, WHOSE = { elec: 'spark', useful: 'wood', decor: 'art', gift: 'ribbon' } as const;
 export type StreetSpot = 'street' | 'side' | 'above' | Stop;
 const SPOTS: Record<StreetSpot | 'door', Spot> = {
   door: { at: [0, 1.9, -5.4], to: [0, 1.8, -13], fov: 44, wide: [0.5, 0.5], tall: [0.5, 0.45] },
@@ -30,6 +31,8 @@ const SPOTS: Record<StreetSpot | 'door', Spot> = {
   decor: { at: [-3, 2.4, -2.4], to: [-7.9, 2.3, -9.3], fov: 42, wide: [0.5, 0.42], tall: [0.5, 0.3] },
   useful: { at: [0.75, 2.4, -4.0], to: [5.1, 2.85, -11.3], fov: 44, wide: [0.5, 0.42], tall: [0.5, 0.3] },
   elec: { at: [3, 2.4, -2.4], to: [7.9, 2.3, -9.3], fov: 42, wide: [0.5, 0.42], tall: [0.5, 0.3] },
+  // The red door on the far left. It has no name on the street, because it is a secret.
+  arcade: { at: [-7.9, 2, -4.1], to: [-10.1, 1.5, -7.65], fov: 44, wide: [0.5, 0.42], tall: [0.5, 0.3] },
 };
 
 /** A block whose surface is measured in metres, so that bricks are the same size on every wall. */
@@ -68,7 +71,7 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
     iron: std({ color: '#1f1e1e', roughness: 0.45, metalness: 0.6 }), brass: std({ color: '#c99a4b', roughness: 0.3, metalness: 0.9 }),
     carrot: std({ color: '#e07a2b' }), coal: std({ color: '#1b1918' }),
     glass: std({ color: '#bcd6d8', roughness: 0.06, metalness: 0.2, transparent: true, opacity: 0.22, depthWrite: false }),
-    lamp: basic('#ffd596'), dim: basic('#fff', inside), homes: [0, 1, 2, 3].map(() => basic('#fff', inside)), lodge: basic('#fff', inside), museum: basic('#fff', inside), gift: basic('#fff', inside), decor: basic('#fff', inside), useful: basic('#fff', inside), elec: basic('#fff', inside), hall: basic('#ffbf74'),
+    lamp: basic('#ffd596'), dim: basic('#fff', inside), homes: [0, 1, 2, 3].map(() => basic('#fff', inside)), lodge: basic('#fff', inside), museum: basic('#fff', inside), gift: basic('#fff', inside), decor: basic('#fff', inside), useful: basic('#fff', inside), elec: basic('#fff', inside), arcade: basic('#fff', inside), peep: basic('#ff7fc4'), hall: basic('#ffbf74'),
   };
   const group = (x: number, y: number, z: number, turn = 0, to: T.Object3D = root) => { const g = add(new T.Group(), x, y, z, to); g.rotation.y = turn; return g; };
   const brick = (w: number, h: number, d: number, mat: T.Material, x: number, y: number, z: number, to: T.Object3D) => mesh(block(w, h, d), mat, x, y, z, to);
@@ -96,7 +99,7 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
     for (let i = 0; i < pots; i++) tube(0.1, 0.12, 0.42, m.clay, x + (i - (pots - 1) / 2) * 0.3, y + 1.14, z, to, 10);
   }
   /** A door on a hinge. `turn` is how far it opens, and the sign is the side it opens to. */
-  const doors: Record<Stop, { o: T.Object3D; shut: number; turn: number; axis: 'x' | 'y' }[]> = { lodge: [], museum: [], gift: [], decor: [], useful: [], elec: [] };
+  const doors: Record<Stop, { o: T.Object3D; shut: number; turn: number; axis: 'x' | 'y' }[]> = { lodge: [], museum: [], gift: [], decor: [], useful: [], elec: [], arcade: [] };
   function door(id: Stop, w: number, h: number, x: number, y: number, z: number, mat: T.Material, to: T.Object3D, hinge: 1 | -1, turn: number, paned = 0, knob = m.brass) {
     const g = group(x + hinge * w / 2, y, z, 0, to), c = -hinge * w / 2; if (paned) { for (const s of [-1, 1]) box(0.13, h, 0.07, mat, c + s * (w / 2 - 0.065), h / 2, 0, g); box(w - 0.26, h * (1 - paned), 0.07, mat, c, h * (1 - paned) / 2, 0, g); box(w - 0.26, 0.13, 0.07, mat, c, h - 0.065, 0, g); mesh(new T.PlaneGeometry(w - 0.26, h * paned - 0.13), m.glass, c, h * (1 - paned) + (h * paned - 0.13) / 2, 0, g).castShadow = false; }
     else { box(w, h, 0.07, mat, c, h / 2, 0, g); for (const [px, py, ph] of [[-1, 0.28, 0.36], [1, 0.28, 0.36], [-1, 0.72, 0.34], [1, 0.72, 0.34]]) box(w * 0.32, h * ph, 0.03, mat, c + px * w * 0.21, h * py, 0.035, g); }
@@ -156,12 +159,16 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
 
   // ordinary houses, each with its own front door
   const paint = ['#7d2430', '#2f5a6b', '#3d5a34', '#c79a3c', '#33373d', '#5e3a5c'.replace('5e3a5c', '6b4a2c')].map(c => std({ color: c, roughness: 0.45 })), W2 = 4.4;
-  const house = (to: T.Object3D, x: number, i: number, mat: T.Material) => { const g = group(x, 0, 0, 0, to), f = i % 2 ? 1 : -1; brick(W2 - 0.02, 5.7, 5.4, mat, 0, 2.85, -2.7, g); brick(W2 - 0.02, 0.18, 0.08, m.sill, 0, 3.05, 0.02, g);
-    sash(1.35, 1.5, f * 0.85, 1.65, g, m.homes[i % 4], 2); for (const s of [-1, 1]) sash(0.95, 1.45, s * 1.05, 4.3, g, m.homes[(i + (s > 0 ? 1 : 2)) % 4], 1);
-    brick(1.25, 2.6, 0.12, m.sill, -f * 1.15, 1.3, 0.02, g); box(0.92, 2.05, 0.08, paint[i % paint.length], -f * 1.15, 1.1, 0.09, g); plane(0.8, 0.26, m.homes[(i + 3) % 4], -f * 1.15, 2.32, 0.09, g); for (const [a, b] of [[-1, 0.6], [1, 0.6], [-1, 1.5], [1, 1.5]]) box(0.3, 0.68, 0.03, paint[i % paint.length], -f * 1.15 + a * 0.2, b, 0.14, g); mesh(new T.SphereGeometry(0.04, 8, 6), m.brass, -f * 1.15 + f * 0.36, 1.05, 0.17, g); brick(1.3, 0.15, 0.5, m.stone, -f * 1.15, 0.05, 0.25, g); cap(1.2, 0.05, 0.3, -f * 1.15, 0.14, 0.33, g);
+  const house = (to: T.Object3D, x: number, i: number, mat: T.Material, secret = false) => { const g = group(x, 0, 0, 0, to), f = i % 2 ? 1 : -1, dx = -f * 1.15; if (!secret) brick(W2 - 0.02, 5.7, 5.4, mat, 0, 2.85, -2.7, g);
+    else { // its door really opens, so there is a small hall behind it
+      const half = W2 / 2 - 0.01, a = half + dx - 0.46, b = half - dx - 0.46; brick(W2 - 0.02, 5.7, 4.4, mat, 0, 2.85, -3.2, g); brick(a, 5.7, 1, mat, -half + a / 2, 2.85, -0.5, g); brick(b, 5.7, 1, mat, half - b / 2, 2.85, -0.5, g); brick(0.92, 3.55, 1, mat, dx, 3.925, -0.5, g); hall(0.92, 2.15, 0.9, dx, 0, g); plane(0.92, 2.15, beyond('arcade'), dx, 1.075, -0.88, g);
+      for (const s of [-1, 1]) brick(0.165, 2.15, 0.12, m.sill, dx + s * 0.5425, 1.075, 0.02, g); brick(1.25, 0.45, 0.12, m.sill, dx, 2.375, 0.02, g); plane(0.8, 0.26, m.arcade, dx, 2.37, 0.09, g); const d = door('arcade', 0.92, 2.02, dx, 0.13, 0.04, paint[0], g, f < 0 ? 1 : -1, 1.6); for (const [w, h, x, y] of [[0.05, 0.05, 0, 1.45], [0.82, 0.02, 0, 0.012]]) plane(w, h, m.peep, -Math.sign(dx) * 0.46 + x, y, 0.052, d); }
+ brick(W2 - 0.02, 0.18, 0.08, m.sill, 0, 3.05, 0.02, g);
+    sash(1.35, 1.5, f * 0.85, 1.65, g, secret ? m.arcade : m.homes[i % 4], 2); for (const s of [-1, 1]) sash(0.95, 1.45, s * 1.05, 4.3, g, m.homes[(i + (s > 0 ? 1 : 2)) % 4], 1);
+    if (!secret) { brick(1.25, 2.6, 0.12, m.sill, -f * 1.15, 1.3, 0.02, g); box(0.92, 2.05, 0.08, paint[i % paint.length], -f * 1.15, 1.1, 0.09, g); plane(0.8, 0.26, m.homes[(i + 3) % 4], -f * 1.15, 2.32, 0.09, g); for (const [a, b] of [[-1, 0.6], [1, 0.6], [-1, 1.5], [1, 1.5]]) box(0.3, 0.68, 0.03, paint[i % paint.length], -f * 1.15 + a * 0.2, b, 0.14, g); mesh(new T.SphereGeometry(0.04, 8, 6), m.brass, -f * 1.15 + f * 0.36, 1.05, 0.17, g); } brick(1.3, 0.15, 0.5, m.stone, -f * 1.15, 0.05, 0.25, g); cap(1.2, 0.05, 0.3, -f * 1.15, 0.14, 0.33, g);
     roof(W2, 5.4, 2.1, 5.7, mat, g); chimney(W2 / 2 * f, 7.5, -2.7, g, mat, 3); tube(0.05, 0.05, 5.5, m.iron, -W2 / 2 + 0.1, 2.75, 0.08, g, 6);
-    if (green) { brick(1.4, 0.2, 0.24, m.planks, f * 0.85, 0.72, 0.2, g); blooms(g, f * 0.85, 0.9, 0.22, 1.3, 12); } };
-  [0, 1].forEach(i => house(L, -(SW * 2 + 0.05) - W2 * (i + 0.5), i, i % 2 ? m.buff : m.red));
+    if (green) { brick(1.4, 0.2, 0.24, m.planks, f * 0.85, 0.72, 0.2, g); blooms(g, f * 0.85, 0.9, 0.22, 1.3, 12); } return g; };
+  const den = house(L, -(SW * 2 + 0.05) - W2 / 2, 0, m.red, true); house(L, -(SW * 2 + 0.05) - W2 * 1.5, 1, m.buff);
   // On the right, after the shops, there is a small green with a tree.
   const rails = (to: T.Object3D, a: number, b: number, z = -0.15) => { const n = Math.round((b - a) / 0.38); for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n; tube(0.018, 0.018, 0.75, m.iron, x, 0.38, z, to, 5); mesh(new T.ConeGeometry(0.035, 0.1, 5), m.iron, x, 0.79, z, to); } for (const y of [0.18, 0.66]) brick(b - a, 0.035, 0.025, m.iron, (a + b) / 2, y, z, to); };
   const PLOT = 6.6, P = SW * 2 + 0.05; house(R, P + PLOT + W2 / 2, 4, m.red);
@@ -236,11 +243,15 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
   // ---- where each building is, for pressing it and for its name
   root.updateMatrixWorld(true);
   const area = (o: T.Object3D, w: number, low: number, high: number) => { const b = new T.Box3(); for (const x of [-w / 2, w / 2]) for (const z of [0.3, -1.4]) b.expandByPoint(front(o, x, low, z)).expandByPoint(front(o, x, high, z)); return b; };
+  const step1 = new T.Box3(); for (const x of [0.6, 1.7]) for (const y of [0, 2.65]) for (const z of [0.3, -0.3]) step1.expandByPoint(front(den, x, y, z));
+  const around1 = (x: number, y: number, z: number, w: number, h: number) => ({ box: new T.Box3(new T.Vector3(x - w, y, z - w), new T.Vector3(x + w, y + h, z + w)), tag: new T.Vector3(x, y, z) }); // small things that can be poked
   const parts: Record<Stop | 'sign', { box: T.Box3; tag: T.Vector3 }> = {
+    ...{ post: around1(-6.5, 0.13, -3.9, 0.3, 1.5), bench: around1(4.55, 0.6, -3.15, 0.22, 0.55), ...(snowy ? { snow: around1(-2.5, 0.13, -1.4, 0.42, 1.7) } : {}) },
+    arcade: { box: step1, tag: front(den, 1.15, 2.72, 0.2) },
     lodge: { box: area(lodge, 6, 0, 7.5), tag: front(lodge, 0, 3.1, 0.4) }, museum: { box: area(museum, MW, 0, 6), tag: front(museum, 0, 5.1, 0.6) }, sign: { box: new T.Box3(new T.Vector3(4.5, 0, -1.4), new T.Vector3(6.6, 3.1, -0.5)), tag: front(sign, 0.5, 2.8, 0) },
     ...Object.fromEntries(Object.entries(shops).map(([id, g]) => [id, { box: area(g, SW, 0, 6), tag: front(g, 0, 3.75, 0.5) }])) as Record<Shop, { box: T.Box3; tag: T.Vector3 }>,
   };
-  const moving = [...Object.values(doors).flat().map(d => d.o), ...own2, cat, robin]; const charts: Chart[] = [], views = [SPOTS.street.at, SPOTS.street.tallAt!, SPOTS.above.at, SPOTS.door.at, SPOTS.gift.at, SPOTS.decor.at, SPOTS.useful.at, SPOTS.elec.at, SPOTS.side.at, SPOTS.side.tallAt!, SPOTS.museum.at, [0, 1.6, -12.7]].map(p => new T.Vector3(...p as [number, number, number]));
+  const moving = [...Object.values(doors).flat().map(d => d.o), ...own2, cat, robin]; const charts: Chart[] = [], views = [SPOTS.street.at, SPOTS.street.tallAt!, SPOTS.above.at, SPOTS.door.at, SPOTS.gift.at, SPOTS.decor.at, SPOTS.useful.at, SPOTS.elec.at, SPOTS.arcade.at, SPOTS.side.at, SPOTS.side.tallAt!, SPOTS.museum.at, [0, 1.6, -12.7]].map(p => new T.Vector3(...p as [number, number, number]));
   fuse(root, moving, (part, place, split) => unwrap(part, place, split, charts, views), zone); moving.forEach(o => fuse(o, o === cat ? [tail] : [])); fuse(tail);
   await pause();
 
@@ -257,8 +268,8 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
   const air = new T.HemisphereLight('#8fa6c4', '#2a221c', 1), sun = new T.DirectionalLight('#fff', 1);
   sun.position.set(-7, 15, 10); sun.target.position.set(0, 0, -6); sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -20, right: 26, top: 18, bottom: -18, near: 1, far: 60 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.06; sun.shadow.radius = 3;
   const lamp = (colour: string, k: number, reach: number, o: T.Object3D, x: number, y: number, z: number) => { const l = new T.PointLight(colour, k, reach, 1.7); l.position.copy(front(o, x, y, z)); scene.add(l); return l; };
-  const lamps: Record<Stop, T.PointLight> = { lodge: lamp('#ff9d4c', 16, 9, lodge, 0, 2.4, 1.6), museum: lamp('#ff9d4c', 15, 9, museum, 0, 2.6, 2.3), gift: lamp('#ffab5c', 11, 7, shops.gift, 0, 1.9, 1.7), decor: lamp('#ffb468', 11, 7, shops.decor, 0, 1.9, 1.7), useful: lamp('#ffab5c', 11, 7, shops.useful, 0, 1.9, 1.7), elec: lamp('#ffb468', 11, 7, shops.elec, 0, 1.9, 1.7) }, full = Object.fromEntries(Object.entries(lamps).map(([k, l]) => [k, l.intensity])) as Record<Stop, number>;
-  const stops: Stop[] = ['lodge', 'museum', 'gift', 'decor', 'useful', 'elec'], near = new T.PointLight('#ffc98a', 14, 11, 1.7); near.position.set(-5.6, 3.4, 0.2); scene.add(near); // the street lamps closest to you
+  const lamps: Record<Stop, T.PointLight> = { lodge: lamp('#ff9d4c', 16, 9, lodge, 0, 2.4, 1.6), museum: lamp('#ff9d4c', 15, 9, museum, 0, 2.6, 2.3), gift: lamp('#ffab5c', 11, 7, shops.gift, 0, 1.9, 1.7), decor: lamp('#ffb468', 11, 7, shops.decor, 0, 1.9, 1.7), useful: lamp('#ffab5c', 11, 7, shops.useful, 0, 1.9, 1.7), elec: lamp('#ffb468', 11, 7, shops.elec, 0, 1.9, 1.7), arcade: lamp('#ff9d8c', 5, 5, den, 0.6, 1.9, 1.5) }, full = Object.fromEntries(Object.entries(lamps).map(([k, l]) => [k, l.intensity])) as Record<Stop, number>;
+  const stops: Stop[] = ['lodge', 'museum', 'gift', 'decor', 'useful', 'elec', 'arcade'], near = new T.PointLight('#ffc98a', 14, 11, 1.7); near.position.set(-5.6, 3.4, 0.2); scene.add(near); // the street lamps closest to you
   const lantern = new T.PointLight('#ffb866', 0, 6, 1.5); if (!small) scene.add(lantern); // follows the mouse
   // Nearly everything here stands still, so its light is worked out once. Only what is wet or made of glass still needs live light.
   root.updateMatrixWorld(true);
@@ -272,7 +283,7 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
 
   // ---- light, weather and small things that happen
   let night = 1, parting = 0, rising = false, beat = 0, downpour = rainNow() ? 1 : 0, damp = downpour, chance = 70, pointed = '', first = true, dayAir = 0, shake = 0, hop = 6, seat = 0, from = perches[0], fly = 1, homes = [1, 0.12, 1, 0.12], homesTo = [...homes], flip = 5;
-  const c1 = new T.Color(), c2 = new T.Color(), blend = (c: T.Color, x: string, y: string, k: number) => c.copy(c1.set(x)).lerp(c2.set(y), k), open: Record<Stop, number> = { lodge: 0, museum: 0, gift: 0, decor: 0, useful: 0, elec: 0 }, ids = Object.keys(open) as Stop[];
+  const c1 = new T.Color(), c2 = new T.Color(), blend = (c: T.Color, x: string, y: string, k: number) => c.copy(c1.set(x)).lerp(c2.set(y), k), open: Record<Stop, number> = { lodge: 0, museum: 0, gift: 0, decor: 0, useful: 0, elec: 0, arcade: 0 }, ids = Object.keys(open) as Stop[];
   wet(downpour > 0);
   const warmth = (mat: T.MeshBasicMaterial, k: number, day = 0.55) => { blend(mat.color, '#8b9aa3', '#ffbf72', Math.max(night * k, k > 1 ? 0.8 : 0) * 1); mat.color.multiplyScalar((day + (1 - day) * night) * (0.24 + 0.86 * k * (0.35 + 0.65 * night)) + (1 - night) * 0.32); };
   function paintAll() {
@@ -294,6 +305,8 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
   }
   /** The neon sign: how bright it is right now, from 0 to 1. */
   function hum(k: number) { buzz = k; const dim = 0.6 + 0.4 * night; tubes.color.setScalar((0.35 + 0.65 * k) * dim); for (const s of shimmer) s.opacity = 0.3 * k * (0.1 + 0.9 * night); display.color.setScalar(0.5 + 0.55 * night + open.elec * 0.25); painted.u.coolC.value.set('#4fb8f5').multiplyScalar(k * (0.05 + 0.95 * night)); }
+  /** To someone who has the key, something behind the red door keeps changing colour. To everybody else it is a house like the others. */
+  function blink(time: number) { m.peep.visible = records.get().key; if (!m.peep.visible) { m.arcade.color.copy(m.homes[0].color); return; } const k = 0.5 + 0.5 * Math.sin(time * 1.9) * Math.sin(time * 0.7 + 1), up = 0.5 + 0.45 * night + open.arcade * 0.35; m.arcade.color.set('#ff6fbb').lerp(c2.set('#4fd6ff'), k).multiplyScalar(up); m.peep.color.set('#4fd6ff').lerp(c2.set('#ff6fbb'), k).multiplyScalar(0.7 + 0.4 * night); }
   const ray = new T.Vector3(), ground = new T.Plane(new T.Vector3(0, 1, 0), -0.6), hit = new T.Vector3(), line = new T.Ray();
   /** Snow, petals, leaves and rain. */
   function move(time: number) {
@@ -308,7 +321,7 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
     let stir = false;
     for (const id of ids) { const to = pointed === id ? 1 : 0; if (open[id] === to) continue; const v = open[id] + (to - open[id]) * (still ? 1 : 1 - Math.exp(-dt * 4.2)); open[id] = Math.abs(to - v) < 0.004 ? to : v; for (const d of doors[id]) d.o.rotation[d.axis] = d.shut + (d.turn - d.shut) * open[id]; stir = true; }
     if (stir) { glowUp(); if (!small && (time - shaded > 0.12 || time < shaded || !busy())) { shaded = time; world.stale = true; } } // shadows are costly, so a moving door redraws them only a few times a second
-    for (const [id, d] of dressed) d.step?.(still ? 0 : dt, time, night, open[id], still);
+    blink(still ? 0 : time); for (const [id, d] of dressed) d.step?.(still ? 0 : dt, time, night, open[id], still);
     if (still) { parting = 0; curtain.set(0, eye); for (const s of smoke) puffAt(s, s.userData.k, 0); (rain.material as T.ShaderMaterial).uniforms.k.value = damp; return; }
     // the weather may change every minute or two
     chance -= dt; if (chance < 0) { chance = 60 + Math.random() * 80; const now = rainNow() ? 1 : 0; if (now !== downpour) { downpour = now; wet(now > 0); } }
@@ -332,7 +345,7 @@ export async function createStreet({ gl, small, quiet, eye, mouse }: Env, season
     light(n) { if (n !== night || first) { night = n; first = false; paintAll(); } return 1.02 + n * 0.12; },
     look(id) { clearTimeout(shutting); pointed = id; },
     // From the sky you come down through the clouds. From a building you come out of its door, which closes behind you.
-    gates: { lodge: { at: [0, 1.6, -13.635], turn: 0, w: 1.4 }, museum: { at: front(museum, 0, 1.75, -1.3).toArray(), turn: SIDE, w: 1.7, side: true }, ...Object.fromEntries((Object.keys(WHOSE) as Shop[]).map(id => { const s = id === 'elec' || id === 'useful' ? -1 : 1; return [WHOSE[id], { at: front(shops[id], s * 1.08, 1.3, -1.13).toArray(), turn: s * T0, w: 1 }]; })) as unknown as Record<RoomId, Gate> },
+    gates: { lodge: { at: [0, 1.6, -13.635], turn: 0, w: 1.4 }, museum: { at: front(museum, 0, 1.75, -1.3).toArray(), turn: SIDE, w: 1.7, side: true }, arcade: { at: front(den, 1.15, 1.25, -0.88).toArray(), turn: T0, w: 0.9 }, ...Object.fromEntries((Object.keys(WHOSE) as Shop[]).map(id => { const s = id === 'elec' || id === 'useful' ? -1 : 1; return [WHOSE[id], { at: front(shops[id], s * 1.08, 1.3, -1.13).toArray(), turn: s * T0, w: 1 }]; })) as unknown as Record<RoomId, Gate> },
     hidden: () => parting > 0.4 && !rising,
     way: other => (other === 'sky' ? 'above' : 'door'),
     arrive(from) { clearTimeout(shutting); rising = false; parting = from === 'sky' ? 0.92 : 0; const id = from && from !== 'sky' && from !== 'street' ? DOORS[from] : ''; if (id && !pointed && !quiet()) { pointed = id; open[id] = 0.999; shutting = window.setTimeout(() => { if (pointed === id) pointed = ''; }, 1500); } },

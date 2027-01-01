@@ -5,7 +5,7 @@ import { pause } from './textures';
 
 export type Place = 'sky' | 'street' | Inner;
 /** The places you go into through a door on the street. */
-export type Inner = 'lodge' | 'museum' | 'spark' | 'wood' | 'art' | 'ribbon';
+export type Inner = 'lodge' | 'museum' | 'spark' | 'wood' | 'art' | 'ribbon' | 'arcade';
 const inner = (p: Place): p is Inner => p !== 'sky' && p !== 'street';
 /** Where the camera stands, what it looks at, and where on the screen that thing should appear: [x, y] on wide screens, then on tall ones. */
 export interface Spot { at: number[]; to: number[]; fov: number; wide: number[]; tall: number[]; /** Where it stands on tall screens, if that differs. */ tallAt?: number[] }
@@ -106,7 +106,7 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
   }
 
   // A phone has little memory for pictures, so it keeps only the two rooms it used last, and the street. A computer keeps them all.
-  const KEEP = small ? 2 : 6, rooms: Place[] = [], use = (name: Place) => { const i = rooms.indexOf(name); if (i >= 0) rooms.splice(i, 1); rooms.push(name); };
+  const KEEP = small ? 2 : 7, rooms: Place[] = [], use = (name: Place) => { const i = rooms.indexOf(name); if (i >= 0) rooms.splice(i, 1); rooms.push(name); };
   function empty(name: Place) {
     const it = worlds[name]!, seen = new Set<unknown>(), drop = (v: unknown) => { const t = v as T.Texture | null; if (!t?.isTexture || seen.has(t)) return; seen.add(t); if (t.renderTarget) t.renderTarget.dispose(); else t.dispose(); }; delete worlds[name]; delete making[name]; rooms.splice(rooms.indexOf(name), 1);
     for (let i = cold.length; i--;) if (cold[i][0] === it.scene) cold.splice(i, 1);
@@ -270,7 +270,7 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
   // Drawing. When pictures come too slowly, they get fewer pixels, and very slow devices get still pictures. Both are only for as long as it lasts:
   // it goes back up as soon as the device keeps pace. If that turns out to be too much, the next try waits twice as long, so it does not flicker up and down.
   const full = Math.min(devicePixelRatio || 1, small ? 1.35 : 1.5), least = Math.min(full, small ? 0.85 : 1), late = small ? 44 : 24;
-  let px = full, next = full, good = 0, wait = 3000, tried = -1e9, again = 20000, tries = 2, total = 0, raf = 0, last = 0, slow = 0, count = 0, stale = true, begun = 0, set = false, due = false; if (weak) { px = next = least; tries = 0; }
+  let px = full, next = full, good = 0, wait = 3000, tried = -1e9, again = 20000, tries = 2, held = false, total = 0, raf = 0, last = 0, slow = 0, count = 0, stale = true, begun = 0, set = false, due = false; if (weak) { px = next = least; tries = 0; }
   function size() { old?.dispose(); fresh?.dispose(); old = fresh = null; w = Math.max(1, innerWidth); h = Math.max(1, canvas.clientHeight || innerHeight); gl.setPixelRatio(px); gl.setSize(w, h, false); if (set) plan(); stale = true; }
   // The app can be open twice, such as in a chat and in a side panel. A copy that nobody can see stops, and one that nobody is using draws half as often.
   let apart = false, used = 0, resting = false; const unseen = () => document.hidden || apart, idle = (ms: number) => !document.hasFocus() && ms - used > 5000;
@@ -278,7 +278,7 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
   function wake() { stale = true; if (set && !raf && !over && !unseen()) raf = requestAnimationFrame(tick); }
   const reached = () => { if (due && !bright && !world.hidden?.() && !(walk?.k === 'away' && walk.u < 0.5) && Math.abs(face - faceTo()) < 0.3) { due = false; use(here); tidy(); hooks.shown(here); } };
   function tick(ms: number) {
-    raf = 0; if (over || unseen() || (resting && small && want === here && !walk && !left && !old)) return;
+    raf = 0; if (over || unseen() || ((held || (resting && small)) && want === here && !walk && !left && !old)) return;
     const time = ms / 1000;
     if (still) { halt(); if (!stale && ms - last < (small || idle(ms) ? 24 : 12)) { raf = requestAnimationFrame(tick); return; } last = ms; keep(ms); return; }
     raf = requestAnimationFrame(tick);
@@ -334,9 +334,13 @@ export async function createEngine(canvas: HTMLCanvasElement, first: Place, calm
     drift(y: number) { sink = y; if (still) wake(); },
     /** While a glass panel lies over a phone's screen the picture stands still, so that the glass has to be made only once. */
     rest(on: boolean) { if (on === resting) return; resting = on; if (!on) { last = performance.now(); slow = count = total = good = 0; wake(); } },
+    /** Someone plays a game in front of it, so it stands still and leaves all the power to the game. */
+    hold(on: boolean) { if (on === held) return; held = on; if (!on) { last = performance.now(); slow = count = total = good = 0; wake(); } },
     dark(on: boolean) { nightTo = on ? 1 : 0; if (set) wake(); },
     tags(f: typeof tags) { tags = f; if (set) { label(); wake(); } },
     look(id: string) { for (const it of Object.values(worlds)) it.look?.(id); if (set) wake(); },
+    /** The same, only for the place you are in. */
+    glance(id: string) { if (want === here) world.look?.(id); if (still && set) wake(); },
     /** What is at this point on the screen? */
     pick(x: number, y: number) {
       if (!world.parts || want !== here) return null;

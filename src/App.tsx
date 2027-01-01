@@ -2,6 +2,7 @@ import { MotionConfig } from 'motion/react';
 import { useEffect } from 'react';
 import { NAME } from '../shared/brand';
 import { Credits } from './components/Credits';
+import { Eggs } from './components/Eggs';
 import { Ask } from './components/Ask';
 import { HandGlow } from './components/HandGlow';
 import { SoundToggle } from './components/SoundToggle';
@@ -12,6 +13,7 @@ import { Tabs } from './components/Tabs';
 import { ThemeMenu } from './components/ThemeMenu';
 import { TipProvider } from './components/Tip';
 import { go, route } from './lib/nav';
+import { Arcade } from './pages/Arcade';
 import { Ideas } from './pages/Ideas';
 import { Intro } from './pages/Intro';
 import { Mine } from './pages/Mine';
@@ -20,8 +22,8 @@ import { Saved } from './pages/Saved';
 import { Start } from './pages/Start';
 import { Street } from './pages/Street';
 
-const PAGES = { intro: Intro, street: Street, start: Start, ideas: Ideas, saved: Saved, mine: Mine, plan: Plan };
-const TITLES = { intro: '', street: 'The street', start: '', ideas: 'Your ideas', saved: 'Saved ideas', mine: 'My museum', plan: 'How to make it' };
+const PAGES = { intro: Intro, street: Street, start: Start, ideas: Ideas, saved: Saved, mine: Mine, plan: Plan, arcade: Arcade };
+const TITLES = { intro: '', street: 'The street', start: '', ideas: 'Your ideas', saved: 'Saved ideas', mine: 'My museum', plan: 'How to make it', arcade: 'The secret arcade' };
 
 export function App() {
   const { view, id } = route.use(), Page = PAGES[view];
@@ -40,7 +42,7 @@ export function App() {
         </header>
         <Page key={view + id} />
         {view === 'intro' && <footer className="foot"><Credits /></footer>}
-        <Ask /><HandGlow /><Sparks /><Notices />
+        <Ask /><HandGlow /><Sparks /><Notices /><Eggs />
       </TipProvider>
     </MotionConfig>
   );

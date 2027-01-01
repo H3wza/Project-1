@@ -1,10 +1,11 @@
 // The link between the pages and the 3D places. The 3D code is large, so it loads after the page is usable.
-import type { Engine, Env, Inner, Place } from '../three/engine';
+import type { Engine, Env, Inner, Place, World } from '../three/engine';
 import type { Lodge, LodgeSpot } from '../three/lodge';
 import type { Museum, MuseumSpot } from '../three/museum';
 import type { Spark } from '../three/spark';
 import type { RoomApi, RoomSpot } from '../three/room';
 import type { SkySpot } from '../three/sky';
+import type { ArcadeSpot } from '../three/arcade';
 import type { Stop, StreetSpot } from '../three/street';
 import { calm } from './nav';
 import { aside } from './places';
@@ -41,7 +42,7 @@ export const heard = createStore<[what: string, time?: number] | null>(null);
 /** Goes up when a room had been cleared from memory and is built again, so that the pages tell it everything once more. */
 export const rebuilt = createStore(0);
 /** Something in a room was pressed. Returns true when it was one of its things. */
-export const poke = (id: string | null) => { const at = place.get(); if (!id || at === 'lodge' || at === 'museum' || at === 'street' || at === 'sky' || !at) return false; return at === 'spark' ? pokeSpark(id) : rooms[at]?.poke(id) ?? false; };
+export const poke = (id: string | null) => { const at = place.get(); if (!id || at === 'lodge' || at === 'museum' || at === 'street' || at === 'sky' || at === 'arcade' || !at) return false; return at === 'spark' ? pokeSpark(id) : rooms[at]?.poke(id) ?? false; };
 const pokeSpark = (id: string) => { if (!spark || (id !== 'lamp' && id !== 'big' && id !== 'tiny')) return false; if (id === 'lamp') { spark.lamp(); heard.set(['lamp']); } else spark.poke(id); return true; };
 /** Asks something of the lodge now, or as soon as it has been built. */
 export const tell = (f: (l: Lodge) => void) => { if (lodge) f(lodge); else if (stage.get() !== 'flat') queued.push(f); };
@@ -67,6 +68,7 @@ function drawn(to: Place) { // the drawn places, for devices without 3D
 const go = (...to: typeof where) => { const same = where[0] === to[0]; where = to; engine?.go(...to); if (stage.get() === 'flat' && !same) drawn(to[0]); };
 export const aim = (a: LodgeSpot, b: LodgeSpot = a, k = 0) => go('lodge', a, b, k);
 export const aimRoom = (id: RoomId, a: RoomSpot) => go(id, a, a, 0);
+export const aimArcade = (a: ArcadeSpot) => go('arcade', a, a, 0);
 export const aimMuseum = (a: MuseumSpot) => go('museum', a, a, 0);
 /** Turns your head in the museum, by dragging this many pixels. */
 export const turn = (x: number, y: number) => engine?.turn(x, y);
@@ -82,7 +84,11 @@ export const aimSide = (a: StreetSpot, k = 1) => go('street', 'side', a, k);
 /** Opens the door of a building. */
 export const look = (id: string) => { near = id; engine?.look(id); const door = INSIDE[id as Stop]; if (door) void engine?.prepare(door); };
 /** What is behind each door. A room starts to build when someone points at its building, if it is not there yet. */
-const INSIDE: Record<Stop, Inner> = { lodge: 'lodge', museum: 'museum', elec: 'spark', useful: 'wood', decor: 'art', gift: 'ribbon' };
+const INSIDE: Record<Stop, Inner> = { lodge: 'lodge', museum: 'museum', elec: 'spark', useful: 'wood', decor: 'art', gift: 'ribbon', arcade: 'arcade' };
+/** Points at something in the room you are in. */
+export const glance = (id: string) => engine?.glance(id);
+/** Stops the 3D while someone plays a game in front of it. */
+export const setHold = (on: boolean) => engine?.hold(on);
 /** Lets the picture stand still for a moment, on phones. */
 export const setRest = (on: boolean) => engine?.rest(on);
 export const setDark = (on: boolean) => { dark = on; engine?.dark(on); };
@@ -125,6 +131,7 @@ export async function raise(canvas: HTMLCanvasElement) {
         lodge: async (env, wake) => { const it = await (await import('../three/lodge')).createLodge(env, wake); if (over) return it; lodge = it.lodge; queued.splice(0).forEach(f => f(it.lodge)); return it; },
         museum: async (env, wake) => { const it = await (await import('../three/museum')).createMuseum(env, wake); if (over) return it; museum = it.museum; waiting.splice(0).forEach(f => f(it.museum)); return it; },
         spark: async (env, wake) => { const it = await (await import('../three/spark')).createSpark(env, wake, (...what) => heard.set(what), n => disk.set('robot', n)); if (over) return it; spark = it.spark; asked.splice(0).forEach(f => f(it.spark)); return it; },
+        arcade: async (env, wake) => (await import('../three/arcade')).createArcade(env, wake) as unknown as Promise<World>,
         wood: another('wood'), art: another('art'), ribbon: another('ribbon'),
         street: async env => { const [{ createStreet }, { season, rainNow }] = await Promise.all([import('../three/street'), import('./season')]); return createStreet(env, season, rainNow, on => raining.set(on)); },
       },

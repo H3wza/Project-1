@@ -50,7 +50,7 @@ function Ember({ at }: { at: number }) {
 /** The button that belongs to where you are. Inside a room there is none, because a room is neither the street nor the museum. */
 const chosen = ({ view, from }: Route): View | '' => (view === 'plan' ? (from === 'mine' ? 'mine' : from === 'ideas' ? '' : 'saved') : view === 'start' || view === 'ideas' ? '' : view);
 /** Inside a room, Saved ideas shows what you have saved there. On the street and in the museum it asks first which room's ideas you want to see. */
-const press = (v: View) => { const at = spot(route.get()); if (v !== 'saved') go(v); else if (at === 'street' || at === 'museum' || at === 'sky') asking.set('saved'); else go(`saved-${wantOf(at)}`); };
+const press = (v: View) => { const at = spot(route.get()); if (v !== 'saved') go(v); else if (at === 'street' || at === 'museum' || at === 'arcade' || at === 'sky') asking.set('saved'); else go(`saved-${wantOf(at)}`); };
 
 export function Tabs() {
   const at = route.use(), { waiting } = session.use(), here = asking.use() ? 'saved' : chosen(at);

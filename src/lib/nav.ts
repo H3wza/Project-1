@@ -7,14 +7,16 @@ import { den } from './places';
 import { cleared, glow, place } from './stage';
 import { createStore, disk } from './store';
 
-export type View = 'intro' | 'street' | 'start' | 'ideas' | 'saved' | 'mine' | 'plan';
-/** On the page of saved ideas, `id` is their kind. */
+export type View = 'intro' | 'street' | 'start' | 'ideas' | 'saved' | 'mine' | 'plan' | 'arcade';
+/** On the page of saved ideas, `id` is their kind. In the arcade it is the game that is on. */
 export interface Route { view: View; id: string; from: 'ideas' | 'mine' | `saved-${Want}` }
 
 const read = (from: Route['from']): Route => {
   const h = location.hash.slice(1);
   if (h.startsWith('plan-')) return { view: 'plan', id: h.slice(5), from };
   if (h.startsWith('saved-')) return { view: 'saved', id: h.slice(6) in WANTS ? h.slice(6) : 'any', from };
+  if (/^arcade(-|$)/.test(h) && !disk.get('arcade', { key: false }).key) { try { history.replaceState(null, '', '#street'); } catch { /* blocked here */ } return { view: 'street', id: '', from }; } // the door is locked
+  if (h === 'arcade' || h.startsWith('arcade-')) return { view: 'arcade', id: h.slice(7), from };
   return { view: h === 'ideas' || h === 'mine' || h === 'street' ? h : h ? 'start' : 'intro', id: '', from };
 };
 /** The page you are on, kept for as long as this tab is open, so that a refresh does not lose your place. */
@@ -45,7 +47,7 @@ const fade = (el: Element | null, to: 'in' | 'out', ms = 300) => el?.animate(to 
 /** Waits until this place is on the screen, but never for more than 8 seconds. */
 const reached = (name: string) => new Promise<void>(ok => { const done = () => { off(); clearTimeout(late); ok(); }, off = place.follow(() => { if (place.get() === name) done(); }), late = setTimeout(done, 8000); if (place.get() === name) done(); });
 /** The place that belongs to a page. A project that was opened in the museum stays there. */
-export const spot = (r: Route) => (r.view === 'intro' ? 'sky' : r.view === 'street' ? 'street' : r.view === 'mine' || (r.view === 'plan' && r.from === 'mine') ? 'museum' : r.view === 'saved' ? denOf(r.id as Want) : r.view === 'plan' && r.from.startsWith('saved-') ? denOf(r.from.slice(6) as Want) : den.get());
+export const spot = (r: Route) => (r.view === 'intro' ? 'sky' : r.view === 'street' ? 'street' : r.view === 'arcade' ? 'arcade' : r.view === 'mine' || (r.view === 'plan' && r.from === 'mine') ? 'museum' : r.view === 'saved' ? denOf(r.id as Want) : r.view === 'plan' && r.from.startsWith('saved-') ? denOf(r.from.slice(6) as Want) : den.get());
 let turn = 0;
 /** Keeps the page hidden until its place is on the screen, and then lets it come in slowly, after the light in the doorway has cleared. False when a newer press has taken over. */
 async function arrive(mine: number, at: string, door: boolean) {

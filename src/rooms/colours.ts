@@ -19,10 +19,17 @@ const MUSEUM: Palette = {
   act: ['#1f5a41', '#e0c077'], btn: ['#22593f', '#dcbb70'], on: ['#fbf7e9', '#1c2412'], press: ['#113526', '#8f7434'], pick: ['#7a5a16', '#a9cdb0'], pickon: ['#fffaf0', '#10251a'],
   night: '10 16 12', bar1: '#25392e', bar2: '#14211a', cream: '#f6f1e0', barink: '#c9cfb8', hot1: '#f3dc9c', hot2: '#d5b05c', onhot: '#1d2412', title1: '#fffaeb', title2: '#ecd79c', deep: '#5c5a2c', ring: '#ecd08a',
 };
-export const COLOURS = { street: PLAIN, sky: PLAIN, lodge: LODGE, museum: MUSEUM, spark: ROOMS.spark.colours, wood: ROOMS.wood.colours, art: ROOMS.art.colours, ribbon: ROOMS.ribbon.colours };
+/** The secret arcade: violet, with pink neon. */
+const ARCADE: Palette = {
+  bg: ['#ece6fb', '#140d28'], panel: ['#faf7ff', '#211640'], edge: ['#a797d6', '#0b0618'], tint: ['#e6ddfa', '#33255c'], ink: ['#23153f', '#f3eeff'], soft: ['#5f4f86', '#bdb0e0'], line: ['#c6b9ea', '#4c3b80'],
+  act: ['#a3126b', '#ff8cc6'], btn: ['#b0187a', '#ff7fc0'], on: ['#fff5fb', '#2a0a20'], press: ['#7a0d52', '#b03f7c'], pick: ['#4b2fa0', '#8fe4ff'], pickon: ['#f8f5ff', '#0c2630'],
+  night: '12 7 26', bar1: '#352663', bar2: '#1b1238', cream: '#f5f0ff', barink: '#cabfee', hot1: '#ffa3d3', hot2: '#ff6fb5', onhot: '#2a0a20', title1: '#fff5fc', title2: '#ffb3dc', deep: '#7a2f8f', ring: '#7fe6ff',
+};
+export const COLOURS = { street: PLAIN, sky: PLAIN, lodge: LODGE, museum: MUSEUM, arcade: ARCADE, spark: ROOMS.spark.colours, wood: ROOMS.wood.colours, art: ROOMS.art.colours, ribbon: ROOMS.ribbon.colours };
 const GLOWS: Partial<Record<string, Glow>> = {
   lodge: { light: ['#ffeec2', '#ffcf7a', '#f4ab4e'], dark: ['#ffdf9c', '#f6b559', '#c97a30'], door: ['#ffdb8c', '#db782b'] },
   museum: { light: ['#fffef7', '#f2efdb', '#c6c9a4'], dark: ['#f7f4e2', '#d8d8b8', '#86946c'], door: ['#f6f2d9', '#a3a97c'] },
+  arcade: { light: ['#fff0fa', '#e9b4f2', '#a07bff'], dark: ['#ffd9f0', '#c07be8', '#5a35b8'], door: ['#ff9ad6', '#5a2fd0'] },
 };
 /** The light behind the door of this place. */
 export const glowFor = (of: string): Glow => GLOWS[of] ?? ROOMS[of as 'spark']?.glow ?? GLOWS.lodge!;

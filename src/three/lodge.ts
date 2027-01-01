@@ -103,6 +103,7 @@ export async function createLodge({ eye, small, mouse, quiet: calmed }: Env, wak
   const world: World<LodgeSpot> & { lodge: Lodge } = {
     live: { parts: flames, move: time => flames.forEach((f, i) => { f.material.uniforms.t.value = time + i * 9; }), at: spot => spot === 'start' || spot === 'door' || spot === 'intro' },
     scene, spots: SPOTS, far: 40, around: mini, stale: true, lodge: api, light, step: (dt, time) => step(dt, time),
+    parts: { fire: { box: new T.Box3(new T.Vector3(HEARTH - 0.7, 0.1, -3.7), new T.Vector3(HEARTH + 0.7, 1.35, -2.6)), tag: new T.Vector3() } },
     busy: () => false, rests: spot => spot === 'ideas' || spot === 'plan',
   };
   return world;
