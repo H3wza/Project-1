@@ -6,10 +6,10 @@ import { createStore, disk } from './store';
 
 type Chunk = { type?: string; text?: string; stopReason?: string; message?: string; code?: string };
 interface Puter {
+  setAuthToken(token: string): void;
   auth: {
     isSignedIn(): boolean;
     signOut(): void;
-    signIn(o: { attempt_temp_user_creation: boolean }): Promise<unknown>;
     getMonthlyUsage(): Promise<{ allowanceInfo?: { monthUsageAllowance?: number; remaining?: number } }>;
   };
   ai: { chat(messages: string, options: object): Promise<AsyncIterable<Chunk>>; chat(prompt: string, image: string, options: object): Promise<AsyncIterable<Chunk>> };
@@ -38,9 +38,19 @@ export function loadPuter(): Promise<Puter | null> {
   }));
 }
 
-/** Opens Puter's sign-in window. Call it straight from a click, or the browser blocks the window. Someone new gets an account without filling anything in, if Puter allows it. */
-export async function signIn(): Promise<'yes' | 'blocked' | 'no'> {
-  try { await window.puter!.auth.signIn({ attempt_temp_user_creation: true }); disk.set('puter', true); return 'yes'; } catch (e) { return (e as { error?: string } | null)?.error === 'popup_blocked' ? 'blocked' : 'no'; }
+const PUTER = 'https://puter.com';
+/** Puter's sign-in page, for a normal link that opens a new tab. Puter's own `signIn()` opens a small window from code instead, and some browsers and pop-up blockers swallow that one without telling anyone. The link must have rel="opener", because the page answers the tab it came from. */
+export const signInPage = (id: string) => `${PUTER}/action/sign-in?embedded_in_popup=true&msg_id=${id}`;
+/** Waits for the answer of the sign-in page that was opened with this id. Returns how to stop waiting. */
+export function onSignIn(id: string, done: (ok: boolean) => void): () => void {
+  const hear = (e: MessageEvent) => {
+    const d = e.data as { msg?: string; msg_id?: string; success?: boolean; token?: unknown } | null;
+    if (e.origin !== PUTER || d?.msg !== 'puter.token' || d.msg_id !== id) return;
+    const ok = !!d.success && typeof d.token === 'string' && !!window.puter;
+    if (ok) { window.puter!.setAuthToken(d.token as string); disk.set('puter', true); }
+    done(ok);
+  };
+  addEventListener('message', hear); return () => removeEventListener('message', hear);
 }
 /** The visitor signed in on this device, now or on an earlier visit. */
 export async function signedIn(): Promise<boolean> { return disk.get('puter', false) && !!(await loadPuter())?.auth.isSignedIn(); }
